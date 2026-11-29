@@ -41,6 +41,12 @@ public partial class MainWindow
         // 列宽与模板内衬的复合需求难以从外部拆解,容器生成后直接做无约束测量拿列表需求宽
         PagePreviewsBox.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var toWidth = Math.Max(PageButtonsRow.ActualWidth, isChecked ? PagePreviewsBox.DesiredSize.Width : 0) + chrome;
+        if (isChecked)
+        {
+            // 展开瞬间视口近似零高，先滚到当前页，面板长出来时列表不跳
+            ScrollCurrentPageIntoView( );
+        }
+
         var toHeight = isChecked
             ? ActualHeight - RightBorder.Margin.Bottom
             : PageButtonsRow.ActualHeight + chrome;
@@ -69,11 +75,27 @@ public partial class MainWindow
         heightAnimation.Completed += (_, _) =>
         {
             RightBorder.BeginAnimation(HeightProperty, null);
-            RightBorder.Height = AllPageToggle.IsChecked == true ? ActualHeight - RightBorder.Margin.Bottom : double.NaN;
+            var expanded = AllPageToggle.IsChecked == true;
+            RightBorder.Height = expanded ? ActualHeight - RightBorder.Margin.Bottom : double.NaN;
+
+            if (expanded)
+            {
+                // 视口到最终尺寸后再滚一次，修正零高视口下的位置
+                ScrollCurrentPageIntoView( );
+            }
         };
 
         RightBorder.BeginAnimation(WidthProperty, widthAnimation);
         RightBorder.BeginAnimation(HeightProperty, heightAnimation);
+    }
+
+    // 列表收起时不参与布局，滚动请求会滞留在队列里，只在显示后调用
+    private void ScrollCurrentPageIntoView( )
+    {
+        if (PagePreviewsBox is { Visibility: Visibility.Visible, SelectedItem: { } item })
+        {
+            PagePreviewsBox.ScrollIntoView(item);
+        }
     }
 
     // 供测试宿主退订静态 PageChanged 事件，避免跨用例持有窗口引用
@@ -83,6 +105,7 @@ public partial class MainWindow
 
         UpdatePageUI( );
         PagePreviewsBox.SelectedIndex = target;
+        ScrollCurrentPageIntoView( );
 
         SelectionBorder.Visibility = Visibility.Collapsed;
 
