@@ -8,13 +8,29 @@
 
 ## [v1.6.0]
 
+### 新增
+
+- **选中笔画样式**：选区工具条展开第二行可改选中笔画的颜色与粗细，一次点选记一步撤销；勾选反映选中笔画的共同值，混色或没有对应档位时全不勾；「克隆」带文字标签。
+- **页面列表**：切换页面与展开页面面板时列表滚到当前页。
+- **全选**：`Ctrl+A` 选中全部墨迹并切到选择模式，`Deselect` 命令只清空选区。
+- **画布 API**：新增 `Select`、`HitTestSelection`、`Paste`、`SelectionBounds`、`CanPaste`、`MoveEnabled`／`ResizeEnabled`／`RotateEnabled`、`UseCustomCursor`、`DefaultStylusPointDescription`、`PenInverted`、`ActiveEditingMode`；`DrawingAttributesNext` 增加 `InvertedMode`。
+- **画布事件**：新增 `SelectionChanging`、`SelectionMoving`、`SelectionMoved`、`SelectionResizing`、`SelectionResized`、`StrokeErasing`、`StrokesReplaced`；`SelectionChanging`、`SelectionMoving`、`SelectionResizing` 可取消并改写载荷，`StrokeErasing` 可取消。
+
 ### 变更
 
-- **导出**：三个导出入口合并为一个窗口，格式、缩放与位置同屏选择，并记住上次选择。
+- **导出**：文件菜单只留「导出」，格式、缩放与位置在窗口内选择，记住上次选择；设置窗口的「导出」分区同样可改。
+- **PDF**：底色取画板底色，与图片导出一致。
 - **产物命名**：发布文件名与 CI 产物统一以 `LightBoard-x64` / `LightBoard-arm64` 开头，变体后缀跟在架构之后。
 - **视图**：平移与缩放由画布变换持有，视图写入立即生效，抬手无额外写入。
 - **滚轮**：普通滚轮纵向滚动，`Alt` 横滚按滚轮格数计算；`WheelAction` 为 `None` 时不接管。
 - **选区**：旋转过程中选框按内容实时贴合；框内按下一律拖动，手柄从边框外侧抓取。
+- **倒计时**：归零后数字保持警示色并变暗、空格不启动，重置回到本轮起始值。
+- **快捷键**：`Esc` 在有选区时先清空选区，再取消在途手势与盖章；剪贴板无墨迹时粘贴不可用。
+
+### 修复
+
+- **湿墨**：预览按采样点成形，整笔拟合只在收笔后执行；多指接管处的预览末端不渐细，由续接笔画接续。
+- **窗口**：顶部边缘没有被系统当作标题栏，从上方落笔不会拖走窗口。
 
 ## [v1.5.0]
 

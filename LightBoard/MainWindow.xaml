@@ -13,7 +13,8 @@
         WindowState="Maximized"
         WindowStyle="None">
     <WindowChrome.WindowChrome>
-        <WindowChrome GlassFrameThickness="-1" ResizeBorderThickness="0" />
+        <!--玻璃帧铺满整窗时 DWM 会把顶部一条判成标题栏，按住即可拖走窗口-->
+        <WindowChrome GlassFrameThickness="-1" ResizeBorderThickness="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
     <Window.Template>
         <ControlTemplate TargetType="{x:Type Window}">
