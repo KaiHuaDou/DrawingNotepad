@@ -9,12 +9,12 @@ internal enum PhotoPlacement
     NewPage,
 }
 
-internal static class PhotoPlacementPolicy
+internal static class PageExtensions
 {
     /// <summary>
     /// 原页没有背景时照片留在原页，否则另开一页追加到最后
     /// </summary>
-    public static PhotoPlacement For(Page page)
+    public static PhotoPlacement ForPhotoPlacement(this Page page)
     {
         return page.Background is null ? PhotoPlacement.OriginalPage : PhotoPlacement.NewPage;
     }

@@ -35,7 +35,7 @@ public static class BoardState
     internal static Underlay Underlay { get; set; }
 
     /// <summary>
-    /// 板子内容（墨迹或页集合）变化的版本号；自动备份据此跳过内容未变化的分钟
+    /// 板子内容（墨迹或页集合）变化的版本号；自动备份据此跳过内容未变化的间隔
     /// </summary>
     internal static int Revision { get; private set; }
 

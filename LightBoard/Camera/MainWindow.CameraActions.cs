@@ -245,7 +245,7 @@ public partial class MainWindow
             OffsetY = view.OffsetY,
         };
 
-        if (PhotoPlacementPolicy.For(target) == PhotoPlacement.OriginalPage)
+        if (target.ForPhotoPlacement( ) == PhotoPlacement.OriginalPage)
         {
             // 照片与原视频画面重合在同一块内容区域
             target.Background = new DocumentBackground(photoPath, 1, videoArea);

@@ -35,6 +35,7 @@ public record LightBoardSettings(
     bool? PenUseDevicePressure = null,
     bool? PenHoverCursor = null,
     bool? PenBarrelErase = null,
+    int? RecoveryIntervalMinutes = null,
     ExportFormat? LastExportFormat = null,
     int? LastExportScale = null,
     string? LastExportPath = null
@@ -135,6 +136,9 @@ public record LightBoardSettings(
 
     internal bool EffectivePenBarrelErase => PenBarrelErase ?? PenParameters.BarrelEraseDefault;
 
+    internal TimeSpan EffectiveRecoveryInterval
+        => TimeSpan.FromMinutes(Math.Clamp(RecoveryIntervalMinutes ?? SettingsLimits.RecoveryIntervalDefault, SettingsLimits.RecoveryIntervalMin, SettingsLimits.RecoveryIntervalMax));
+
     internal ExportFormat EffectiveExportFormat
         => LastExportFormat is { } value && Enum.IsDefined(value) ? value : ExportFormat.Png;
 
@@ -163,6 +167,9 @@ internal static class SettingsLimits
     public const int ToolAutoRevertCountMin = 1;
     public const int ToolAutoRevertCountMax = 10;
     public const bool ShowRevertCountDefault = true;
+    public const int RecoveryIntervalDefault = 1;
+    public const int RecoveryIntervalMin = 1;
+    public const int RecoveryIntervalMax = 60;
     public const int ExportScaleDefault = 100;
     public static readonly int[] ExportScales = [25, 50, 100];
 #if DEBUG

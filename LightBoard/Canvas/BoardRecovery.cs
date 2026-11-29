@@ -9,7 +9,7 @@ using System.Windows.Threading;
 namespace LightBoard;
 
 /// <summary>
-/// 自动备份：内容变化的分钟把板子写入 recover/，进程异常退出时同步补写一次
+/// 自动备份：内容变化的间隔把板子写入 recover/，进程异常退出时同步补写一次
 /// </summary>
 internal static class BoardRecovery
 {
@@ -19,7 +19,7 @@ internal static class BoardRecovery
 
     public static void Start( )
     {
-        Timer.Interval = TimeSpan.FromMinutes(1);
+        Timer.Interval = SettingsStore.Current.EffectiveRecoveryInterval;
         Timer.Tick += (_, _) => SaveInBackground( );
         Timer.Start( );
     }

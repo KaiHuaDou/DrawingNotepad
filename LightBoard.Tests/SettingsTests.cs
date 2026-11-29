@@ -192,6 +192,14 @@ public class SettingsTests
     }
 
     [Fact]
+    public void RecoveryInterval_OutOfRange_Clamped( )
+    {
+        Assert.Equal(TimeSpan.FromMinutes(SettingsLimits.RecoveryIntervalMax), new LightBoardSettings { RecoveryIntervalMinutes = 99 }.EffectiveRecoveryInterval);
+        Assert.Equal(TimeSpan.FromMinutes(SettingsLimits.RecoveryIntervalMin), new LightBoardSettings { RecoveryIntervalMinutes = 0 }.EffectiveRecoveryInterval);
+        Assert.Equal(TimeSpan.FromMinutes(SettingsLimits.RecoveryIntervalDefault), new LightBoardSettings( ).EffectiveRecoveryInterval);
+    }
+
+    [Fact]
     public void SettingsJson_MissingSelectionDragMode_StaysUnset( )
     {
         var settings = JsonSerializer.Deserialize("{}", SettingsSerializerContext.Default.LightBoardSettings);

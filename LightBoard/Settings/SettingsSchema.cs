@@ -184,6 +184,15 @@ internal static class SettingsSchema
                     (s, v) => s with { SwitchOutProcessName = string.IsNullOrWhiteSpace(v) ? null : v.Trim( ) }),
             ]),
 
+            new("自动备份",
+            [
+                new SettingsField("备份间隔", nameof(LightBoardSettings.RecoveryIntervalMinutes), "分钟",
+                    SettingsLimits.RecoveryIntervalMin, SettingsLimits.RecoveryIntervalMax, 1, true,
+                    s => s.EffectiveRecoveryInterval.TotalMinutes,
+                    s => s.RecoveryIntervalMinutes,
+                    (s, v) => s with { RecoveryIntervalMinutes = v is null ? null : (int) v.Value }),
+            ]),
+
             new("导出",
             [
                 new SettingsOptions("格式", nameof(LightBoardSettings.LastExportFormat),

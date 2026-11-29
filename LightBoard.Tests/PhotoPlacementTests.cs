@@ -10,7 +10,7 @@ public class PhotoPlacementTests
     {
         var page = new Page( ) { Number = 1 };
 
-        Assert.Equal(PhotoPlacement.OriginalPage, PhotoPlacementPolicy.For(page));
+        Assert.Equal(PhotoPlacement.OriginalPage, page.ForPhotoPlacement( ));
     }
 
     [Fact]
@@ -22,6 +22,6 @@ public class PhotoPlacementTests
             Background = new DocumentBackground(@"C:\a.png", 1, new Rect(0, 0, 10, 10))
         };
 
-        Assert.Equal(PhotoPlacement.NewPage, PhotoPlacementPolicy.For(page));
+        Assert.Equal(PhotoPlacement.NewPage, page.ForPhotoPlacement( ));
     }
 }

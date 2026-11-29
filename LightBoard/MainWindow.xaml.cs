@@ -46,8 +46,6 @@ public partial class MainWindow : Window
             gridBrush.Freeze( );
         }
 
-        // 构造期设置（橡皮参数）要在建画布前读入
-        SettingsStore.Load( );
         ApplyToolbarScale( );
 
         AutoRevert = SettingsStore.Current.EffectiveToolAutoRevert;

@@ -141,6 +141,8 @@ public partial class App : Application, ISingleInstance
 
     private void AppStartup(object o, StartupEventArgs e)
     {
+        SettingsStore.Load( );
+
         if (!this.InitializeAsFirstInstance("LightBoardInstanceInvariantVersion"))
         {
             // 已有实例接管：文件参数已由 SignalFirstInstance 发布给第一实例。TinyIpc 的
