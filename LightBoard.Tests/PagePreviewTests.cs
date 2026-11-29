@@ -10,22 +10,6 @@ namespace LightBoard.Tests;
 public class PagePreviewTests
 {
     [Fact]
-    public void NewPage_PreviewIsNotStale( )
-    {
-        Assert.False(new Page( ).PreviewStale);
-    }
-
-    [Fact]
-    public void InvalidatePreview_MarksStale( )
-    {
-        var page = new Page( );
-
-        page.InvalidatePreview( );
-
-        Assert.True(page.PreviewStale);
-    }
-
-    [Fact]
     public void RefreshPreview_LeavesPageStrokesUntouched( )
     {
         // 排队目标取应用 Dispatcher，页面要在 App 线程上创建

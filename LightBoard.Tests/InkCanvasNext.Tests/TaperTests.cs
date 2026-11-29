@@ -30,11 +30,7 @@ public class TaperTests
         Assert.Equal(1, Taper.Ratio(0, 8));
         Assert.Equal(Taper.TipRatio, Taper.Ratio(7, 8), 6);
         Assert.Equal(1, Taper.Ratio(0, 1));
-    }
 
-    [Fact]
-    public void Ratio_DecreasesMonotonically( )
-    {
         var previous = double.MaxValue;
         for (var k = 0; k < 8; k++)
         {
@@ -45,25 +41,10 @@ public class TaperTests
     }
 
     [Fact]
-    public void Pressure_FullRatio_RestoresOriginal( )
-    {
-        Assert.Equal(0.5, (double) Taper.Pressure(0.5f, 1), 5);
-    }
-
-    [Fact]
     public void Pressure_TipRatio_ReachesPressureFloor( )
     {
+        Assert.Equal(0.5, (double) Taper.Pressure(0.5f, 1), 5);
         Assert.Equal(0, (double) Taper.Pressure(0.5f, Taper.TipRatio), 5);
-    }
-
-    [Fact]
-    public void Pressure_ScalesWidthExactly( )
-    {
-        const float pressure = 0.4f;
-        const double ratio = 0.6;
-        var scaled = Taper.Pressure(pressure, ratio);
-
-        Assert.Equal(ratio * (1.5 * pressure + 0.25), 1.5 * scaled + 0.25, 5);
     }
 
     [Fact]

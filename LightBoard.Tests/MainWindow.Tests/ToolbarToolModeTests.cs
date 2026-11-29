@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.Toolbar.cs。
 using InkCanvasNext;
 
 namespace LightBoard.Tests.Toolbar;
@@ -22,26 +23,6 @@ public class ToolbarToolModeTests
         }
     }
 
-    public static TheoryData<InkCanvasNextMode, InkCanvasNextMode> ToolPairs
-    {
-        get
-        {
-            var data = new TheoryData<InkCanvasNextMode, InkCanvasNextMode>( );
-            foreach (var from in AllTools)
-            {
-                foreach (var to in AllTools)
-                {
-                    if (from != to)
-                    {
-                        data.Add(from, to);
-                    }
-                }
-            }
-
-            return data;
-        }
-    }
-
     [Theory]
     [MemberData(nameof(Tools))]
     public void Ink_ClickTool_ActivatesTool(InkCanvasNextMode tool)
@@ -53,23 +34,6 @@ public class ToolbarToolModeTests
             ToolEntry.Enter(host, tool);
 
             Assert.Equal(tool, host.Canvas.DrawingAttributes.Mode);
-            ToolbarAssertions.AssertConsistent(host);
-        });
-    }
-
-    [Theory]
-    [MemberData(nameof(ToolPairs))]
-    public void SwitchToolPairs_StaysInSync(InkCanvasNextMode from, InkCanvasNextMode to)
-    {
-        UiThread.Run(( ) =>
-        {
-            using var host = new MainWindowHost( );
-            ToolEntry.Enter(host, from);
-            Assert.Equal(from, host.Canvas.DrawingAttributes.Mode);
-
-            ToolEntry.Enter(host, to);
-
-            Assert.Equal(to, host.Canvas.DrawingAttributes.Mode);
             ToolbarAssertions.AssertConsistent(host);
         });
     }

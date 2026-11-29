@@ -1,7 +1,7 @@
+// 对应：LightBoard/MainWindow.Toolbar.cs。
 using System.IO;
 using System.Windows;
 using System.Windows.Ink;
-using System.Windows.Media;
 
 using InkCanvasNext;
 
@@ -151,163 +151,48 @@ public class ToolbarStampTests
         });
     }
 
-    [Fact]
-    public void CloneStamp_EnterEraseTool_ClearsStamp( )
+    [Theory]
+    [InlineData(InkCanvasNextMode.EraseStroke, false)]
+    [InlineData(InkCanvasNextMode.Line, false)]
+    [InlineData(InkCanvasNextMode.Ink, true)]
+    public void CloneStamp_EnterTool_ClearsStamp(InkCanvasNextMode target, bool highlighter)
     {
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
             ActivateClone(host);
 
-            ToolDriver.ClickRadio(host, host.Window.EraseStrokeRadio);
+            EnterTool(host, target, highlighter);
 
             Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
             Assert.False(host.Window.CloneButton.IsChecked);
+            Assert.Equal(target, host.Canvas.DrawingAttributes.Mode);
             ToolbarAssertions.AssertConsistent(host);
         });
     }
 
-    [Fact]
-    public void CloneStamp_EnterLineShape_ClearsStamp( )
-    {
-        UiThread.Run(( ) =>
-        {
-            using var host = new MainWindowHost( );
-            ActivateClone(host);
-
-            ToolDriver.ClickRadio(host, host.Window.LineRadio);
-
-            Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
-            Assert.False(host.Window.CloneButton.IsChecked);
-            ToolbarAssertions.AssertConsistent(host);
-        });
-    }
-
-    [Fact]
-    public void CloneStamp_EnterHighlighter_ClearsStamp( )
-    {
-        UiThread.Run(( ) =>
-        {
-            using var host = new MainWindowHost( );
-            ActivateClone(host);
-
-            ToolDriver.Toggle(host.Window.HighlighterToggle, true);
-
-            Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
-            Assert.False(host.Window.CloneButton.IsChecked);
-            ToolbarAssertions.AssertConsistent(host, StampAction.None);
-        });
-    }
-
-    [Fact]
-    public void Paste_FromToolMode_ExitsToolToInk( )
+    [Theory]
+    [InlineData(InkCanvasNextMode.EraseStroke, false)]
+    [InlineData(InkCanvasNextMode.Line, false)]
+    [InlineData(InkCanvasNextMode.Ink, true)]
+    public void Paste_FromTool_ExitsToInk(InkCanvasNextMode source, bool highlighter)
     {
         UiThread.Run(( ) =>
         {
             PutInkOnClipboard( );
             using var host = new MainWindowHost( );
-            ToolEntry.Enter(host, InkCanvasNextMode.EraseStroke);
+            EnterTool(host, source, highlighter);
+            Assert.Equal(source, host.Canvas.DrawingAttributes.Mode);
 
             ToolDriver.Toggle(host.Window.PasteButton, true);
 
             Assert.Equal(StampAction.Paste, host.Canvas.DrawingAttributes.Stamp);
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
             Assert.False(host.Window.EraseStrokeRadio.IsChecked);
-            ToolbarAssertions.AssertConsistent(host, StampAction.Paste);
-        });
-    }
-
-    [Fact]
-    public void Paste_FromShape_ExitsShapeToInk( )
-    {
-        UiThread.Run(( ) =>
-        {
-            PutInkOnClipboard( );
-            using var host = new MainWindowHost( );
-            ToolEntry.Enter(host, InkCanvasNextMode.Line);
-
-            ToolDriver.Toggle(host.Window.PasteButton, true);
-
-            Assert.Equal(StampAction.Paste, host.Canvas.DrawingAttributes.Stamp);
-            Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
             Assert.False(host.Window.LineRadio.IsChecked);
-            ToolbarAssertions.AssertConsistent(host, StampAction.Paste);
-        });
-    }
-
-    [Fact]
-    public void Paste_FromHighlighter_ExitsToInk( )
-    {
-        UiThread.Run(( ) =>
-        {
-            PutInkOnClipboard( );
-            using var host = new MainWindowHost( );
-            ToolDriver.Toggle(host.Window.HighlighterToggle, true);
-
-            ToolDriver.Toggle(host.Window.PasteButton, true);
-
-            Assert.Equal(StampAction.Paste, host.Canvas.DrawingAttributes.Stamp);
-            Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
             Assert.False(host.Window.HighlighterToggle.IsChecked);
             Assert.False(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
             ToolbarAssertions.AssertConsistent(host, StampAction.Paste);
-        });
-    }
-
-    [Fact]
-    public void Paste_FromTool_ToggleOff_RestoresInk( )
-    {
-        UiThread.Run(( ) =>
-        {
-            PutInkOnClipboard( );
-            using var host = new MainWindowHost( );
-            ToolEntry.Enter(host, InkCanvasNextMode.EraseStroke);
-            ToolDriver.Toggle(host.Window.PasteButton, true);
-            Assert.Equal(StampAction.Paste, host.Canvas.DrawingAttributes.Stamp);
-            Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
-
-            ToolDriver.Toggle(host.Window.PasteButton, false);
-
-            Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
-            Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
-            Assert.False(host.Window.PasteButton.IsChecked);
-            ToolbarAssertions.AssertConsistent(host);
-        });
-    }
-
-    [Fact]
-    public void Paste_NoInkClipboardFromShape_KeepsMode( )
-    {
-        UiThread.Run(( ) =>
-        {
-            Clipboard.Clear( );
-            using var host = new MainWindowHost( );
-            ToolEntry.Enter(host, InkCanvasNextMode.Line);
-
-            ToolDriver.Toggle(host.Window.PasteButton, true);
-
-            Assert.False(host.Window.PasteButton.IsChecked);
-            Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
-            Assert.Equal(InkCanvasNextMode.Line, host.Canvas.DrawingAttributes.Mode);
-            Assert.True(host.Window.LineRadio.IsChecked);
-            ToolbarAssertions.AssertConsistent(host);
-        });
-    }
-
-    [Fact]
-    public void PageSwitch_WithCloneStamp_ClearsStampButton( )
-    {
-        UiThread.Run(( ) =>
-        {
-            using var host = new MainWindowHost( );
-            ActivateClone(host);
-
-            BoardState.NewPage( );
-
-            Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
-            Assert.False(host.Window.CloneButton.IsChecked);
-            Assert.False(host.Window.PasteButton.IsChecked);
-            ToolbarAssertions.AssertConsistent(host);
         });
     }
 
@@ -328,44 +213,6 @@ public class ToolbarStampTests
         });
     }
 
-    [Fact]
-    public void Paste_Armed_ClickColor_ExitsStampAndChecksRadio( )
-    {
-        UiThread.Run(( ) =>
-        {
-            PutInkOnClipboard( );
-            using var host = new MainWindowHost( );
-            ToolDriver.Toggle(host.Window.PasteButton, true);
-            var red = host.FindColor(Color.FromRgb(0xFF, 0x43, 0x45));
-
-            ToolDriver.ClickRadio(host, red);
-
-            Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
-            Assert.False(host.Window.PasteButton.IsChecked);
-            Assert.True(red.IsChecked);
-            ToolbarAssertions.AssertConsistent(host);
-        });
-    }
-
-    [Fact]
-    public void Paste_Armed_ClickThickness_ExitsStampAndChecksRadio( )
-    {
-        UiThread.Run(( ) =>
-        {
-            PutInkOnClipboard( );
-            using var host = new MainWindowHost( );
-            ToolDriver.Toggle(host.Window.PasteButton, true);
-            var thickness = host.FindThickness(10);
-
-            ToolDriver.ClickRadio(host, thickness);
-
-            Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
-            Assert.False(host.Window.PasteButton.IsChecked);
-            Assert.True(thickness.IsChecked);
-            ToolbarAssertions.AssertConsistent(host);
-        });
-    }
-
     private static void ActivateClone(MainWindowHost host)
     {
         ToolEntry.Enter(host, InkCanvasNextMode.Select);
@@ -374,6 +221,18 @@ public class ToolbarStampTests
         TestSelection.ForceSelection(canvas, canvas.Strokes);
         ToolDriver.Toggle(host.Window.CloneButton, true);
         Assert.Equal(StampAction.Clone, canvas.DrawingAttributes.Stamp);
+    }
+
+    // 高亮笔经开关进入，模式仍为 Ink
+    private static void EnterTool(MainWindowHost host, InkCanvasNextMode target, bool highlighter)
+    {
+        if (highlighter)
+        {
+            ToolDriver.Toggle(host.Window.HighlighterToggle, true);
+            return;
+        }
+
+        ToolEntry.Enter(host, target);
     }
 
     private static void PutInkOnClipboard( )

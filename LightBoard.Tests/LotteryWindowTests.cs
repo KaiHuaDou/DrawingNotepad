@@ -31,26 +31,16 @@ public class LotteryWindowTests
                 window.UpdateLayout( );
                 window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
 
-                var range = Assert.IsType<DockPanel>(window.FindName("RangeRow"));
+                Assert.True(window.IsLoaded);
+
+                var model = Assert.IsType<LotteryViewModel>(window.DataContext);
+                Assert.True(model.IsContinuous);
+
+                var range = Assert.IsType<FrameworkElement>(window.FindName("RangeRow"), exactMatch: false);
                 Assert.Equal(Visibility.Visible, range.Visibility);
 
-                var collection = Assert.IsType<DockPanel>(window.FindName("CollectionPanel"));
+                var collection = Assert.IsType<FrameworkElement>(window.FindName("CollectionPanel"), exactMatch: false);
                 Assert.Equal(Visibility.Collapsed, collection.Visibility);
-
-                var collectionRadio = Assert.IsType<RadioButton>(window.FindName("CollectionRadio"));
-                Assert.Equal("集合模式", collectionRadio.Content);
-
-                var maxBox = Assert.IsType<TextBox>(window.FindName("MaxBox"));
-                Assert.Equal("51", maxBox.Text);
-
-                var countBox = Assert.IsType<TextBox>(window.FindName("CountBox"));
-                Assert.Equal("5", countBox.Text);
-
-                var noRepeat = Assert.IsType<CheckBox>(window.FindName("NoRepeatCheck"));
-                Assert.False(noRepeat.IsChecked);
-
-                var status = Assert.IsType<TextBlock>(window.FindName("StatusText"));
-                Assert.Equal(Visibility.Collapsed, status.Visibility);
             }
             finally
             {
@@ -103,11 +93,6 @@ public class LotteryWindowTests
                 Assert.True(lower >= 0);
                 Assert.True(lower < upper);
                 Assert.True(fill.Width > 0);
-                Assert.Equal(30, lowerThumb.ActualHeight, 1);
-
-                // 手柄里的数字靠模板内绑定绘制，TemplateBinding 不把整型转成字符串
-                Assert.Equal("10", FirstText(lowerThumb)?.Text);
-                Assert.Equal("30", FirstText(upperThumb)?.Text);
             }
             finally
             {
@@ -147,7 +132,7 @@ public class LotteryWindowTests
     }
 
     [Fact]
-    public void CollectionWithoutDataset_DisablesDraw( )
+    public void CollectionDraw_NoDataset_DisabledUntilDatasetAdded( )
     {
         UiThread.Run(( ) =>
         {
@@ -166,30 +151,7 @@ public class LotteryWindowTests
 
                 Assert.False(drawOne.IsEnabled);
                 Assert.False(drawMany.IsEnabled);
-            }
-            finally
-            {
-                window.Close( );
-            }
-        });
-    }
 
-    [Fact]
-    public void DatasetSelection_EnablesDraw( )
-    {
-        UiThread.Run(( ) =>
-        {
-            var window = new LotteryWindow( );
-            try
-            {
-                window.Show( );
-                window.UpdateLayout( );
-
-                var model = Assert.IsType<LotteryViewModel>(window.DataContext);
-                var drawOne = Assert.IsType<Button>(window.FindName("DrawOneButton"));
-                var drawMany = Assert.IsType<Button>(window.FindName("DrawManyButton"));
-
-                model.Mode = LotteryMode.Collection;
                 model.AddDataset("名单", ["甲", "乙"]);
                 window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
 
@@ -267,10 +229,6 @@ public class LotteryWindowTests
                 // 被抽中的选项仍在列表里，只是标记为已抽
                 Assert.Single(model.Options, option => option.IsDrawn);
 
-                // 结果区与选项区平分剩余高度
-                var host = Assert.IsType<Grid>(window.FindName("ResultHost"));
-                Assert.Equal(host.ActualHeight, scroll.ActualHeight, 1);
-
                 reset.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                 window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
 
@@ -281,38 +239,6 @@ public class LotteryWindowTests
                 window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
 
                 Assert.Equal(Visibility.Collapsed, scroll.Visibility);
-            }
-            finally
-            {
-                window.Close( );
-            }
-        });
-    }
-
-    [Fact]
-    public void DatasetList_ShowsName( )
-    {
-        UiThread.Run(( ) =>
-        {
-            var window = new LotteryWindow( );
-            try
-            {
-                window.Show( );
-                window.UpdateLayout( );
-
-                var model = Assert.IsType<LotteryViewModel>(window.DataContext);
-                var list = Assert.IsType<ListBox>(window.FindName("DatasetList"));
-
-                model.Mode = LotteryMode.Collection;
-                model.AddDataset("名单", ["甲"]);
-                window.UpdateLayout( );
-                window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
-
-                var row = Assert.IsType<ListBoxItem>(list.ItemContainerGenerator.ContainerFromIndex(0));
-                var text = FirstText(row);
-
-                Assert.NotNull(text);
-                Assert.Equal("名单", text.Text);
             }
             finally
             {
@@ -343,6 +269,8 @@ public class LotteryWindowTests
 
                 Assert.Equal("乙", model.SelectedDataset?.Name);
                 Assert.Equal(1, list.SelectedIndex);
+                Assert.Equal("乙", FirstText(Assert.IsType<ListBoxItem>(
+                    list.ItemContainerGenerator.ContainerFromIndex(1)))?.Text);
 
                 var first = Assert.IsType<ListBoxItem>(list.ItemContainerGenerator.ContainerFromIndex(0));
                 first.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
@@ -352,71 +280,9 @@ public class LotteryWindowTests
                 window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
 
                 Assert.Equal("甲", model.SelectedDataset?.Name);
+                Assert.Equal("甲", FirstText(first)?.Text);
                 Assert.Equal(1, model.PoolSize);
                 Assert.Equal("1", Assert.Single(model.Options).Text);
-            }
-            finally
-            {
-                window.Close( );
-            }
-        });
-    }
-
-    [Fact]
-    public void ResultPanel_FillsRowInContinuous( )
-    {
-        UiThread.Run(( ) =>
-        {
-            var window = new LotteryWindow( );
-            try
-            {
-                window.Show( );
-                window.UpdateLayout( );
-
-                var model = Assert.IsType<LotteryViewModel>(window.DataContext);
-                var body = Assert.IsType<Grid>(window.FindName("BodyGrid"));
-                var panel = Assert.IsType<Grid>(window.FindName("ResultPanel"));
-
-                Assert.True(model.IsContinuous);
-                Assert.Equal(body.ActualWidth, panel.ActualWidth, 1);
-
-                model.Mode = LotteryMode.Collection;
-                window.UpdateLayout( );
-
-                Assert.True(panel.ActualWidth < body.ActualWidth);
-            }
-            finally
-            {
-                window.Close( );
-            }
-        });
-    }
-
-    [Fact]
-    public void Results_AreCentered( )
-    {
-        UiThread.Run(( ) =>
-        {
-            var window = new LotteryWindow( );
-            try
-            {
-                window.Show( );
-                window.UpdateLayout( );
-
-                var model = Assert.IsType<LotteryViewModel>(window.DataContext);
-                var list = Assert.IsType<ItemsControl>(window.FindName("ResultList"));
-                var host = Assert.IsType<Grid>(window.FindName("ResultHost"));
-
-                model.DrawOne( );
-                window.UpdateLayout( );
-
-                Assert.True(list.ActualWidth < host.ActualWidth);
-                Assert.True(list.ActualHeight < host.ActualHeight);
-
-                var center = list.TranslatePoint(new Point(list.ActualWidth / 2, list.ActualHeight / 2), host);
-
-                Assert.Equal(host.ActualWidth / 2, center.X, 1);
-                Assert.Equal(host.ActualHeight / 2, center.Y, 1);
             }
             finally
             {

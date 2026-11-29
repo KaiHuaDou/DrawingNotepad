@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.Toolbar.cs。
 using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Input;

@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.ToolAutoRevert.cs。
 using System.Windows.Ink;
 
 using InkCanvasNext;

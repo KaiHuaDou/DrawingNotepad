@@ -65,16 +65,9 @@ public class EdgeScrollTests
 
         // 跳到 540 后热区为 540..640，与第二段相交，再跳到 580
         Assert.Equal(80, InkCanvasNext.BandClearDelta(bounds, band, EdgeScrollSide.Bottom));
-    }
 
-    [Fact]
-    public void BandClearDelta_Top_MirrorsBottom( )
-    {
-        var band = new Rect(0, 500, 200, Threshold);
-        List<Rect> bounds = [new(0, 560, 50, 20)];
-
-        // 向上跳 40：热区变为 460..560，与笔画的上边相接，视为脱开
-        Assert.Equal(40, InkCanvasNext.BandClearDelta(bounds, band, EdgeScrollSide.Top));
+        // 上侧对称：向上跳 40 后热区变为 460..560，与笔画的上边相接，视为脱开
+        Assert.Equal(40, InkCanvasNext.BandClearDelta([new(0, 560, 50, 20)], band, EdgeScrollSide.Top));
     }
 
     [Theory]

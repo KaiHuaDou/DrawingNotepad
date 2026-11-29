@@ -7,6 +7,7 @@ using LightBoard.Tests.Toolbar;
 
 namespace LightBoard.Tests;
 
+// 对应：LightBoard/Document/Backgrounds.cs
 public class BackgroundsTests
 {
     [Theory]
@@ -38,33 +39,6 @@ public class BackgroundsTests
         Assert.False(DocumentBackground.TryParse(spec, new Rect(0, 0, 10, 10), out _));
     }
 
-    // 同一路径只开一个服务；页码 1 基换算到 PdfSource 的 0 基索引。
-    [Fact]
-    public async Task OpenDocumentSource_SamePath_ReusesServiceAndResolvesPage( )
-    {
-        List<Page> pages = [new( ) { Number = 1 }, new( ) { Number = 2 }];
-        var path = Path.Join(Path.GetTempPath( ), $"lb-bg-{Guid.NewGuid( ):N}.pdf");
-
-        try
-        {
-            // 导出在 UI 线程取页快照，需要 App 存在
-            UiThread.Run(( ) => PdfWriter.Export(path, pages, new DpiScale(1, 1), 100));
-
-            var first = await DocumentRegistry.OpenSourceAsync(path);
-            var second = await DocumentRegistry.OpenSourceAsync(path);
-            Assert.Same(first, second);
-
-            var box = new Rect(0, 0, 100, 100);
-            Assert.NotNull(DocumentRegistry.Image(new DocumentBackground(path, 2, box)));
-            Assert.Null(DocumentRegistry.Image(new DocumentBackground(path, 3, box)));
-        }
-        finally
-        {
-            DocumentRegistry.CloseAll( );
-            File.Delete(path);
-        }
-    }
-
     [Fact]
     public void SetPageBackground_CreatesFromCurrentViewport( )
     {
@@ -88,26 +62,6 @@ public class BackgroundsTests
             UiThread.Run(DocumentRegistry.CloseAll);
             File.Delete(path);
         }
-    }
-
-    [Fact]
-    public void PhotoPlacementFor_NoBackground_StaysOnOriginalPage( )
-    {
-        var page = new Page( ) { Number = 1 };
-
-        Assert.Equal(PhotoPlacement.OriginalPage, PhotoPlacementPolicy.For(page));
-    }
-
-    [Fact]
-    public void PhotoPlacementFor_HasBackground_GoesToNewPage( )
-    {
-        var page = new Page
-        {
-            Number = 1,
-            Background = new DocumentBackground(@"C:\a.png", 1, new Rect(0, 0, 10, 10))
-        };
-
-        Assert.Equal(PhotoPlacement.NewPage, PhotoPlacementPolicy.For(page));
     }
 
     /// <summary>

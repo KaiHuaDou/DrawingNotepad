@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.EdgeHints.cs。
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;

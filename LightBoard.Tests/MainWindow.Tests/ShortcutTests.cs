@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.Commands.cs。
 using System.Windows.Input;
 using System.Windows.Threading;
 
@@ -5,7 +6,7 @@ using InkCanvasNext;
 
 namespace LightBoard.Tests.Toolbar;
 
-/// <summary>窗口快捷键与工具栏命令的接线</summary>
+/// <summary>窗口快捷键与工具栏命令的连接</summary>
 public class ShortcutTests
 {
     [Fact]

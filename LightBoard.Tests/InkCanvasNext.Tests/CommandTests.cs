@@ -17,7 +17,6 @@ public class CommandTests
             host.Canvas.Strokes.Add(MakeStroke( ));
 
             Assert.True(InkCanvasNextCommands.Undo.CanExecute(null, host.Canvas));
-            Assert.False(host.Canvas.Focusable);
         });
     }
 

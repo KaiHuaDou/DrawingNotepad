@@ -40,42 +40,53 @@ public class HistoryTests
     }
 
     [Fact]
-    public void SwapHistory_SnapshotLargerThanCapacity_TruncatesHead( )
+    public void HistoryCapacityExceeded_DropsOldestUndoStep( )
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost(options: new( ) { MaxHistoryCount = 2 });
+            var first = MakeStroke(100, 100, 200, 100);
 
-            var snapshot = new HistorySnapshot(
-                [new StrokeChanges([], []), new StrokeChanges([], []), new StrokeChanges([], [])],
-                2);
-            host.Canvas.SwapHistory(out _, snapshot);
-
-            Assert.Equal(1, host.Canvas.Position);
-            Assert.Equal(1, host.Canvas.RedoDepth);
-            Assert.True(host.Canvas.CanUndo);
-            Assert.True(host.Canvas.CanRedo);
+            host.Canvas.Strokes.Add(first);
+            host.Canvas.Strokes.Add(MakeStroke(100, 200, 200, 200));
+            host.Canvas.Strokes.Add(MakeStroke(100, 300, 200, 300));
 
             host.Canvas.Undo( );
-            Assert.Equal(0, host.Canvas.Position);
-            host.Canvas.Redo( );
-            Assert.Equal(1, host.Canvas.Position);
+            host.Canvas.Undo( );
+            Assert.False(host.Canvas.CanUndo);
+            Assert.True(host.Canvas.CanRedo);
+
+            // 容量外的第一条已截断，再撤销不会移除最早一笔
+            host.Canvas.Undo( );
+            var item = Assert.Single(host.Canvas.Strokes);
+            Assert.Same(first, item);
         });
     }
 
     [Fact]
-    public void SwapHistory_PositionBeyondCapacity_ClampsToEnd( )
+    public void SwapHistory_SavedDepth_RestoresUndoRedo( )
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost(options: new( ) { MaxHistoryCount = 2 });
-
-            host.Canvas.SwapHistory(out _, new HistorySnapshot([], 5));
-
-            Assert.Equal(0, host.Canvas.Position);
-            Assert.False(host.Canvas.CanUndo);
+            using var host = new TouchHost( );
+            host.Canvas.Strokes.Add(MakeStroke(100, 100, 200, 100));
+            host.Canvas.Strokes.Add(MakeStroke(100, 200, 200, 200));
             host.Canvas.Undo( );
+            Assert.Single(host.Canvas.Strokes);
+
+            host.Canvas.SwapHistory(out var saved, null);
+            Assert.False(host.Canvas.CanUndo);
             Assert.False(host.Canvas.CanRedo);
+
+            host.Canvas.SwapHistory(out _, saved);
+            Assert.True(host.Canvas.CanUndo);
+            Assert.True(host.Canvas.CanRedo);
+
+            host.Canvas.Redo( );
+            Assert.Equal(2, host.Canvas.Strokes.Count);
+
+            host.Canvas.Undo( );
+            Assert.Single(host.Canvas.Strokes);
         });
     }
 

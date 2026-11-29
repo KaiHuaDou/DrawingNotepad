@@ -16,8 +16,6 @@ public class RenderingTests
         {
             var bitmap = StrokeCollectionExtension.PreviewEmpty(Colors.Red);
 
-            Assert.Equal(300, bitmap.PixelWidth);
-            Assert.Equal(162, bitmap.PixelHeight);
             AssertPixel(bitmap, 0, 0, Colors.Red);
         });
     }

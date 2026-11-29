@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.Toolbar.cs。
 using System.Windows.Media;
 
 using InkCanvasNext;
@@ -52,16 +53,6 @@ public class ToolbarShapeTests
             Assert.Equal(InkCanvasNextMode.Circle, host.Canvas.DrawingAttributes.Mode);
             Assert.False(host.Window.LineRadio.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
-        });
-    }
-
-    [Fact]
-    public void CircleThenLine_TogglesExclusively( )
-    {
-        UiThread.Run(( ) =>
-        {
-            using var host = new MainWindowHost( );
-            ToolEntry.Enter(host, InkCanvasNextMode.Circle);
 
             ToolDriver.ClickRadio(host, host.Window.LineRadio);
 

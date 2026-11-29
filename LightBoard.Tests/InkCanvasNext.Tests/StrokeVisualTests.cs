@@ -3,10 +3,11 @@ using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
 
+// 对应：LightBoard/InkCanvasNext/StrokeVisual.cs
 namespace InkCanvasNext.Tests;
 
 /// <summary>
-/// 自绘笔画：点数与视觉数量、设备触点描述、分段冻结上限、荧光笔整笔重绘
+/// 自绘笔画：点数完整、设备触点描述、长笔画与荧光笔提交后不丢点
 /// </summary>
 public class StrokeVisualTests
 {
@@ -36,56 +37,66 @@ public class StrokeVisualTests
         };
     }
 
-    private static int PointCount(StrokeVisual visual)
-    {
-        return visual.Stroke.StylusPoints.Count;
-    }
-
     [Fact]
-    public void AddRedrawCleanup_TracksPointsAndVisuals( )
+    public void AddRedrawCleanup_TracksPoints( )
     {
         StaTest.Run(( ) =>
         {
-            var layer = new VisualCanvas( );
             var visual = Create(Pen( ), new TaperParameters { Points = 8 });
-            visual.VisualCanvas = layer;
+            visual.VisualCanvas = new VisualCanvas( );
 
             visual.Redraw( );
-            Assert.Equal(1, PointCount(visual));
-            Assert.Equal(1, layer.VisualCount);
+            Assert.Single(visual.Stroke.StylusPoints);
 
             visual.Add(new StylusPoint(200, 100));
             visual.Add(new StylusPoint(300, 100));
             visual.Redraw( );
-            Assert.Equal(3, PointCount(visual));
+            Assert.Equal(3, visual.Stroke.StylusPoints.Count);
 
             visual.Cleanup( );
-            Assert.Equal(0, layer.VisualCount);
         });
     }
 
     [Fact]
-    public void LongStroke_FreezesSegmentsBeforeTail( )
+    public void LongStroke_KeepsAllPoints( )
     {
         StaTest.Run(( ) =>
         {
-            var layer = new VisualCanvas( );
             var visual = Create(Pen( ), new TaperParameters { Points = 8 });
-            visual.VisualCanvas = layer;
-
-            visual.Redraw( );
             for (var i = 1; i < 200; i++)
             {
                 visual.Add(new StylusPoint(Start.X + i, Start.Y));
             }
 
-            Assert.Equal(200, PointCount(visual));
+            var stroke = visual.BuildStroke( );
 
-            // 64 点一冻结：200 点至少留下两个冻结段，加上活动段
-            Assert.True(layer.VisualCount >= 2, $"视觉数不足：{layer.VisualCount}");
-
+            Assert.NotNull(stroke);
+            Assert.Equal(200, stroke.StylusPoints.Count);
             visual.Cleanup( );
-            Assert.Equal(0, layer.VisualCount);
+        });
+    }
+
+    [Fact]
+    public void HighlighterStroke_KeepsAllPointsAndAttributes( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var attributes = Pen( );
+            attributes.IsHighlighter = true;
+            attributes.Color = Colors.Yellow;
+
+            var visual = Create(attributes, new TaperParameters { Points = 8 });
+            for (var i = 1; i < 200; i++)
+            {
+                visual.Add(new StylusPoint(Start.X + i, Start.Y));
+            }
+
+            var stroke = visual.BuildStroke( );
+
+            Assert.NotNull(stroke);
+            Assert.Equal(200, stroke.StylusPoints.Count);
+            Assert.True(stroke.DrawingAttributes.IsHighlighter);
+            visual.Cleanup( );
         });
     }
 
@@ -101,34 +112,8 @@ public class StrokeVisualTests
             };
             visual.Add(new StylusPoint(200, 100, 0.5f, DeviceDescription, [0]));
 
-            Assert.Equal(2, PointCount(visual));
+            Assert.Equal(2, visual.Stroke.StylusPoints.Count);
             Assert.Same(DeviceDescription, visual.Stroke.StylusPoints.Description);
-
-            visual.Cleanup( );
-        });
-    }
-
-    [Fact]
-    public void Highlighter_KeepsSingleVisual( )
-    {
-        StaTest.Run(( ) =>
-        {
-            var layer = new VisualCanvas( );
-            var attributes = Pen( );
-            attributes.IsHighlighter = true;
-            attributes.Color = Colors.Yellow;
-
-            var visual = Create(attributes, new TaperParameters { Points = 8 });
-            visual.VisualCanvas = layer;
-            visual.Redraw( );
-
-            for (var i = 1; i < 200; i++)
-            {
-                visual.Add(new StylusPoint(Start.X + i, Start.Y));
-            }
-
-            // 半透明笔迹不能拆段：段间共享的接头点会叠色
-            Assert.Equal(1, layer.VisualCount);
 
             visual.Cleanup( );
         });

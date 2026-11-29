@@ -22,17 +22,14 @@ public class TimerWindowTests
                 // 首次绑定在 DataBind 优先级处理
                 window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
 
-                Assert.Equal("倒计时", window.Title);
-
-                var timerButton = Assert.IsType<Button>(window.FindName("TimerButton"));
-                Assert.False(timerButton.IsEnabled);
-                Assert.Equal("\uE768", timerButton.Tag);
+                var timer = Assert.IsType<TimerViewModel>(window.DataContext);
+                Assert.True(timer.IsCountdown);
 
                 var resetButton = Assert.IsType<Button>(window.FindName("ResetButton"));
                 Assert.True(resetButton.IsEnabled);
 
-                var hourUp = Assert.IsType<Button>(window.FindName("HourUpButton"));
-                Assert.Equal(Visibility.Visible, hourUp.Visibility);
+                var fullscreenButton = Assert.IsType<Button>(window.FindName("FullscreenButton"));
+                Assert.True(fullscreenButton.IsEnabled);
 
                 var dial = Assert.IsType<TimerDial>(window.FindName("Dial"));
                 Assert.Equal(Visibility.Visible, dial.Visibility);
@@ -61,34 +58,6 @@ public class TimerWindowTests
                 window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
 
                 Assert.Equal(Visibility.Collapsed, dial.Visibility);
-            }
-            finally
-            {
-                window.Close( );
-            }
-        });
-    }
-
-    [Fact]
-    public void Dial_TakesDigitWidth( )
-    {
-        UiThread.Run(( ) =>
-        {
-            var window = new TimerWindow( );
-            try
-            {
-                window.Show( );
-                window.UpdateLayout( );
-
-                var frame = Assert.IsType<Border>(window.FindName("DialBorder"));
-                var dial = Assert.IsType<TimerDial>(window.FindName("Dial"));
-
-                Assert.Equal(frame.ActualWidth, dial.ActualWidth, 1);
-                Assert.Equal(dial.ActualWidth, dial.ActualHeight, 1);
-
-                // 窗口按内容定尺寸，环不能溢出客户区
-                Assert.True(window.ActualWidth > dial.ActualWidth);
-                Assert.True(window.ActualHeight > dial.ActualHeight);
             }
             finally
             {

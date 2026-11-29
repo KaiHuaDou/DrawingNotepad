@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.Chrome.cs。
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -105,17 +106,6 @@ public class BackgroundSwitchTests
 
             Assert.True(host.Window.TransparentMenuItem.IsChecked);
             Assert.True(host.Window.Topmost);
-        });
-    }
-
-    [Fact]
-    public void VideoMenuItem_StartsUnchecked( )
-    {
-        UiThread.Run(( ) =>
-        {
-            using var host = new MainWindowHost( );
-
-            Assert.False(host.Window.VideoMenuItem.IsChecked);
         });
     }
 

@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.xaml.cs。
 namespace LightBoard.Tests.Toolbar;
 
 /// <summary>曲线拟合直接写在笔触属性上，修改后当前工具立即使用新值</summary>

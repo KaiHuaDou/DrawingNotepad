@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.BackgroundActions.cs。
 using System.IO;
 using System.Windows;
 

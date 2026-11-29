@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.Toolbar.cs。
 using System.Windows.Media;
 
 using InkCanvasNext;

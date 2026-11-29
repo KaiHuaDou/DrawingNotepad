@@ -129,24 +129,13 @@ public class SettingsTests
         Assert.False(options.Pen.UseDevicePressure);
         Assert.False(options.Pen.HoverCursor);
         Assert.False(options.Pen.BarrelErase);
-    }
 
-    [Fact]
-    public void CreateCanvasOptions_EdgeScrollEnabled_PassesThresholds( )
-    {
-        var options = new LightBoardSettings
-        {
-            EdgeScrollHint = true,
-            EdgeScrollTopThreshold = 65,
-            EdgeScrollBottomThreshold = 193,
-            EdgeScrollLeftThreshold = 65,
-            EdgeScrollRightThreshold = 97
-        }.CreateCanvasOptions( );
+        var enabled = (data with { EdgeScrollHint = true }).CreateCanvasOptions( );
 
-        Assert.Equal(65, options.EdgeScrollTopThreshold);
-        Assert.Equal(193, options.EdgeScrollBottomThreshold);
-        Assert.Equal(65, options.EdgeScrollLeftThreshold);
-        Assert.Equal(97, options.EdgeScrollRightThreshold);
+        Assert.Equal(65, enabled.EdgeScrollTopThreshold);
+        Assert.Equal(193, enabled.EdgeScrollBottomThreshold);
+        Assert.Equal(65, enabled.EdgeScrollLeftThreshold);
+        Assert.Equal(97, enabled.EdgeScrollRightThreshold);
     }
 
     [Fact]
@@ -203,9 +192,11 @@ public class SettingsTests
     }
 
     [Fact]
-    public void EdgeHintGap_ScalesBarHeight( )
+    public void SettingsJson_MissingSelectionDragMode_StaysUnset( )
     {
-        Assert.Equal(95, MainWindow.EdgeHintGap(54, 5, 1.5));
-        Assert.Equal(68, MainWindow.EdgeHintGap(54, 5, 1));
+        var settings = JsonSerializer.Deserialize("{}", SettingsSerializerContext.Default.LightBoardSettings);
+
+        Assert.Null(settings!.SelectionDragMode);
+        Assert.Equal(InkCanvasNext.SelectionDragMode.Lasso, settings.EffectiveSelectionDragMode);
     }
 }

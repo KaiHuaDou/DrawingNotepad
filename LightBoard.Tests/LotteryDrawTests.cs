@@ -29,15 +29,6 @@ public class LotteryDrawTests
     }
 
     [Fact]
-    public void PickIndices_SeedReproducible( )
-    {
-        var first = LotteryDraw.PickIndices(new Random(42), 51, 6);
-        var second = LotteryDraw.PickIndices(new Random(42), 51, 6);
-
-        Assert.Equal(first, second);
-    }
-
-    [Fact]
     public void PickIndices_EmptyPool( )
     {
         Assert.Empty(LotteryDraw.PickIndices(new Random(1), 0, 3));

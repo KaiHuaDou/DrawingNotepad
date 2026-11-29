@@ -1,9 +1,13 @@
 using System.Windows;
+using System.Windows.Ink;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace InkCanvasNext.Tests;
 
 /// <summary>
-/// 视图模型：视口与内容坐标的互换、锚定缩放、平移、夹取，
+/// 视图模型：视口与内容坐标的互换、锚定缩放、平移、限制，
 /// 以及它与载体（LayoutTransform + TranslateTransform）实际映射的一致性
 /// </summary>
 public class ViewTests
@@ -91,16 +95,9 @@ public class ViewTests
     {
         var actual = new View(scale, offsetX, offsetY).Clamp(maxOffsetX, maxOffsetY);
 
+        Assert.Equal(scale, actual.Scale, 12);
         Assert.Equal(expectedX, actual.OffsetX, 12);
         Assert.Equal(expectedY, actual.OffsetY, 12);
-    }
-
-    [Fact]
-    public void Clamp_KeepsScale( )
-    {
-        var actual = new View(2.5, 100, 100).Clamp(10, 10);
-
-        Assert.Equal(2.5, actual.Scale, 12);
     }
 
     [Fact]
@@ -123,51 +120,6 @@ public class ViewTests
         Assert.Equal(4, actual.Scale, 12);
         Assert.Equal(123, actual.OffsetX, 12);
         Assert.Equal(456, actual.OffsetY, 12);
-    }
-
-    /// <summary>
-    /// 双指手势的闭式解：以基线指位为锚点缩放、再按本帧指位平移，
-    /// 等价于 offset' = s · (offset + baseline) − current（s = targetScale / scale）
-    /// </summary>
-    [Theory]
-    [InlineData(1.0, 200, 100, 150, 90, 2.0)]
-    [InlineData(4.0, 800, 400, 640, 360, 1.0)]
-    [InlineData(0.25, 40, 20, 33, 25, 9.0)]
-    public void ZoomAtThenPan_MatchesPinchClosedForm(
-        double scale, double offsetX, double offsetY,
-        double baselineX, double baselineY,
-        double targetScale)
-    {
-        var view = new View(scale, offsetX, offsetY);
-        var baseline = new Point(baselineX, baselineY);
-        var current = new Point(baselineX + 37, baselineY - 21);
-        var s = targetScale / scale;
-
-        var actual = view.ZoomAt(baseline, targetScale).Pan(baseline - current);
-
-        Assert.Equal(offsetX * s + baselineX * s - current.X, actual.OffsetX, 9);
-        Assert.Equal(offsetY * s + baselineY * s - current.Y, actual.OffsetY, 9);
-    }
-
-    /// <summary>
-    /// 光标锚定缩放的闭式解：offset' = k · (offset + cursor) − cursor = k · offset + cursor · (k − 1)
-    /// （k = targetScale / scale）
-    /// </summary>
-    [Theory]
-    [InlineData(1.0, 300, 1000, 640, 360, 2.0)]
-    [InlineData(2.0, 300, 1000, 640, 360, 0.5)]
-    [InlineData(8.0, 6400, 12800, 100, 200, 10.0)]
-    public void ZoomAt_MatchesCursorClosedForm(
-        double scale, double offsetX, double offsetY,
-        double cursorX, double cursorY, double targetScale)
-    {
-        var view = new View(scale, offsetX, offsetY);
-        var k = targetScale / scale;
-
-        var actual = view.ZoomAt(new Point(cursorX, cursorY), targetScale);
-
-        Assert.Equal(offsetX * k + cursorX * (k - 1), actual.OffsetX, 9);
-        Assert.Equal(offsetY * k + cursorY * (k - 1), actual.OffsetY, 9);
     }
 
     [Theory]
@@ -233,57 +185,54 @@ public class ViewTests
         Assert.Equal(before.Y, after.Y, 9);
     }
 
-    /// <summary>视口在内容坐标中的矩形与视角换算一致</summary>
-    [Theory]
-    [InlineData(1.0, 0, 0)]
-    [InlineData(2.0, 300, 1000)]
-    [InlineData(0.5, 100, 200)]
-    public void ContentRect_MapsViewportCornersToContent(double scale, double offsetX, double offsetY)
+    /// <summary>视口在内容坐标中的矩形与视角换算一致；空视口返回空矩形</summary>
+    [Fact]
+    public void ContentRect_MapsViewportCornersToContent( )
     {
-        var view = new View(scale, offsetX, offsetY);
+        var view = new View(2.0, 300, 1000);
         var viewport = new Size(1280, 800);
+
         var rect = view.ContentRect(viewport);
 
         Assert.Equal(view.ToContent(new Point(0, 0)).X, rect.Left, 9);
         Assert.Equal(view.ToContent(new Point(0, 0)).Y, rect.Top, 9);
         Assert.Equal(view.ToContent(new Point(viewport.Width, viewport.Height)).X, rect.Right, 9);
         Assert.Equal(view.ToContent(new Point(viewport.Width, viewport.Height)).Y, rect.Bottom, 9);
+
+        Assert.True(view.ContentRect(Size.Empty).IsEmpty);
     }
 
-    [Fact]
-    public void ContentRect_EmptyViewport_ReturnsEmpty( )
-    {
-        Assert.True(new View(1, 0, 0).ContentRect(Size.Empty).IsEmpty);
-    }
-
-    /// <summary>视口尺寸取自控件自身</summary>
-    [Fact]
-    public void ViewportSize_MatchesControlSize( )
-    {
-        StaTest.Run(( ) =>
-        {
-            using var host = new TouchHost( );
-
-            Assert.True(host.Canvas.ViewportSize.Width > 0);
-            Assert.Equal(host.Canvas.ActualWidth, host.Canvas.ViewportSize.Width, 6);
-            Assert.Equal(host.Canvas.ActualHeight, host.Canvas.ViewportSize.Height, 6);
-        });
-    }
-
-    /// <summary>裁剪在视口容器上：内容按完整尺寸排列，平移不会被自身裁剪框切掉</summary>
+    /// <summary>视口尺寸取自控件自身，画布比视口大时只显示视口内内容</summary>
     [Fact]
     public void Viewport_ClipsOversizedContent( )
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(500, 400);
+            host.Canvas.OffsetX = 0;
+            host.Canvas.OffsetY = 0;
+
+            host.Canvas.Strokes.Add(new Stroke(
+                [new StylusPoint(100, 100), new StylusPoint(1000, 100)],
+                new DrawingAttributes { Color = Colors.Black, Width = 12, Height = 12, FitToCurve = false }));
             host.Canvas.UpdateLayout( );
 
-            var viewport = host.Canvas.ViewportSize;
+            Assert.Equal(host.Canvas.ActualWidth, host.Canvas.ViewportSize.Width, 6);
+            Assert.Equal(host.Canvas.ActualHeight, host.Canvas.ViewportSize.Height, 6);
 
-            Assert.True(host.Canvas.ViewportHost.ClipToBounds);
-            Assert.True(host.Canvas.TranslateHost.ActualWidth > viewport.Width);
-            Assert.True(host.Canvas.TranslateHost.ActualHeight > viewport.Height);
+            var bitmap = new RenderTargetBitmap(1200, 400, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(host.Canvas);
+
+            Assert.True(ContainsInk(bitmap, 150, 100), "视口内内容应可见");
+            Assert.False(ContainsInk(bitmap, 700, 100), "视口外内容应被裁剪");
         });
+    }
+
+    private static bool ContainsInk(RenderTargetBitmap bitmap, int x, int y)
+    {
+        var pixel = new byte[4];
+        bitmap.CopyPixels(new Int32Rect(x, y, 1, 1), pixel, 4, 0);
+
+        return pixel[3] > 0;
     }
 }

@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.Toolbar.cs。
 using InkCanvasNext;
 
 namespace LightBoard.Tests.Toolbar;

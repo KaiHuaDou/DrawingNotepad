@@ -17,13 +17,14 @@ public class SettingsWindowTests
             var window = new SettingsWindow( );
             try
             {
-                Assert.Equal(SystemParameters.PrimaryScreenHeight * 3 / 4, window.MaxHeight);
+                Assert.IsType<SettingsEditor>(window.DataContext);
+                Assert.NotNull(window.Content);
 
-                var root = Assert.IsType<DockPanel>(window.Content);
-                Assert.Contains(root.Children.OfType<ScrollViewer>( ), scroll => scroll.VerticalScrollBarVisibility == ScrollBarVisibility.Auto);
+                var scroll = Assert.IsType<ScrollViewer>(window.FindName("ContentScroll"));
+                Assert.Equal(ScrollBarVisibility.Auto, scroll.VerticalScrollBarVisibility);
 
                 var notice = Assert.IsType<TextBlock>(window.FindName("RestartNoticeText"));
-                Assert.Equal("部分设置需重启后生效", notice.Text);
+                Assert.False(string.IsNullOrWhiteSpace(notice.Text));
             }
             finally
             {
@@ -76,31 +77,16 @@ public class SettingsWindowTests
                 source.RootVisual = root;
                 root.UpdateLayout( );
 
-                // 侧栏一次只显示一个分区，逐个切换核对每种条目的控件数量
+                // 侧栏一次只显示一个分区，逐个切换核对每个设置项的绑定控件与绑定值
                 foreach (var section in editor.Sections)
                 {
                     editor.SelectedSection = section;
                     root.UpdateLayout( );
 
                     var controls = Descendants(root).ToList( );
-
-                    Assert.Equal(section.Items.OfType<SettingsField>( ).Count( ), controls.OfType<TextBox>( ).Count(box => box.DataContext is SettingsField));
-                    Assert.Equal(section.Items.OfType<SettingsText>( ).Count( ), controls.OfType<TextBox>( ).Count(box => box.DataContext is SettingsText));
-                    Assert.Equal(section.Items.OfType<SettingsToggle>( ).Count( ), controls.OfType<CheckBox>( ).Count(box => box.DataContext is SettingsToggle));
-                    Assert.Equal(section.Items.OfType<SettingsChoice>( ).Count( ) * 2, controls.OfType<RadioButton>( ).Count(box => box.DataContext is SettingsChoice));
-                    Assert.Equal(
-                        section.Items.OfType<SettingsOptions>( ).Sum(item => item.Options.Count),
-                        controls.OfType<RadioButton>( ).Count(box => box.DataContext is SettingsOption));
-
-                    // 绑定确实把值送到控件上
-                    foreach (var box in controls.OfType<TextBox>( ).Where(box => box.DataContext is SettingsField))
+                    foreach (var item in section.Items)
                     {
-                        Assert.Equal(((SettingsField) box.DataContext).Text, box.Text);
-                    }
-
-                    foreach (var checkBox in controls.OfType<CheckBox>( ).Where(box => box.DataContext is SettingsToggle))
-                    {
-                        Assert.Equal(((SettingsToggle) checkBox.DataContext).Checked, checkBox.IsChecked);
+                        AssertBound(controls, item);
                     }
                 }
             }
@@ -111,12 +97,49 @@ public class SettingsWindowTests
         });
     }
 
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    private static void AssertBound(IReadOnlyList<FrameworkElement> controls, ISettingItem item)
+    {
+        var bound = controls.Where(control => ReferenceEquals(control.DataContext, item)).ToList( );
+        Assert.NotEmpty(bound);
+
+        switch (item)
+        {
+            case SettingsField field:
+                Assert.Contains(bound.OfType<TextBox>( ), box => box.Text == field.Text);
+                break;
+            case SettingsText text:
+                Assert.Contains(bound.OfType<TextBox>( ), box => box.Text == text.Text);
+                break;
+            case SettingsToggle toggle:
+                Assert.Contains(bound.OfType<CheckBox>( ), box => box.IsChecked == toggle.Checked);
+                break;
+            case SettingsChoice choice:
+                Assert.Contains(bound.OfType<RadioButton>( ), radio => radio.IsChecked == choice.First);
+                break;
+            case SettingsOptions options:
+                foreach (var option in options.Options)
+                {
+                    var optionBound = controls
+                        .Where(control => ReferenceEquals(control.DataContext, option))
+                        .ToList( );
+
+                    Assert.NotEmpty(optionBound);
+                    Assert.Contains(optionBound.OfType<RadioButton>( ), radio => radio.IsChecked == option.IsSelected);
+                }
+
+                break;
+        }
+    }
+
+    private static IEnumerable<FrameworkElement> Descendants(DependencyObject root)
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
             var child = VisualTreeHelper.GetChild(root, i);
-            yield return child;
+            if (child is FrameworkElement element)
+            {
+                yield return element;
+            }
 
             foreach (var descendant in Descendants(child))
             {

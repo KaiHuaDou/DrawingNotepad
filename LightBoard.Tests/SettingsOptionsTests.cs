@@ -2,39 +2,51 @@ using System;
 
 namespace LightBoard.Tests;
 
+// 对应：LightBoard/Settings/SettingsOptions.cs
 public class SettingsOptionsTests
 {
     [Fact]
-    public void Load_SavedThirdIndex_SelectsThird( )
+    public void Load_SavedSvg_SelectsSvg( )
     {
         var item = Create( );
         item.Load(new LightBoardSettings { LastExportFormat = ExportFormat.Svg });
 
         Assert.True(item.IsSet);
-        Assert.True(item.Options[2].IsSelected);
-        Assert.False(item.Options[0].IsSelected);
+        Assert.True(Option(item, "SVG").IsSelected);
+        Assert.False(Option(item, "PNG").IsSelected);
     }
 
     [Fact]
-    public void Select_Third_AppliesThirdValue( )
+    public void Select_Svg_AppliesSvg( )
     {
         var item = Create( );
-        item.Options[2].IsSelected = true;
+        Option(item, "SVG").IsSelected = true;
 
         Assert.True(item.IsSet);
         Assert.Equal(ExportFormat.Svg, item.Apply(new LightBoardSettings( )).LastExportFormat);
     }
 
     [Fact]
+    public void Option_Svg_SelectsSvgOnly( )
+    {
+        var item = Create( );
+        Option(item, "SVG").IsSelected = true;
+
+        Assert.True(Option(item, "SVG").IsSelected);
+        Assert.All(item.Options.Where(option => !option.Label.Contains("SVG", StringComparison.Ordinal)),
+            option => Assert.False(option.IsSelected));
+    }
+
+    [Fact]
     public void Clear_ReturnsToDefaultAndUnset( )
     {
         var item = Create( );
-        item.Options[2].IsSelected = true;
+        Option(item, "SVG").IsSelected = true;
 
         item.Clear( );
 
         Assert.False(item.IsSet);
-        Assert.True(item.Options[0].IsSelected);
+        Assert.True(Option(item, "PNG").IsSelected);
         Assert.Null(item.Apply(new LightBoardSettings( )).LastExportFormat);
     }
 
@@ -45,28 +57,12 @@ public class SettingsOptionsTests
         item.Load(new LightBoardSettings { LastExportFormat = (ExportFormat) 99 });
 
         Assert.False(item.IsSet);
-        Assert.True(item.Options[0].IsSelected);
+        Assert.True(Option(item, "PNG").IsSelected);
     }
 
-    [Fact]
-    public void Select_RaisesIsSelectedForEveryOption( )
+    private static SettingsOption Option(SettingsOptions item, string label)
     {
-        var item = Create( );
-        var raised = 0;
-        foreach (var option in item.Options)
-        {
-            option.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(SettingsOption.IsSelected))
-                {
-                    raised++;
-                }
-            };
-        }
-
-        item.Options[1].IsSelected = true;
-
-        Assert.Equal(3, raised);
+        return item.Options.First(option => option.Label.Contains(label, StringComparison.Ordinal));
     }
 
     private static SettingsOptions Create( )
@@ -75,8 +71,8 @@ public class SettingsOptionsTests
             "格式",
             nameof(LightBoardSettings.LastExportFormat),
             ["PNG 图片", "PDF 文档", "SVG 矢量图"],
-            s => (int) s.EffectiveExportFormat,
-            s => s.LastExportFormat is { } format && Enum.IsDefined(format) ? (int) format : null,
-            (s, index) => s with { LastExportFormat = index is null ? null : (ExportFormat) index.Value });
+            settings => (int) settings.EffectiveExportFormat,
+            settings => settings.LastExportFormat is { } format && Enum.IsDefined(format) ? (int) format : null,
+            (settings, index) => settings with { LastExportFormat = index is null ? null : (ExportFormat) index.Value });
     }
 }

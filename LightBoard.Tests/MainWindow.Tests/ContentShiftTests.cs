@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.Pages.cs。
 using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Input;

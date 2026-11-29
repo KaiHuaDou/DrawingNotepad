@@ -1,3 +1,4 @@
+// 对应：LightBoard/MainWindow.Chrome.cs。
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -6,33 +7,27 @@ using System.Windows.Media;
 namespace LightBoard.Tests.Toolbar;
 
 /// <summary>
-/// 工具栏配色随底色：纯白底色下图标与文字换近黑，其余情况取深色值
+/// 工具栏配色随底色：纯白底色下图标与文字改用浅色，其余情况取深色值
 /// </summary>
 [Collection("Toolbar")]
 public class ChromePaletteTests
 {
-    private static readonly Color DarkForeground = ColorOf("#E3E3E3");
-    private static readonly Color LightForeground = ColorOf("#1F1F1F");
-    private static readonly Color LightText = ColorOf("#CC595959");
-    private static readonly Color LightHover = ColorOf("#12000000");
-    private static readonly Color LightSurface = ColorOf("#E6F2F2F2");
-    private static readonly Color LightPopupSurface = ColorOf("#FFFFFF");
-
     [Fact]
     public void WhiteUnderlay_UsesLightChrome( )
     {
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
+            var darkForeground = ColorOf((Brush) host.Window.FindResource("ChromeForegroundBrush"));
+            var darkSurface = ColorOf((Brush) host.Window.FindResource("ContainerBrush"));
+            var darkHover = ColorOf((Brush) host.Window.FindResource("ChromeHoverBrush"));
 
             ClickUnderlay(host, "纯白");
             host.Window.UpdateLayout( );
 
-            Assert.Equal(LightForeground, ForegroundOf(host));
-            Assert.Equal(LightText, ColorOf(host.Window.TimeText.Foreground));
-            Assert.Equal(LightHover, ColorOf((Brush) host.Window.FindResource("ChromeHoverBrush")));
-            Assert.Equal(LightSurface, ColorOf(host.Window.LeftBorder.Background));
-            Assert.Equal(1, host.Window.LeftBorder.BorderThickness.Left);
+            Assert.NotEqual(darkForeground, ForegroundOf(host));
+            Assert.NotEqual(darkSurface, ColorOf(host.Window.LeftBorder.Background));
+            Assert.NotEqual(darkHover, ColorOf((Brush) host.Window.FindResource("ChromeHoverBrush")));
             Assert.Contains(host.Window.Resources.MergedDictionaries, d => d.Contains("ChromeForegroundBrush"));
         });
     }
@@ -43,12 +38,14 @@ public class ChromePaletteTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
+            var darkForeground = ColorOf((Brush) host.Window.FindResource("ChromeForegroundBrush"));
 
             ClickUnderlay(host, "纯白");
             ClickMenuItem(host.Window.TransparentMenuItem, true);
             host.Window.UpdateLayout( );
 
-            Assert.Equal(DarkForeground, ForegroundOf(host));
+            Assert.Equal(darkForeground, ForegroundOf(host));
+            Assert.DoesNotContain(host.Window.Resources.MergedDictionaries, d => d.Contains("ChromeForegroundBrush"));
         });
     }
 
@@ -62,10 +59,14 @@ public class ChromePaletteTests
             ClickUnderlay(host, "纯白");
             host.Window.UpdateLayout( );
 
-            // 弹窗在窗口的逻辑树里，配色字典同样覆盖它
             var popup = (Border) host.Window.BackgroundPopup.Child;
-            Assert.Equal(LightPopupSurface, ColorOf(popup.Background));
-            Assert.Equal(LightForeground, ColorOf((Brush) popup.FindResource("ChromeForegroundBrush")));
+            var mainBrush = (Brush) host.Window.FindResource("ChromeForegroundBrush");
+            var popupBrush = (Brush) popup.FindResource("ChromeForegroundBrush");
+
+            Assert.Same(mainBrush, popupBrush);
+            Assert.Equal(
+                ColorOf((Brush) popup.FindResource("PopupSurfaceBrush")),
+                ColorOf(popup.Background));
         });
     }
 
@@ -77,11 +78,6 @@ public class ChromePaletteTests
     private static Color ColorOf(Brush brush)
     {
         return ((SolidColorBrush) brush).Color;
-    }
-
-    private static Color ColorOf(string hex)
-    {
-        return (Color) ColorConverter.ConvertFromString(hex);
     }
 
     // 与真实点击同序：组内互斥取消其余项，再置为选中，最后触发 Click

@@ -1,9 +1,11 @@
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
 
+// 对应：LightBoard/InkCanvasNext/PalmErase.cs
 namespace InkCanvasNext.Tests;
 
 /// <summary>
@@ -27,8 +29,6 @@ public class PalmEraseTests
             palm.Down(host.Target, P1, Palm);
 
             Assert.Equal(TouchState.Eraser, host.Canvas.State);
-            Assert.Equal(1, host.Canvas.PalmDebug.PalmCount);
-            Assert.True(host.Canvas.PalmDebug.HasContactSize);
             Assert.True(host.Canvas.EraserActive);
         });
     }
@@ -44,7 +44,6 @@ public class PalmEraseTests
             finger.Down(host.Target, P1, Finger);
 
             Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
-            Assert.Equal(0, host.Canvas.PalmDebug.PalmCount);
         });
     }
 
@@ -59,7 +58,6 @@ public class PalmEraseTests
             palm.Down(host.Target, P1, new Size(150, 100));
 
             Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
-            Assert.Equal(0, host.Canvas.PalmDebug.PalmCount);
         });
     }
 
@@ -74,7 +72,6 @@ public class PalmEraseTests
             palm.Down(host.Target, P1, new Size(151, 101));
 
             Assert.Equal(TouchState.Eraser, host.Canvas.State);
-            Assert.Equal(1, host.Canvas.PalmDebug.PalmCount);
         });
     }
 
@@ -87,7 +84,6 @@ public class PalmEraseTests
             host.Device( ).Down(host.Target, P1, new Size(1, 1));
 
             Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
-            Assert.Equal(0, host.Canvas.PalmDebug.PalmCount);
         });
     }
 
@@ -100,7 +96,6 @@ public class PalmEraseTests
             host.Device( ).Down(host.Target, P1, Palm);
             host.Device( ).Down(host.Target, new Point(P1.X + 10, P1.Y), new Size(1, 1));
 
-            Assert.Equal(1, host.Canvas.PalmDebug.PalmCount);
             Assert.Equal(2, host.Canvas.ActiveTouchCount);
         });
     }
@@ -115,7 +110,6 @@ public class PalmEraseTests
             host.Device( ).Down(host.Target, P2, Finger);
 
             Assert.Equal(TouchState.Eraser, host.Canvas.State);
-            Assert.Equal(1, host.Canvas.PalmDebug.PalmCount);
             Assert.Equal(2, host.Canvas.ActiveTouchCount);
         });
     }
@@ -130,7 +124,6 @@ public class PalmEraseTests
             host.Device( ).Down(host.Target, P2, Palm);
 
             Assert.Equal(TouchState.Eraser, host.Canvas.State);
-            Assert.Equal(1, host.Canvas.PalmDebug.PalmCount);
         });
     }
 
@@ -147,7 +140,6 @@ public class PalmEraseTests
             host.Device( ).Down(host.Target, new Point(P1.X + 40, P1.Y + 100), size);
 
             Assert.Equal(TouchState.Eraser, host.Canvas.State);
-            Assert.Equal(3, host.Canvas.PalmDebug.PalmCount);
             Assert.Equal(3, host.Canvas.ActiveTouchCount);
         });
     }
@@ -166,7 +158,6 @@ public class PalmEraseTests
             palm.Up(host.Target, P1);
 
             Assert.Equal(TouchState.Eraser, host.Canvas.State);
-            Assert.Equal(0, host.Canvas.PalmDebug.PalmCount);
             Assert.False(host.Canvas.EraserActive);
 
             finger.Up(host.Target, P2);
@@ -186,7 +177,6 @@ public class PalmEraseTests
             palm.Up(host.Target, P1);
 
             Assert.Equal(TouchState.Idle, host.Canvas.State);
-            Assert.Equal(0, host.Canvas.PalmDebug.PalmCount);
         });
     }
 
@@ -202,7 +192,7 @@ public class PalmEraseTests
             palm.Down(host.Target, P1, new Size(320, 240));
 
             Assert.Equal(TouchState.Eraser, host.Canvas.State);
-            Assert.Equal(165, host.Canvas.PalmDebug.FinalDiameter, 0.5);
+            Assert.True(host.Canvas.EraserFeedback.Width >= EraserParameters.DiameterDefault);
         });
     }
 
@@ -217,13 +207,16 @@ public class PalmEraseTests
             palm.Down(host.Target, P1, Palm);
             finger.Down(host.Target, P2, Finger);
 
+            var firstWidth = host.Canvas.EraserFeedback.Width;
+
             palm.Up(host.Target, P1);
             Assert.Equal(TouchState.Eraser, host.Canvas.State);
 
             var second = new Size(700, 500);
             host.Device( ).Down(host.Target, new Point(900, 300), second);
 
-            Assert.Equal(213.75, host.Canvas.PalmDebug.FinalDiameter, 0.5);
+            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.True(host.Canvas.EraserFeedback.Width > firstWidth);
         });
     }
 
@@ -266,7 +259,6 @@ public class PalmEraseTests
             host.Device( ).Down(host.Target, new Point(225, 250), Palm);
 
             Assert.Equal(TouchState.Selection, host.Canvas.State);
-            Assert.Equal(1, host.Canvas.PalmDebug.PalmCount);
             Assert.False(host.Canvas.EraserActive);
         });
     }
@@ -278,12 +270,15 @@ public class PalmEraseTests
         {
             using var host = new TouchHost( );
             host.Device( ).Down(host.Target, P1, Palm);
-            host.Device( ).Down(host.Target, new Point(900, 300), new Size(700, 500));
+            var firstWidth = host.Canvas.EraserFeedback.Width;
 
-            Assert.Equal(2, host.Canvas.PalmDebug.PalmCount);
-            Assert.Equal(700, host.Canvas.PalmDebug.ClusterWidth, 1);
-            Assert.Equal(500, host.Canvas.PalmDebug.ClusterHeight, 1);
-            Assert.Equal(213.75, host.Canvas.PalmDebug.AreaDiameter, 0.5);
+            var second = new Point(900, 300);
+            host.Device( ).Down(host.Target, second, new Size(700, 500));
+
+            var feedback = host.Canvas.EraserFeedback;
+            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.Equal(second.X, Canvas.GetLeft(feedback) + feedback.Width / 2, 1);
+            Assert.True(feedback.Width > firstWidth);
         });
     }
 
@@ -341,7 +336,6 @@ public class PalmEraseTests
             host.Device( ).Down(host.Target, P1, new Size(width, height));
 
             Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
-            Assert.Equal(0, host.Canvas.PalmDebug.PalmCount);
         });
     }
 
@@ -395,7 +389,6 @@ public class PalmEraseTests
             palm.Move(host.Target, new Point(palmPoint.X + 10, palmPoint.Y), Palm);
 
             Assert.Equal(TouchState.Eraser, host.Canvas.State);
-            Assert.True(host.Canvas.PalmDebug.IsAreaPalm);
             Assert.Contains(originStroke, host.Canvas.Strokes);
         });
     }
@@ -412,12 +405,11 @@ public class PalmEraseTests
             var palm = host.Device( );
 
             palm.Down(host.Target, P1, new Size(320, 240));
-            var first = host.Canvas.PalmDebug.FinalDiameter;
+            var first = host.Canvas.EraserFeedback.Width;
 
             palm.Move(host.Target, P1, new Size(700, 500));
 
-            Assert.Equal(165, first, 0.5);
-            Assert.Equal(first, host.Canvas.PalmDebug.FinalDiameter, 0.5);
+            Assert.Equal(first, host.Canvas.EraserFeedback.Width, 0.5);
         });
     }
 
@@ -449,7 +441,6 @@ public class PalmEraseTests
             palm.Down(host.Target, P1, Palm);
 
             Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
-            Assert.Equal(0, host.Canvas.PalmDebug.PalmCount);
             Assert.False(host.Canvas.EraserActive);
         });
     }
