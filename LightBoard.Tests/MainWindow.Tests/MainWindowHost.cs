@@ -35,6 +35,10 @@ public sealed class MainWindowHost : IDisposable
 
     public IReadOnlyList<RadioButton> ThicknessRadios => RadiosInGroup("ThicknessGroup");
 
+    public IReadOnlyList<RadioButton> SelectionColorRadios => RadiosInGroup("SelectionColorGroup");
+
+    public IReadOnlyList<RadioButton> SelectionThicknessRadios => RadiosInGroup("SelectionThicknessGroup");
+
     public IReadOnlyList<RadioButton> RadiosInGroup(string group)
     {
         return [.. Descendants((DependencyObject) Window.Content)

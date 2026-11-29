@@ -1,0 +1,179 @@
+// 对应：LightBoard/MainWindow.SelectionStyle.cs。
+using System.Linq;
+using System.Windows;
+using System.Windows.Ink;
+using System.Windows.Input;
+using System.Windows.Media;
+
+using InkCanvasNext;
+
+namespace LightBoard.Tests.Toolbar;
+
+/// <summary>选区工具条第二行：展开收起、点选改选中笔画、勾选与选区一致</summary>
+[Collection("Toolbar")]
+public class SelectionStyleRowTests
+{
+    private static readonly Color Red = Color.FromRgb(0xFF, 0x43, 0x45);
+
+    [Fact]
+    public void Toggle_OpensSecondRow( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = CreateHost(Colors.Black, selectBoth: false, out _, out _);
+            var border = host.Window.SelectionBorder;
+            var before = border.DesiredSize;
+
+            ToolDriver.Toggle(host.Window.SelectionStyleToggle, true);
+            host.Window.UpdateLayout( );
+
+            Assert.Equal(Visibility.Visible, host.Window.SelectionStyleRow.Visibility);
+            Assert.True(border.DesiredSize.Height > before.Height);
+
+            var offset = Assert.IsType<TranslateTransform>(border.RenderTransform);
+            var bounds = host.Canvas.GetSelectionScreenBounds((UIElement) border.Parent);
+            Assert.NotNull(bounds);
+            Assert.Equal(bounds.Value.Left, offset.X, 1);
+            Assert.Equal(bounds.Value.Bottom + InkCanvasNext.InkCanvasNext.SelectionToolbarGap, offset.Y, 1);
+        });
+    }
+
+    [Fact]
+    public void Toggle_Twice_ClosesSecondRow( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = CreateHost(Colors.Black, selectBoth: false, out _, out _);
+            var border = host.Window.SelectionBorder;
+            var offset = Assert.IsType<TranslateTransform>(border.RenderTransform);
+            var height = border.DesiredSize.Height;
+            var x = offset.X;
+            var y = offset.Y;
+
+            ToolDriver.Toggle(host.Window.SelectionStyleToggle, true);
+            host.Window.UpdateLayout( );
+            ToolDriver.Toggle(host.Window.SelectionStyleToggle, false);
+            host.Window.UpdateLayout( );
+
+            Assert.Equal(Visibility.Collapsed, host.Window.SelectionStyleRow.Visibility);
+            Assert.Equal(height, border.DesiredSize.Height, 1);
+            Assert.Equal(x, offset.X, 1);
+            Assert.Equal(y, offset.Y, 1);
+        });
+    }
+
+    [Fact]
+    public void Color_Click_RecolorsSelection( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = CreateHost(Colors.Black, selectBoth: false, out var selected, out var other);
+            var radio = host.SelectionColorRadios.Single(r => ((SolidColorBrush) r.Background).Color == Red);
+
+            radio.IsChecked = true;
+            ToolDriver.ClickRadio(host, radio);
+
+            Assert.Equal(Red, selected.DrawingAttributes.Color);
+            Assert.Equal(Colors.Black, other.DrawingAttributes.Color);
+
+            host.Canvas.Undo( );
+            Assert.Equal(Colors.Black, selected.DrawingAttributes.Color);
+        });
+    }
+
+    [Fact]
+    public void Thickness_Click_ChangesSelection( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = CreateHost(Colors.Black, selectBoth: false, out var selected, out var other);
+            var radio = host.SelectionThicknessRadios.Single(r => r.MinWidth == 10);
+
+            radio.IsChecked = true;
+            ToolDriver.ClickRadio(host, radio);
+
+            Assert.Equal(10, selected.DrawingAttributes.Width);
+            Assert.Equal(10, selected.DrawingAttributes.Height);
+            Assert.Equal(3, other.DrawingAttributes.Width);
+        });
+    }
+
+    [Fact]
+    public void Selection_SyncsChecks( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = CreateHost(Red, selectBoth: false, out _, out _);
+
+            var color = Assert.Single(host.SelectionColorRadios, r => r.IsChecked == true);
+            Assert.Equal(Red, ((SolidColorBrush) color.Background).Color);
+
+            var thickness = Assert.Single(host.SelectionThicknessRadios, r => r.IsChecked == true);
+            Assert.Equal(3, thickness.MinWidth);
+        });
+    }
+
+    [Fact]
+    public void MixedSelection_UnchecksColorSwatches( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = CreateHost(Red, selectBoth: true, out _, out _);
+            Assert.Equal(2, host.Canvas.SelectedCount);
+
+            Assert.All(host.SelectionColorRadios, r => Assert.False(r.IsChecked == true));
+        });
+    }
+
+    [Fact]
+    public void Color_Click_KeepsToolAndSelection( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = CreateHost(Colors.Black, selectBoth: false, out _, out _);
+            var radio = host.SelectionColorRadios.Single(r => ((SolidColorBrush) r.Background).Color == Red);
+
+            radio.IsChecked = true;
+            ToolDriver.ClickRadio(host, radio);
+
+            // 改色不动工具设置：仍在选择工具、仍有选区、主工具栏画笔单选保持未勾
+            Assert.Equal(InkCanvasNextMode.Select, host.Canvas.DrawingAttributes.Mode);
+            Assert.True(host.Canvas.HasSelection);
+            Assert.Equal(Visibility.Visible, host.Window.SelectionBorder.Visibility);
+            Assert.All(host.ColorRadios, r => Assert.False(r.IsChecked == true));
+        });
+    }
+
+    private static MainWindowHost CreateHost(Color selectedColor, bool selectBoth, out Stroke selected, out Stroke other)
+    {
+        var host = new MainWindowHost( );
+
+        // 未显示的窗口上布局不完整，坐标换算需要真实布局
+        host.Window.WindowState = WindowState.Normal;
+        host.Window.ShowActivated = false;
+        host.Window.Show( );
+        host.Window.UpdateLayout( );
+
+        ToolEntry.Enter(host, InkCanvasNextMode.Select);
+
+        var origin = CanvasViewport.InitialOffset;
+        selected = new Stroke(
+            [new StylusPoint(origin.X + 100, origin.Y + 100), new StylusPoint(origin.X + 200, origin.Y + 160)],
+            new DrawingAttributes { Color = selectedColor, Width = 3, Height = 3 });
+        other = new Stroke(
+            [new StylusPoint(origin.X + 400, origin.Y + 400), new StylusPoint(origin.X + 460, origin.Y + 440)],
+            new DrawingAttributes { Color = Colors.Black, Width = 3, Height = 3 });
+
+        host.Canvas.Strokes.Add(selected);
+        host.Canvas.Strokes.Add(other);
+        host.Window.UpdateLayout( );
+
+        // 已有选区时套索起点会落在角手柄的命中半径内，改为缩放而非重选
+        TestSelection.ForceSelection(
+            host.Canvas,
+            selectBoth ? host.Canvas.Strokes : new StrokeCollection([selected]));
+        host.Window.UpdateLayout( );
+
+        return host;
+    }
+}

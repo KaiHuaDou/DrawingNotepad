@@ -286,6 +286,7 @@ public partial class MainWindow
                     new(CutButton, "剪切"),
                     new(DeleteButton, "删除"),
                     new(CloneButton, "克隆（点击后在目标位置图章）"),
+                    new(SelectionStyleToggle, "颜色与粗细"),
                 ],
             ],
             [

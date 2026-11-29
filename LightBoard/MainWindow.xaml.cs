@@ -137,6 +137,7 @@ public partial class MainWindow : Window
     private void CanvasNextSelectionChanged(object? o, EventArgs e)
     {
         TrackSelectionSession( );
+        SyncSelectionStyle( );
 
         if (CanvasNext.DrawingAttributes.Mode != InkCanvasNextMode.Select || CanvasNext.SelectedCount == 0)
         {

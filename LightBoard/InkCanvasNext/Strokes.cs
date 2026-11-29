@@ -86,6 +86,75 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
+    /// 设置选中笔画的颜色
+    /// </summary>
+    /// <param name="color">笔迹颜色</param>
+    public void SetSelectedColor(Color color)
+    {
+        RestyleSelection(attributes => attributes.Color = color);
+    }
+
+    /// <summary>
+    /// 设置选中笔画的粗细
+    /// </summary>
+    /// <param name="thickness">笔迹粗细，DIP，同时写入宽与高；非正值或非有限值时忽略，超出允许范围的取值夹到边界</param>
+    public void SetSelectedThickness(double thickness)
+    {
+        if (!double.IsFinite(thickness) || thickness <= 0)
+        {
+            return;
+        }
+
+        // 类型名被同名的工具属性遮住，取值上下限要写全名
+        var width = Math.Clamp(
+            thickness,
+            System.Windows.Ink.DrawingAttributes.MinWidth,
+            System.Windows.Ink.DrawingAttributes.MaxWidth);
+        RestyleSelection(attributes => attributes.Width = attributes.Height = width);
+    }
+
+    private void RestyleSelection(Action<DrawingAttributes> change)
+    {
+        if (!HasSelection)
+        {
+            return;
+        }
+
+        List<(Stroke Stroke, DrawingAttributes Before, DrawingAttributes After)> items = [];
+        foreach (var stroke in selection.SelectedStrokesArray)
+        {
+            var before = stroke.DrawingAttributes;
+            var after = before.Clone( );
+            change(after);
+
+            // 属性没变不记一步，否则重复点同一档会挤掉真正的撤销步
+            if (DrawingAttributesNext.AttributesEqual(before, after))
+            {
+                continue;
+            }
+
+            stroke.DrawingAttributes = after;
+            items.Add((stroke, before, after));
+        }
+
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        PushChange(new AttributeChanges(items));
+        selection.RecomputeBounds( );
+        selection.Invalidate( );
+
+        // 加粗后的外沿可以越出画布
+        FitBounds(selection.Bounds);
+
+        // 属性变更不增删笔画，仍要上报以更新外部脏标记与缩略图
+        StrokesChanged?.Invoke(this, new InkCanvasStrokesChangedEventArgs([], [], transformOnly: true));
+        RaiseViewOrSelectionChanged( );
+    }
+
+    /// <summary>
     /// 在指定位置克隆一份选区笔画
     /// </summary>
     public void StampCloneAt(Point point)
