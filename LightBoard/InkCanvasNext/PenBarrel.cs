@@ -61,12 +61,25 @@ public partial class InkCanvasNext
 
     private bool IsNativeEraseContact(bool inverted)
     {
-        return !IsReadOnly
-            && (barrelErase || inverted || DrawingAttributes.Mode == InkCanvasNextMode.EraseStroke);
+        if (IsReadOnly)
+        {
+            return false;
+        }
+
+        if (barrelErase)
+        {
+            return true;
+        }
+
+        return inverted
+            ? DrawingAttributes.InvertedMode == InkCanvasNextMode.EraseStroke
+            : DrawingAttributes.Mode == InkCanvasNextMode.EraseStroke;
     }
 
     private void EndPenContact( )
     {
+        PenInverted = false;
+
         var contact = penContact;
 
         if (barrelErase)

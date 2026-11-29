@@ -61,6 +61,8 @@ public partial class InkCanvasNext
 
     private bool BeginPenContact(bool inverted, Point position)
     {
+        PenInverted = inverted;
+
         if (barrelRestorePending)
         {
             barrelRestorePending = false;
@@ -92,7 +94,10 @@ public partial class InkCanvasNext
 
     internal bool UsesPenTouch(bool inverted)
     {
-        return !IsReadOnly && (Snapshot.IsAreaErase || (!inverted && Snapshot.IsCustomTool));
+        return !IsReadOnly
+            && (Snapshot.IsAreaErase
+                || (!inverted && Snapshot.IsCustomTool)
+                || (inverted && DrawingAttributes.InvertedMode == InkCanvasNextMode.EraseArea));
     }
 
     private void CanvasPreviewStylusMove(object o, StylusEventArgs e)

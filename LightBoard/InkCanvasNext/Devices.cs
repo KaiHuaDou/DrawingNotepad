@@ -37,6 +37,7 @@ public partial class InkCanvasNext
             PenPointer.Reset( );
             HidePenCursor( );
             arbiter.Reset( );
+            PenInverted = false;
             ReleasePenCapture( );
             SetState(TouchState.Idle);
             InnerCanvas.AbortWetInk( );

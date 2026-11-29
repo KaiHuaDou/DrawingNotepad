@@ -18,6 +18,11 @@ public sealed record DrawingAttributesNext
     public InkCanvasNextMode Mode { get; init; } = InkCanvasNextMode.Ink;
 
     /// <summary>
+    /// 反转笔模式；null 表示反转笔不改墨迹，默认 EraseStroke
+    /// </summary>
+    public InkCanvasNextMode? InvertedMode { get; init; } = InkCanvasNextMode.EraseStroke;
+
+    /// <summary>
     /// 盖章动作，默认 None
     /// </summary>
     public StampAction Stamp { get; init; } = StampAction.None;
@@ -70,6 +75,7 @@ public sealed record DrawingAttributesNext
     {
         return other is not null
             && Mode == other.Mode
+            && InvertedMode == other.InvertedMode
             && Stamp == other.Stamp
             && AttributesEqual(attributes, other.attributes);
     }
@@ -81,6 +87,7 @@ public sealed record DrawingAttributesNext
     {
         var hash = new HashCode( );
         hash.Add(Mode);
+        hash.Add(InvertedMode);
         hash.Add(Stamp);
         hash.Add(attributes.Color);
         hash.Add(attributes.Width);
@@ -128,6 +135,14 @@ public partial class InkCanvasNext
     partial void OnDrawingAttributesChanged(DrawingAttributesNext oldValue, DrawingAttributesNext newValue)
     {
         ApplyDrawingAttributes(newValue);
+
+        var before = PenInverted ? oldValue.InvertedMode : oldValue.Mode;
+        var after = PenInverted ? newValue.InvertedMode : newValue.Mode;
+        if (before != after)
+        {
+            ActiveEditingModeChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         DrawingAttributesChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -135,15 +150,21 @@ public partial class InkCanvasNext
     {
         var mode = Enum.IsDefined(value.Mode) ? value.Mode : InkCanvasNextMode.Ink;
         var stamp = Enum.IsDefined(value.Stamp) ? value.Stamp : StampAction.None;
+        var inverted = value.InvertedMode;
 
         if (mode is not (InkCanvasNextMode.Ink or InkCanvasNextMode.Select))
         {
             stamp = StampAction.None;
         }
 
-        return mode == value.Mode && stamp == value.Stamp
+        if (inverted is not null and not (InkCanvasNextMode.Ink or InkCanvasNextMode.EraseStroke or InkCanvasNextMode.EraseArea))
+        {
+            inverted = InkCanvasNextMode.EraseStroke;
+        }
+
+        return mode == value.Mode && stamp == value.Stamp && inverted == value.InvertedMode
             ? value
-            : value with { Mode = mode, Stamp = stamp };
+            : value with { Mode = mode, Stamp = stamp, InvertedMode = inverted };
     }
 
     private void ApplyDrawingAttributes(DrawingAttributesNext value)

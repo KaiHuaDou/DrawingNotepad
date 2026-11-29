@@ -112,7 +112,7 @@ public partial class InkCanvasNext
     }
 }
 
-internal sealed class Eraser(InkCanvas canvas, FrameworkElement feedback, TextBlock label, EraserParameters parameters)
+internal sealed class Eraser(InkCanvasNext owner, FrameworkElement feedback, TextBlock label, EraserParameters parameters)
 {
     private readonly double rebuildThreshold = parameters.RebuildThreshold;
 
@@ -283,7 +283,7 @@ internal sealed class Eraser(InkCanvas canvas, FrameworkElement feedback, TextBl
     {
         var diameter = LogicalDiameter;
         var shape = new EllipseStylusShape(diameter, diameter);
-        hitTester = canvas.Strokes.GetIncrementalStrokeHitTester(shape);
+        hitTester = owner.InnerCanvas.Strokes.GetIncrementalStrokeHitTester(shape);
         hitTester.StrokeHit += OnStrokeHit;
         hitTesterDiameter = diameter;
         hitTester.AddPoint(position);
@@ -293,11 +293,11 @@ internal sealed class Eraser(InkCanvas canvas, FrameworkElement feedback, TextBl
     {
         var hitStroke = e.HitStroke;
 
-        if (!canvas.Strokes.Contains(hitStroke))
+        if (!owner.InnerCanvas.Strokes.Contains(hitStroke))
         {
             return;
         }
 
-        canvas.Strokes.Replace([hitStroke], e.GetPointEraseResults( ));
+        owner.ReplaceErasedStroke(hitStroke, e.GetPointEraseResults( ));
     }
 }

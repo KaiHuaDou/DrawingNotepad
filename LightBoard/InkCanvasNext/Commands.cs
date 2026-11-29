@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Ink;
 using System.Windows.Input;
 
 namespace InkCanvasNext;
@@ -76,6 +77,23 @@ public static class InkCanvasNextCommands
         [new KeyGesture(Key.Escape)]);
 
     /// <summary>
+    /// 全选画布墨迹并切到选择模式
+    /// </summary>
+    public static readonly RoutedUICommand SelectAll = new(
+        "全选",
+        nameof(SelectAll),
+        typeof(InkCanvasNextCommands),
+        [new KeyGesture(Key.A, ModifierKeys.Control)]);
+
+    /// <summary>
+    /// 清空选区
+    /// </summary>
+    public static readonly RoutedUICommand Deselect = new(
+        "取消选择",
+        nameof(Deselect),
+        typeof(InkCanvasNextCommands));
+
+    /// <summary>
     /// 以视口中心为锚点放大画布
     /// </summary>
     public static readonly RoutedUICommand ZoomIn = new(
@@ -123,6 +141,8 @@ public partial class InkCanvasNext
         CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.Cut, CutExecuted, CutCanExecute));
         CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.Paste, PasteExecuted, PasteCanExecute));
         CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.Cancel, CancelExecuted));
+        CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.SelectAll, SelectAllExecuted, SelectAllCanExecute));
+        CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.Deselect, DeselectExecuted, DeselectCanExecute));
         CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.ZoomIn, ZoomInExecuted));
         CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.ZoomOut, ZoomOutExecuted));
         CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.ActualSize, ActualSizeExecuted));
@@ -190,14 +210,41 @@ public partial class InkCanvasNext
 
     private void PasteCanExecute(object o, CanExecuteRoutedEventArgs e)
     {
-        e.CanExecute = !IsReadOnly;
+        e.CanExecute = CanPaste;
     }
 
     private void CancelExecuted(object o, ExecutedRoutedEventArgs e)
     {
+        if (HasSelection)
+        {
+            selection.Clear(raiseChanging: true);
+        }
+
         ResetTouchState( );
         DrawingAttributes = DrawingAttributes with { Stamp = StampAction.None };
         e.Handled = true;
+    }
+
+    private void SelectAllExecuted(object o, ExecutedRoutedEventArgs e)
+    {
+        Select(new StrokeCollection(Strokes));
+        e.Handled = true;
+    }
+
+    private void SelectAllCanExecute(object o, CanExecuteRoutedEventArgs e)
+    {
+        e.CanExecute = Strokes.Count > 0 && !IsReadOnly;
+    }
+
+    private void DeselectExecuted(object o, ExecutedRoutedEventArgs e)
+    {
+        selection.Clear(raiseChanging: true);
+        e.Handled = true;
+    }
+
+    private void DeselectCanExecute(object o, CanExecuteRoutedEventArgs e)
+    {
+        e.CanExecute = HasSelection;
     }
 
     private void ZoomInExecuted(object o, ExecutedRoutedEventArgs e)

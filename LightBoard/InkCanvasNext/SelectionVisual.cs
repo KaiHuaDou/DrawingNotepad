@@ -29,6 +29,7 @@ internal sealed partial class SelectionVisual
     private bool drawHalo;
     private double zoom = 1.0;
     private Point? rotateHandlePosition;
+    private bool showRotate = true;
     private Pen? borderPen;
     private Pen? lassoPen;
     private double penZoom = double.NaN;
@@ -62,7 +63,14 @@ internal sealed partial class SelectionVisual
         host.Height = canvasSize.Height;
     }
 
-    internal void Render(Rect bounds, IReadOnlyCollection<Stroke> selected, IReadOnlyList<Point>? lasso, bool halo, double zoom, Point? rotateHandlePosition)
+    internal void Render(
+        Rect bounds,
+        IReadOnlyCollection<Stroke> selected,
+        IReadOnlyList<Point>? lasso,
+        bool halo,
+        double zoom,
+        Point? rotateHandlePosition,
+        bool showRotate)
     {
         this.bounds = bounds;
         this.selected = selected;
@@ -70,6 +78,7 @@ internal sealed partial class SelectionVisual
         drawHalo = halo;
         this.zoom = Math.Max(zoom, 1e-6);
         this.rotateHandlePosition = rotateHandlePosition;
+        this.showRotate = showRotate;
 
         Redraw( );
     }
@@ -197,9 +206,12 @@ internal sealed partial class SelectionVisual
         // 旋转手柄单占一个 visual：手势中它绕选区中心移动，与边框同层会把脏区拉成整块
         using (var dc = rotateVisual.RenderOpen( ))
         {
-            var rotateCenter = rotateHandlePosition ?? RotateHandleCenter(bounds, zoom);
-            var rr = RotateScreenRadius / zoom;
-            dc.DrawEllipse(Brushes.White, borderPen!, rotateCenter, rr, rr);
+            if (showRotate)
+            {
+                var rotateCenter = rotateHandlePosition ?? RotateHandleCenter(bounds, zoom);
+                var rr = RotateScreenRadius / zoom;
+                dc.DrawEllipse(Brushes.White, borderPen!, rotateCenter, rr, rr);
+            }
         }
 
         frameDrawn = true;

@@ -12,6 +12,11 @@ namespace InkCanvasNext;
 public partial class InkCanvasNext
 {
     /// <summary>
+    /// 墨迹集合被替换时触发
+    /// </summary>
+    public event EventHandler<StrokesReplacedEventArgs>? StrokesReplaced;
+
+    /// <summary>
     /// 获取当前选中的笔画数量
     /// </summary>
     public int SelectedCount => selection.SelectedStrokes.Count;
@@ -77,12 +82,15 @@ public partial class InkCanvasNext
 
         // 复用选区快照，避免先复制成数组再构造集合的两次物化
         var selected = selection.SelectedStrokesArray;
-        if (selected.Length > 0)
+        if (selected.Length == 0)
         {
-            InnerCanvas.Strokes.Remove([with(selected)]);
+            return;
         }
 
-        selection.Clear( );
+        if (RemoveStrokes(selected) > 0)
+        {
+            selection.Prune( );
+        }
     }
 
     /// <summary>
@@ -171,10 +179,63 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
+    /// 获取剪贴板是否有可粘贴的墨迹；只读时为 false
+    /// </summary>
+    public bool CanPaste
+    {
+        get
+        {
+            if (IsReadOnly)
+            {
+                return false;
+            }
+
+            try
+            {
+                return Clipboard.ContainsData(StrokeCollection.InkSerializedFormat);
+            }
+            catch (ExternalException)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 把剪贴板中的墨迹粘贴到指定点，内容包围盒左上角与点重合；返回是否粘贴成功
+    /// </summary>
+    /// <param name="point">粘贴位置，内容坐标</param>
+    public bool Paste(Point point)
+    {
+        if (IsReadOnly || !TryReadClipboardStrokes(out var strokes))
+        {
+            return false;
+        }
+
+        MoveTopLeftTo(strokes, point);
+        InnerCanvas.Strokes.Add(strokes);
+        return true;
+    }
+
+    /// <summary>
     /// 在指定位置粘贴剪贴板中的墨迹笔画，返回是否粘贴成功
     /// </summary>
     public bool StampPasteAt(Point point)
     {
+        if (!TryReadClipboardStrokes(out var strokes))
+        {
+            return false;
+        }
+
+        CenterAt(strokes, point);
+        InnerCanvas.Strokes.Add(strokes);
+        return true;
+    }
+
+    private static bool TryReadClipboardStrokes(out StrokeCollection strokes)
+    {
+        strokes = [];
+
         try
         {
             if (!Clipboard.ContainsData(StrokeCollection.InkSerializedFormat))
@@ -189,14 +250,13 @@ public partial class InkCanvasNext
             }
 
             ms.Position = 0;
-            var strokes = new StrokeCollection(ms);
-            if (strokes.Count == 0)
+            var loaded = new StrokeCollection(ms);
+            if (loaded.Count == 0)
             {
                 return false;
             }
 
-            CenterAt(strokes, point);
-            InnerCanvas.Strokes.Add(strokes);
+            strokes = loaded;
             return true;
         }
         catch (ExternalException)
@@ -206,6 +266,21 @@ public partial class InkCanvasNext
         catch (ArgumentException)
         {
             return false;
+        }
+    }
+
+    private static void MoveTopLeftTo(StrokeCollection strokes, Point point)
+    {
+        var bounds = strokes.GetBounds( );
+        if (bounds.IsEmpty)
+        {
+            return;
+        }
+
+        var matrix = new Matrix(1, 0, 0, 1, point.X - bounds.Left, point.Y - bounds.Top);
+        foreach (var stroke in strokes)
+        {
+            stroke.Transform(matrix, false);
         }
     }
 
@@ -251,4 +326,20 @@ public partial class InkCanvasNext
             stroke.Transform(matrix, false);
         }
     }
+}
+
+/// <summary>
+/// 墨迹集合替换的载荷
+/// </summary>
+public sealed class StrokesReplacedEventArgs(StrokeCollection newStrokes, StrokeCollection previousStrokes) : EventArgs
+{
+    /// <summary>
+    /// 新的墨迹集合
+    /// </summary>
+    public StrokeCollection NewStrokes { get; } = newStrokes;
+
+    /// <summary>
+    /// 替换前的墨迹集合
+    /// </summary>
+    public StrokeCollection PreviousStrokes { get; } = previousStrokes;
 }

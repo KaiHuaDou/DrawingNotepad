@@ -52,7 +52,7 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | --- | --- | --- |
 | `CanRedo` | `bool` | 获取一个值，该值指示是否可以重做；只读依赖项属性 |
 | `CanUndo` | `bool` | 获取一个值，该值指示是否可以撤销；只读依赖项属性 |
-| `CanvasSize` | `Size` | 获取或设置画布当前尺寸，单位为内容 DIP；随内容扩展而增大，写入时把视图夹回新边界 |
+| `CanvasSize` | `Size` | 获取或设置画布当前尺寸，单位为内容 DIP；随内容扩展而增大，写入时把视图限制到新边界 |
 | `CurrentScale` | `double` | 获取或设置当前缩放比例；值限制在 `MinScale` 与 `MaxScale` 之间，偏移随之收进有效范围 |
 | `CurrentView` | `View` | 获取或设置当前视口；读取屏幕上的视图，赋值时限制缩放与偏移并补足画布 |
 | `DrawingAttributes` | `DrawingAttributesNext` | 获取或设置当前工具设置；默认双向绑定，写入时归一化并应用到编辑模式与笔触属性 |
@@ -63,11 +63,20 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | `IsReadOnly` | `bool` | 获取或设置只读模式；只读时输入不改动墨迹与选区，平移和缩放仍可用 |
 | `OffsetX` | `double` | 获取或设置视口左边缘相对内容原点的水平偏移，单位为视口 DIP |
 | `OffsetY` | `double` | 获取或设置视口上边缘相对内容原点的垂直偏移，单位为视口 DIP |
+| `PenInverted` | `bool` | 获取或设置反转笔是否按下；按下期间 `ActiveEditingMode` 取 `InvertedMode`，笔抬起时由输入路径复位 |
 | `SelectedCount` | `int` | 获取当前选中的笔触数 |
 | `SelectedStrokes` | `IReadOnlyList<Stroke>` | 获取当前选中墨迹的只读快照；笔画实例与画布共享 |
+| `SelectionBounds` | `Rect` | 获取选区包围盒，内容坐标；无选区时为 `Rect.Empty` |
+| `CanPaste` | `bool` | 获取剪贴板是否有可粘贴的墨迹；只读时为 `false` |
 | `Strokes` | `StrokeCollection` | 获取或设置墨迹集合；赋值会替换墨迹、清空选区与盖章状态并清空历史 |
 | `UseDefaultCommands` | `bool` | 获取或设置控件是否接管键盘；默认 `false`，不影响命令的可用性 |
 | `ViewportSize` | `Size` | 获取当前视口尺寸，单位为 DIP；布局完成前为 0 |
+| `ActiveEditingMode` | `InkCanvasNextMode?` | 获取当前生效的编辑模式；反转笔按下时取 `InvertedMode`，`InvertedMode` 为 `null` 时返回 `null`；只读或面积擦工具时取 `Mode` |
+| `MoveEnabled` | `bool` | 获取或设置是否允许拖动选区；默认 `true` |
+| `ResizeEnabled` | `bool` | 获取或设置是否允许缩放选区；默认 `true` |
+| `RotateEnabled` | `bool` | 获取或设置是否允许旋转选区；默认 `true` |
+| `UseCustomCursor` | `bool` | 获取或设置是否由宿主管理鼠标光标；默认 `true` |
+| `DefaultStylusPointDescription` | `StylusPointDescription` | 获取或设置新笔画的点属性描述；默认只含 X/Y/压力，赋 `null` 抛异常 |
 | `DefaultPenColor` | `Color` | 获取普通画笔的默认颜色 `#E6E6E6`；静态属性 |
 
 `StrokesProperty`：标识 `Strokes` 依赖项属性的 `DependencyProperty` 字段。
@@ -80,7 +89,10 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | `Redo()` | 重做上一步墨迹变更 |
 | `CopySelected()` | 将选中的墨迹复制到剪贴板，返回是否成功 |
 | `CutSelected()` | 将选中的墨迹剪切到剪贴板，返回是否成功 |
+| `Paste(Point)` | 把剪贴板墨迹粘贴到指定点，内容包围盒左上角与点重合，返回是否成功 |
 | `DeleteSelected()` | 删除选中的墨迹 |
+| `Select(StrokeCollection?)` | 选中指定笔画并切到选择模式；`null` 或空集合清空选区 |
+| `HitTestSelection(Point)` | 判断内容坐标点在选区的哪个部位；无选区或该部位被禁用时返回 `None` |
 | `StampCloneAt(Point)` | 以指定点为副本包围盒中心，克隆盖章当前选区 |
 | `StampPasteAt(Point)` | 以指定点为副本包围盒中心，粘贴剪贴板墨迹，返回是否成功 |
 | `ZoomTo(double, Point?)` | 缩放到指定比例，锚点默认为视口中心 |
@@ -109,6 +121,22 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | `point` | `Point` | 副本包围盒的中心，单位为视口 DIP |
 
 返回值：剪贴板包含墨迹并成功落章时为 `true`。
+
+#### `bool Paste(Point point)`
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `point` | `Point` | 粘贴位置，内容坐标；剪贴板内容的包围盒左上角与点重合 |
+
+返回值：剪贴板包含墨迹并成功粘贴时为 `true`。只读时为 `false`。
+
+#### `void Select(StrokeCollection? strokes)`
+
+只读时不变。模式不是 `Select` 时先切换，再设置选区；选区变化前发 `SelectionChanging`，取消时保留原选区。
+
+#### `SelectionHitResult HitTestSelection(Point point)`
+
+手柄优先于选区内部；`MoveEnabled`、`ResizeEnabled`、`RotateEnabled` 关闭时对应部位返回 `None`。
 
 #### `void FitToView(Rect contentRect, double margin = 0)`
 
@@ -150,6 +178,14 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | `ViewOrSelectionChanged` | `EventHandler` | 视口偏移、缩放或选区包围盒变化，供工具栏跟随 |
 | `EdgeHintsChanged` | `EventHandler` | 四侧边缘提示的显示状态变化，供宿主刷新提示元素 |
 | `ContentShifted` | `EventHandler<InkCanvasContentShiftedEventArgs>` | 左/上扩展后内容整体平移时触发 |
+| `ActiveEditingModeChanged` | `EventHandler` | 当前生效的编辑模式变化时触发 |
+| `SelectionChanging` | `EventHandler<SelectionChangingEventArgs>` | 选区变化前触发；可取消或改写集合 |
+| `SelectionMoving` | `EventHandler<SelectionEditingEventArgs>` | 选区移动结束前触发；可取消或改写目标矩形 |
+| `SelectionMoved` | `EventHandler` | 选区移动完成后触发 |
+| `SelectionResizing` | `EventHandler<SelectionEditingEventArgs>` | 选区缩放或旋转结束前触发；可取消或改写目标矩形 |
+| `SelectionResized` | `EventHandler` | 选区缩放或旋转完成后触发 |
+| `StrokeErasing` | `EventHandler<StrokeErasingEventArgs>` | 删除笔画前触发；可取消 |
+| `StrokesReplaced` | `EventHandler<StrokesReplacedEventArgs>` | 墨迹集合被替换时触发 |
 
 ## 字段
 
@@ -227,6 +263,18 @@ public enum InkCanvasNextMode
 | `Left` | 左侧 |
 | `Right` | 右侧 |
 
+### `SelectionHitResult` 枚举
+
+表示 `HitTestSelection` 的命中部位。
+
+| 成员 | 说明 |
+| --- | --- |
+| `None` | 未命中 |
+| `TopLeft` / `Top` / `TopRight` | 左上角、上边中点、右上角手柄 |
+| `Right` / `BottomRight` / `Bottom` / `BottomLeft` / `Left` | 右边中点、右下角、下边中点、左下角、左边中点手柄 |
+| `Selection` | 选区内部 |
+| `Rotate` | 旋转手柄 |
+
 ### `InkCanvasOperation` 枚举
 
 表示一次工具操作的种类。
@@ -254,6 +302,7 @@ public sealed record DrawingAttributesNext
 | 属性 | 类型 | 说明 |
 | --- | --- | --- |
 | `Mode` | `InkCanvasNextMode` | 获取或设置编辑模式，默认 `Ink` |
+| `InvertedMode` | `InkCanvasNextMode?` | 获取或设置反转笔模式；`null` 表示不改墨迹，默认 `EraseStroke`；仅支持 `Ink`、`EraseStroke`、`EraseArea`，其他值取 `EraseStroke` |
 | `Stamp` | `StampAction` | 获取或设置盖章动作，默认 `None` |
 | `DrawingAttributes` | `DrawingAttributes` | 获取或设置笔触属性；写入时克隆 |
 
@@ -384,6 +433,43 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `Offset` | `Vector` | 内容在内容坐标中的平移量 |
 | `Strokes` | `StrokeCollection` | 被平移的墨迹集合，用于判定内容归属 |
 
+### `SelectionChangingEventArgs` 类
+
+`SelectionChanging` 的载荷。
+
+| 属性 | 类型 | 说明 |
+| --- | --- | --- |
+| `Strokes` | `IReadOnlyList<Stroke>` | 即将选中的笔画；可改写，置 `null` 按空集合处理 |
+| `Cancel` | `bool` | 置 `true` 时保留原选区 |
+
+### `SelectionEditingEventArgs` 类
+
+`SelectionMoving` 与 `SelectionResizing` 的载荷。
+
+| 属性 | 类型 | 说明 |
+| --- | --- | --- |
+| `OldRectangle` | `Rect` | 手势开始时的选区包围盒，内容坐标 |
+| `NewRectangle` | `Rect` | 手势结束时的目标包围盒，内容坐标；可改写，宽或高非正时忽略 |
+| `Cancel` | `bool` | 置 `true` 时回滚整段变换 |
+
+### `StrokeErasingEventArgs` 类
+
+`StrokeErasing` 的载荷。
+
+| 属性 | 类型 | 说明 |
+| --- | --- | --- |
+| `Stroke` | `Stroke` | 即将删除的笔画 |
+| `Cancel` | `bool` | 置 `true` 时保留该笔画 |
+
+### `StrokesReplacedEventArgs` 类
+
+`StrokesReplaced` 的载荷。
+
+| 属性 | 类型 | 说明 |
+| --- | --- | --- |
+| `NewStrokes` | `StrokeCollection` | 新的墨迹集合 |
+| `PreviousStrokes` | `StrokeCollection` | 替换前的墨迹集合 |
+
 ### `InkCanvasOperationEventArgs` 类
 
 `OperationCompleted` 的载荷。
@@ -404,13 +490,17 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `Delete` | `Delete` | 有选区且非只读 |
 | `Copy` | `Ctrl+C` | 有选区 |
 | `Cut` | `Ctrl+X` | 有选区且非只读 |
-| `Paste` | `Ctrl+V` | 非只读 |
+| `Paste` | `Ctrl+V` | 剪贴板有墨迹且非只读 |
 | `Cancel` | `Esc` | 始终可执行 |
 | `ZoomIn` | `Ctrl+=`、`Ctrl+小键盘 +` | 始终可执行 |
 | `ZoomOut` | `Ctrl+-`、`Ctrl+小键盘 -` | 始终可执行 |
 | `ActualSize` | `Ctrl+0`、`Ctrl+小键盘 0` | 始终可执行 |
+| `SelectAll` | `Ctrl+A` | 有笔画且非只读 |
+| `Deselect` | 无 | 有选区 |
 
 `ZoomIn` / `ZoomOut` 以视口中心为锚点，一步为 `WheelZoomFactor`；`ActualSize` 回到 100%。宿主把命令挂到工具栏按钮时，`CommandTarget` 必须指向画布。
+
+`Cancel` 在有选区时先清空选区，再取消在途手势与盖章；`Deselect` 只清空选区。
 
 ### `StrokeCollectionExtension` 类
 
@@ -481,11 +571,11 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 - `CurrentView` 读取的就是屏幕上的视图，手势期间逐帧变化，抬手没有第二次写入。
 - 手势中的提交只补到盖住视口，不留余量；`CurrentView` 写入与回到 `Idle` 各补一屏。
 - 内容整体平移后的偏移补偿不改变屏幕位置，不发 `ViewOrSelectionChanged`；内容坐标的迁移由 `ContentShifted` 单独通知。
-- `ScrollEdgeClear` 的过渡终点必须落在画布内，越界时它自己先扩画布再过渡，不依赖提交时的夹取。
+- `ScrollEdgeClear` 的过渡终点必须落在画布内，越界时它自己先扩画布再过渡，不依赖提交时的限制。
 
 ### 工具设置
 
-荧光笔是笔触属性，不是编辑模式。`DrawingAttributes` 的子项在写入与读取时都克隆，外部持有或修改实例不影响画布。切换编辑模式并清除印章时须显式设置 `Mode` 与 `Stamp`。手势进行中更改 `DrawingAttributes` 会放弃在途形状并按新工具刷新橡皮反馈；离开选择模式时选区清空。
+荧光笔是笔触属性，不是编辑模式。`DrawingAttributes` 的子项在写入与读取时都克隆，外部持有或修改实例不影响画布。切换编辑模式并清除印章时须显式设置 `Mode` 与 `Stamp`。手势中更改 `DrawingAttributes` 会放弃在途形状并按新工具刷新橡皮反馈；离开选择模式时选区清空。
 
 ### 手写笔
 
@@ -495,7 +585,7 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 - 手写笔宽度等于 `笔宽 × 设备压力`，压力低于 0.25 时按 25% 宽度计算；触摸与鼠标宽度固定为笔宽。
 - 手写笔不应用末端笔锋；触摸与鼠标按 `TaperParameters` 渐细。
 - 绘制中迁入多指书写时，被提交的原生笔画末端不渐细，由续接的多指笔画连接。
-- 反转笔在 `EraseArea` 下按面积擦，其余工具按笔擦；只读时正锋与反转都不改动墨迹。
+- 反转笔按 `InvertedMode` 落墨、按笔擦或按面积擦；`EraseArea` 工具下始终按面积擦；只读时不改动墨迹。
 - 悬停圆环直径跟随当前笔宽与缩放，按下、离开范围、触摸或鼠标驱动、窗口失活时隐藏。
 - 设备压力只对确认属于手写笔的平板设备改写。
 
@@ -530,13 +620,28 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 ### 使用注意
 
 - 手势阈值、四侧热区、历史容量与滚轮行为只在构造时读取；`PalmEraseFingers`、手掌阈值与橡皮参数同理。改动需重建画布。
-- `Strokes` 赋值是替换集合：清空选区、盖章状态与撤销历史，结束在途手势，并把画布扩展到容纳全部笔画；赋 `null` 时为空集合。
+- `Strokes` 赋值是替换集合：清空选区、盖章状态与撤销历史，结束在途手势，并把画布扩展到容纳全部笔画；赋 `null` 时为空集合；替换后发 `StrokesReplaced`。
 - `OffsetX` / `OffsetY` 的写入立即反映到屏幕与读取值，只把视口放到画布内、不留余量；一次设置整幅视图并补足余量用 `CurrentView`。
 - `WheelAction` 为 `Scroll` 时普通滚轮纵向滚动，一格为 `ScrollStep` 乘当前缩放；`Ctrl` + 滚轮缩放，`Alt` + 滚轮横滚。`Zoom` 时普通滚轮缩放，`None` 时不接管。
 - `IsReadOnly` 只挡输入：单指不落笔、不选框、不盖章，手指数量达到掌擦阈值时按平移处理；`Undo` 等公共方法仍可调用。
-- 选区手势：框内按下一律拖动，手柄只在边框及其外侧命中；选框跟随内容，平移与分轴缩放用段起始包围盒推算，旋转时按笔画重算。
+- 选区手势：框内按下一律拖动，手柄只在边框及其外侧命中；选框跟随内容，平移与分轴缩放用段起始包围盒推算，旋转时按笔画重新计算。
 - `UseDefaultCommands` 只决定控件是否接管键盘；命令的可用性由画布状态决定，与它无关。宿主在窗口上注册 `InputBindings` 并把 `CommandTarget` 指向画布时，键盘不依赖画布焦点。
-- 擦除手势按一次手势记一步撤销；手势中发生的清空、粘贴等画布改动各自成为独立撤销项，次序与调用先后一致。
+- 擦除手势按一次手势记一步撤销；手势中的清空、粘贴等画布改动各自成为独立撤销项，次序与调用先后一致。
+- `Esc` 绑定的 `Cancel` 在有选区时先清空选区，随后取消在途手势与盖章；只清选区用 `Deselect`。
+- `Paste(Point)` 按剪贴板内容的包围盒左上角定位，`StampPasteAt(Point)` 按包围盒中心定位；命令 `Paste` 粘到视口中心。
+- 删除路径统一经过 `StrokeErasing`：`DeleteSelected`、`CutSelected`、面积擦与原生按笔擦都可取消；取消的笔画保留，选区按剩余笔画更新；`CutSelected` 在删除被取消时只完成复制；撤销与重做直接改集合，不经过该事件。
+
+### 与 `InkCanvas` 的差异
+
+以下能力不提供或名称不同，宿主需要时另行实现：
+
+- 元素子层：`Children`、`Top` / `Left` / `Right` / `Bottom` 附加属性、元素选择与元素变换
+- `ApplicationGesture` 识别与 `GestureOnly`、`InkAndGesture` 两种模式
+- 文本与 XAML 剪贴板格式；剪贴板只支持 `InkSerializedFormat`
+- 自定义 `DynamicRenderer` 与 `InkPresenter`；笔锋与压力由 `TaperParameters`、`PenParameters` 配置
+- 从 `InkCanvasNext` 派生并覆写笔画收集、擦除或选区行为
+- 同名 `EditingMode` 属性；当前工具用 `DrawingAttributes.Mode`，反转笔用 `InvertedMode`
+- `HitTestSelection` 返回 `SelectionHitResult`，比 `InkCanvasSelectionHitResult` 多 `Rotate`
 
 ## 适用于
 

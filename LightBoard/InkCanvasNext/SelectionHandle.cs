@@ -5,24 +5,103 @@ using static InkCanvasNext.Geometry;
 
 namespace InkCanvasNext;
 
-// 手柄标识、命中半径与缩放锚点
-
-internal enum SelectionHandle
+/// <summary>
+/// 选区命中部位
+/// </summary>
+public enum SelectionHitResult
 {
+    /// <summary>
+    /// 未命中
+    /// </summary>
     None,
-    TL,
-    TR,
-    BL,
-    BR,
-    T,
-    B,
-    L,
-    R,
+    /// <summary>
+    /// 左上角手柄
+    /// </summary>
+    TopLeft,
+    /// <summary>
+    /// 上边中点手柄
+    /// </summary>
+    Top,
+    /// <summary>
+    /// 右上角手柄
+    /// </summary>
+    TopRight,
+    /// <summary>
+    /// 右边中点手柄
+    /// </summary>
+    Right,
+    /// <summary>
+    /// 右下角手柄
+    /// </summary>
+    BottomRight,
+    /// <summary>
+    /// 下边中点手柄
+    /// </summary>
+    Bottom,
+    /// <summary>
+    /// 左下角手柄
+    /// </summary>
+    BottomLeft,
+    /// <summary>
+    /// 左边中点手柄
+    /// </summary>
+    Left,
+    /// <summary>
+    /// 选区内部
+    /// </summary>
+    Selection,
+    /// <summary>
+    /// 旋转手柄
+    /// </summary>
     Rotate
 }
 
+// 手柄命中半径、缩放锚点与选区交互开关
+
 public partial class InkCanvasNext
 {
+    /// <summary>
+    /// 获取或设置是否允许拖动选区；默认 true
+    /// </summary>
+    public bool MoveEnabled { get; set; } = true;
+
+    /// <summary>
+    /// 获取或设置是否允许缩放选区；默认 true
+    /// </summary>
+    public bool ResizeEnabled { get; set; } = true;
+
+    /// <summary>
+    /// 获取或设置是否允许旋转选区；默认 true
+    /// </summary>
+    public bool RotateEnabled { get; set; } = true;
+
+    /// <summary>
+    /// 判断内容坐标点在选区的哪个部位；无选区或该部位被禁用时返回 None
+    /// </summary>
+    public SelectionHitResult HitTestSelection(Point point)
+    {
+        var bounds = selection.Bounds;
+        if (bounds.IsEmpty)
+        {
+            return SelectionHitResult.None;
+        }
+
+        var handle = HitTestHandle(point);
+        if (handle == SelectionHitResult.Rotate)
+        {
+            return RotateEnabled ? handle : SelectionHitResult.None;
+        }
+
+        if (handle != SelectionHitResult.None)
+        {
+            return ResizeEnabled ? handle : SelectionHitResult.None;
+        }
+
+        return MoveEnabled && bounds.Contains(point)
+            ? SelectionHitResult.Selection
+            : SelectionHitResult.None;
+    }
+
     /// <summary>
     /// 严格内部：Rect.Contains 含边界，而手柄压在边界上，边界与外侧留给手柄
     /// </summary>
@@ -31,72 +110,72 @@ public partial class InkCanvasNext
         return p.X > b.Left && p.X < b.Right && p.Y > b.Top && p.Y < b.Bottom;
     }
 
-    private SelectionHandle HitTestHandle(Point p)
+    private SelectionHitResult HitTestHandle(Point p)
     {
         var b = selection.Bounds;
         if (b.IsEmpty || IsStrictlyInside(b, p))
         {
-            return SelectionHandle.None;
+            return SelectionHitResult.None;
         }
 
         // 命中半径为视口 DIP：除以缩放转内容坐标比较，保持屏幕绝对大小
         var scale = Max(CurrentScale, 1e-6);
         if (Near(p, SelectionVisual.RotateHandleCenter(b, scale), RotateHitScreenRadius / scale))
         {
-            return SelectionHandle.Rotate;
+            return SelectionHitResult.Rotate;
         }
         else if (Near(p, b.TopLeft, HandleHitRadius / scale))
         {
-            return SelectionHandle.TL;
+            return SelectionHitResult.TopLeft;
         }
         else if (Near(p, b.TopRight, HandleHitRadius / scale))
         {
-            return SelectionHandle.TR;
+            return SelectionHitResult.TopRight;
         }
         else if (Near(p, b.BottomLeft, HandleHitRadius / scale))
         {
-            return SelectionHandle.BL;
+            return SelectionHitResult.BottomLeft;
         }
         else if (Near(p, b.BottomRight, HandleHitRadius / scale))
         {
-            return SelectionHandle.BR;
+            return SelectionHitResult.BottomRight;
         }
         else if (Near(p, new Point(b.Left + b.Width / 2, b.Top), HandleHitRadius / scale))
         {
-            return SelectionHandle.T;
+            return SelectionHitResult.Top;
         }
         else if (Near(p, new Point(b.Left + b.Width / 2, b.Bottom), HandleHitRadius / scale))
         {
-            return SelectionHandle.B;
+            return SelectionHitResult.Bottom;
         }
         else if (Near(p, new Point(b.Left, b.Top + b.Height / 2), HandleHitRadius / scale))
         {
-            return SelectionHandle.L;
+            return SelectionHitResult.Left;
         }
         else if (Near(p, new Point(b.Right, b.Top + b.Height / 2), HandleHitRadius / scale))
         {
-            return SelectionHandle.R;
+            return SelectionHitResult.Right;
         }
         else
         {
-            return SelectionHandle.None;
+            return SelectionHitResult.None;
         }
     }
 
-    private static Point GetAnchorFor(SelectionHandle handle, Rect b)
+    private static Point GetAnchorFor(SelectionHitResult handle, Rect b)
     {
         var cx = b.Left + b.Width / 2;
         var cy = b.Top + b.Height / 2;
         return handle switch
         {
-            SelectionHandle.TL => b.BottomRight,
-            SelectionHandle.TR => b.BottomLeft,
-            SelectionHandle.BL => b.TopRight,
-            SelectionHandle.BR => b.TopLeft,
-            SelectionHandle.T => new Point(cx, b.Bottom),
-            SelectionHandle.B => new Point(cx, b.Top),
-            SelectionHandle.L => new Point(b.Right, cy),
-            SelectionHandle.R => new Point(b.Left, cy),
+            SelectionHitResult.TopLeft => b.BottomRight,
+            SelectionHitResult.TopRight => b.BottomLeft,
+            SelectionHitResult.BottomLeft => b.TopRight,
+            SelectionHitResult.BottomRight => b.TopLeft,
+            SelectionHitResult.Top => new Point(cx, b.Bottom),
+            SelectionHitResult.Bottom => new Point(cx, b.Top),
+            SelectionHitResult.Left => new Point(b.Right, cy),
+            SelectionHitResult.Right => new Point(b.Left, cy),
             _ => new Point(cx, cy)
         };
     }

@@ -10,7 +10,7 @@ public partial class InkCanvasNext
     }
 }
 
-internal sealed class InkCanvasNextAutomationPeer(InkCanvasNext owner) : FrameworkElementAutomationPeer(owner)
+public sealed class InkCanvasNextAutomationPeer(InkCanvasNext owner) : FrameworkElementAutomationPeer(owner)
 {
     protected override string GetClassNameCore( )
     {

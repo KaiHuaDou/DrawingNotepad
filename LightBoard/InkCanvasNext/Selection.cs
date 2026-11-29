@@ -55,6 +55,52 @@ internal sealed class SelectionController(InkCanvasNext owner, SelectionVisual v
 
     internal void SetStrokes(IEnumerable<Stroke> strokes, bool halo = true)
     {
+        var requested = Filter(strokes);
+        if (!owner.ApplySelectionChange(requested, out var selected))
+        {
+            return;
+        }
+
+        Assign(selected, halo);
+    }
+
+    internal void Clear(bool raiseChanging = false)
+    {
+        if (selectedStrokes.Count == 0)
+        {
+            return;
+        }
+
+        if (raiseChanging)
+        {
+            if (!owner.ApplySelectionChange([], out var selected))
+            {
+                return;
+            }
+
+            Assign(selected, halo: true);
+            return;
+        }
+
+        Assign([], halo: true);
+    }
+
+    private List<Stroke> Filter(IEnumerable<Stroke> strokes)
+    {
+        var result = new List<Stroke>( );
+        foreach (var s in strokes)
+        {
+            if (canvasStrokes.Contains(s))
+            {
+                result.Add(s);
+            }
+        }
+
+        return result;
+    }
+
+    private void Assign(IEnumerable<Stroke> strokes, bool halo)
+    {
         selectedStrokes.Clear( );
         foreach (var s in strokes)
         {
@@ -67,20 +113,6 @@ internal sealed class SelectionController(InkCanvasNext owner, SelectionVisual v
         RebuildSnapshot( );
         RecomputeBounds( );
         Invalidate(halo);
-        owner.RaiseSelectionChanged( );
-    }
-
-    internal void Clear( )
-    {
-        if (selectedStrokes.Count == 0)
-        {
-            return;
-        }
-
-        selectedStrokes.Clear( );
-        RebuildSnapshot( );
-        Bounds = Rect.Empty;
-        Invalidate( );
         owner.RaiseSelectionChanged( );
     }
 
@@ -152,12 +184,12 @@ internal sealed class SelectionController(InkCanvasNext owner, SelectionVisual v
 
     internal void Invalidate(bool halo = true)
     {
-        visual.Render(Bounds, SelectedStrokesArray, null, halo, owner.CurrentScale, owner.RotateHandleLive);
+        visual.Render(Bounds, SelectedStrokesArray, null, halo, owner.CurrentScale, owner.RotateHandleLive, owner.RotateEnabled);
     }
 
     internal void InvalidateLasso(IReadOnlyList<Point>? lasso)
     {
         // 套索在途时选择未定，不画 halo
-        visual.Render(Bounds, SelectedStrokesArray, lasso, halo: false, owner.CurrentScale, owner.RotateHandleLive);
+        visual.Render(Bounds, SelectedStrokesArray, lasso, halo: false, owner.CurrentScale, owner.RotateHandleLive, owner.RotateEnabled);
     }
 }

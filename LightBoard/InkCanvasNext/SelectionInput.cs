@@ -20,7 +20,7 @@ internal enum SelectionGesture
 public partial class InkCanvasNext
 {
     private SelectionGesture selectionGesture = SelectionGesture.None;
-    private SelectionHandle selectionHandle = SelectionHandle.None;
+    private SelectionHitResult selectionHandle = SelectionHitResult.None;
 
     /// <summary>
     /// 驱动指的触点 id
@@ -208,10 +208,9 @@ public partial class InkCanvasNext
 
     private void BeginHandleOrMove(Point canvasPos)
     {
-        var handle = HitTestHandle(canvasPos);
-        var inBounds = selection.Bounds.Contains(canvasPos);
+        var hit = HitTestSelection(canvasPos);
 
-        if (handle == SelectionHandle.None && !inBounds)
+        if (hit == SelectionHitResult.None)
         {
             BeginSelectionDrag(canvasPos);
             return;
@@ -220,16 +219,16 @@ public partial class InkCanvasNext
         selectionTarget = selection.SelectedStrokesArray;
         selectionBoundsBase = selection.Bounds;
 
-        if (handle == SelectionHandle.None)
+        if (hit == SelectionHitResult.Selection)
         {
             selectionGesture = SelectionGesture.Move;
             return;
         }
 
-        selectionGesture = handle == SelectionHandle.Rotate ? SelectionGesture.Rotate : SelectionGesture.Scale;
-        selectionHandle = handle;
+        selectionGesture = hit == SelectionHitResult.Rotate ? SelectionGesture.Rotate : SelectionGesture.Scale;
+        selectionHandle = hit;
         var bounds = selection.Bounds;
-        selectionAnchor = GetAnchorFor(handle, bounds);
+        selectionAnchor = GetAnchorFor(hit, bounds);
         selectionCenter = new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
     }
 
@@ -265,7 +264,7 @@ public partial class InkCanvasNext
     private void ResetSelectionGesture( )
     {
         selectionGesture = SelectionGesture.None;
-        selectionHandle = SelectionHandle.None;
+        selectionHandle = SelectionHitResult.None;
         selectionTarget = null;
         SelectionDriverId = null;
         selectionAbs = Matrix.Identity;

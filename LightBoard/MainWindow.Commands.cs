@@ -18,6 +18,7 @@ public partial class MainWindow
         AddKeyBinding(InkCanvasNextCommands.Cut, Key.X, ModifierKeys.Control);
         AddKeyBinding(InkCanvasNextCommands.Paste, Key.V, ModifierKeys.Control);
         AddKeyBinding(InkCanvasNextCommands.Cancel, Key.Escape, ModifierKeys.None);
+        AddKeyBinding(InkCanvasNextCommands.SelectAll, Key.A, ModifierKeys.Control);
         AddKeyBinding(InkCanvasNextCommands.ZoomIn, Key.OemPlus, ModifierKeys.Control);
         AddKeyBinding(InkCanvasNextCommands.ZoomIn, Key.Add, ModifierKeys.Control);
         AddKeyBinding(InkCanvasNextCommands.ZoomOut, Key.OemMinus, ModifierKeys.Control);

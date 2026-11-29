@@ -48,7 +48,7 @@ public partial class InkCanvasNext : UserControl
         CanvasGrid.Width = canvasSize.Width;
         CanvasGrid.Height = canvasSize.Height;
 
-        eraser = new Eraser(InnerCanvas, EraserFeedback, EraserFeedbackLabel, this.options.Eraser);
+        eraser = new Eraser(this, EraserFeedback, EraserFeedbackLabel, this.options.Eraser);
         EraserDiameter = this.options.Eraser.Diameter;
 
         MousePointer = new SyntheticTouchDevice(this, SyntheticTouchDevice.MouseId);
@@ -101,6 +101,7 @@ public partial class InkCanvasNext : UserControl
         Panel.SetZIndex(InnerCanvas, 36); // 与 XAML 的 SelectionLayer(37)、ShapePreviewLayer(38) 衔接
         InnerCanvas.DefaultDrawingAttributes = DrawingAttributesNext.CreateDefault( );
         InnerCanvas.LostTouchCapture += CanvasLostTouchCapture;
+        InnerCanvas.StrokeErasing += OnInnerCanvasStrokeErasing;
         InnerCanvas.PreviewMouseDown += CanvasPreviewMouseDown;
         InnerCanvas.PreviewMouseMove += CanvasPreviewMouseMove;
         InnerCanvas.PreviewMouseUp += CanvasPreviewMouseUp;
@@ -209,7 +210,7 @@ public partial class InkCanvasNext : UserControl
 
     private static void OnStrokesPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        (d as InkCanvasNext)?.ApplyStrokes((StrokeCollection) e.NewValue);
+        (d as InkCanvasNext)?.ApplyStrokes((StrokeCollection) e.NewValue, e.OldValue as StrokeCollection);
     }
 
     private void ApplyEditingMode(InkCanvasNextMode mode)
@@ -230,7 +231,7 @@ public partial class InkCanvasNext : UserControl
     {
         // 切换工具即中断形状绘制（鼠标路径同样经过状态机，形状取消依赖此处）
         CancelShape( );
-        InnerCanvas.EditingModeInverted = ResolveInvertedEditingMode(mode);
+        InnerCanvas.EditingModeInverted = ResolveInvertedEditingMode( );
 
         if (IsReadOnly)
         {
@@ -268,13 +269,6 @@ public partial class InkCanvasNext : UserControl
         }
     }
 
-    private InkCanvasEditingMode ResolveInvertedEditingMode(InkCanvasNextMode mode)
-    {
-        return IsReadOnly || mode == InkCanvasNextMode.EraseArea
-            ? InkCanvasEditingMode.None
-            : InkCanvasEditingMode.EraseByStroke;
-    }
-
     private void ConfigureSelectMode(bool inSelect)
     {
         if (inSelect)
@@ -288,7 +282,7 @@ public partial class InkCanvasNext : UserControl
         }
     }
 
-    private void ApplyStrokes(StrokeCollection strokes)
+    private void ApplyStrokes(StrokeCollection strokes, StrokeCollection? previous)
     {
         // 登记的平移属于上一份墨迹，换集合时丢弃，由新集合的越界检查接管
         pendingShift = default;
@@ -307,6 +301,7 @@ public partial class InkCanvasNext : UserControl
         ClearHistory( );
         EnsureStrokesFit( );
         UpdateEdgeHints( );
+        StrokesReplaced?.Invoke(this, new StrokesReplacedEventArgs(strokes, previous ?? new StrokeCollection( )));
     }
 
     /// <summary>
