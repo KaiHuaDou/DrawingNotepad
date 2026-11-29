@@ -185,9 +185,23 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 获取画布尺寸，内容 DIP
+    /// 获取或设置画布尺寸，内容 DIP；写入时同步内层画布、网格与选区层，并把视图夹回新边界
     /// </summary>
-    public Size CanvasSize => new(InnerCanvas.Width, InnerCanvas.Height);
+    public Size CanvasSize
+    {
+        get => new(InnerCanvas.Width, InnerCanvas.Height);
+        set
+        {
+            InnerCanvas.Width = value.Width;
+            InnerCanvas.Height = value.Height;
+            CanvasGrid.Width = value.Width;
+            CanvasGrid.Height = value.Height;
+            selectionVisual.Resize(value);
+
+            // 尺寸变小后偏移可能越界；不预取余量，只在盖不住视口时补足
+            ApplyView(CurrentView, prefetchRightBottom: false, prefetchLeftTop: false);
+        }
+    }
 
     /// <summary>
     /// 获取当前视口尺寸，视口 DIP

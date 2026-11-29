@@ -438,7 +438,7 @@ public class SpecialModeGestureTests
             using var host = CreateSelectHost(PinchStrokePoints);
 
             const double radius = 45.5;
-            var angle = Math.PI / 4;
+            const double angle = Math.PI / 4;
             var target = new Point(250 + radius * Math.Sin(angle), 100 - radius * Math.Cos(angle));
 
             var a = host.Device( );

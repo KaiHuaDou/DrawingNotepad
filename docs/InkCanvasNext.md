@@ -14,9 +14,17 @@
 public partial class InkCanvasNext : UserControl
 ```
 
-控件没有无参数构造函数，须在代码中创建并加入可视树。模板、画笔与按钮样式定义在 `InkCanvasNext.xaml`，不依赖宿主资源。
+控件可在代码中创建，也可在 XAML 中声明；XAML 使用无参数构造函数，并以 `CanvasSize`、`OffsetX`、`OffsetY` 覆盖默认值。模板、画笔与按钮样式定义在 `InkCanvasNext.xaml`，不依赖宿主资源。
 
 ## 构造函数
+
+### `InkCanvasNext()`
+
+初始化 `InkCanvasNext` 类的新实例，供 XAML 或设计器创建。画布尺寸与初始视图取主屏派生默认值，可在 XAML 中用属性覆盖。
+
+```csharp
+public InkCanvasNext( );
+```
 
 ### `InkCanvasNext(Size, Point, InkCanvasNextOptions)`
 
@@ -44,7 +52,7 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | --- | --- | --- |
 | `CanRedo` | `bool` | 获取一个值，该值指示是否可以重做；只读依赖项属性 |
 | `CanUndo` | `bool` | 获取一个值，该值指示是否可以撤销；只读依赖项属性 |
-| `CanvasSize` | `Size` | 获取画布当前尺寸，单位为内容 DIP；随内容扩展而增大 |
+| `CanvasSize` | `Size` | 获取或设置画布当前尺寸，单位为内容 DIP；随内容扩展而增大，写入时把视图夹回新边界 |
 | `CurrentScale` | `double` | 获取或设置当前缩放比例；值限制在 `MinScale` 与 `MaxScale` 之间，偏移随之收进有效范围 |
 | `CurrentView` | `View` | 获取或设置当前视口；读取屏幕上的视图，赋值时限制缩放与偏移并补足画布 |
 | `DrawingAttributes` | `DrawingAttributesNext` | 获取或设置当前工具设置；默认双向绑定，写入时归一化并应用到编辑模式与笔触属性 |
@@ -430,6 +438,19 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 var canvas = new InkCanvasNext(canvasSize, initialOffset);
 MainGrid.Children.Insert(0, canvas);
 ```
+
+也可在 XAML 中声明，尺寸与偏移通过属性给出（`Size` 与 `Point` 支持类型转换器字面量）：
+
+```xml
+xmlns:ink="clr-namespace:InkCanvasNext"
+
+<ink:InkCanvasNext x:Name="CanvasNext"
+                   CanvasSize="5120,8640"
+                   OffsetX="1920"
+                   OffsetY="1080" />
+```
+
+XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中构造。
 
 ### 坐标系
 

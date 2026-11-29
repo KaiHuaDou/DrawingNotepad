@@ -6,6 +6,25 @@ namespace InkCanvasNext.Tests;
 public class ViewCommandTests
 {
     [Fact]
+    public void ParameterlessConstructor_SupportsPropertyInitialization( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var canvas = new InkCanvasNext
+            {
+                // XAML 路径：无参构造后由属性给出尺寸与初始视图
+                CanvasSize = new Size(3200, 4800),
+                OffsetX = 600,
+                OffsetY = 800
+            };
+
+            Assert.Equal(new Size(3200, 4800), canvas.CanvasSize);
+            Assert.Equal(600, canvas.OffsetX, 6);
+            Assert.Equal(800, canvas.OffsetY, 6);
+        });
+    }
+
+    [Fact]
     public void FitToView_CentersContentRect( )
     {
         StaTest.Run(( ) =>

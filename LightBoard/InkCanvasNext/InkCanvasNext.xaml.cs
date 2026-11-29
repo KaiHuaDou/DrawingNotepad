@@ -18,6 +18,16 @@ public partial class InkCanvasNext : UserControl
     internal TaperInkCanvas InnerCanvas { get; private set; } = null!;
 
     /// <summary>
+    /// 供 XAML 创建控件；画布尺寸与初始视图取主屏派生默认值，可用 CanvasSize、OffsetX 与 OffsetY 覆盖
+    /// </summary>
+    public InkCanvasNext( )
+        : this(
+            new Size(4 * SystemParameters.PrimaryScreenWidth, 16 * SystemParameters.PrimaryScreenHeight),
+            new Point(1.5 * SystemParameters.PrimaryScreenWidth, 1.5 * SystemParameters.PrimaryScreenHeight))
+    {
+    }
+
+    /// <summary>
     /// 初始化 InkCanvasNext 控件并装配内部画布与选择控制器
     /// </summary>
     /// <param name="canvasSize">内层墨迹画布尺寸；文档背景页定位在此画布内</param>
