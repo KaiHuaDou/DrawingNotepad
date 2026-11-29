@@ -23,7 +23,7 @@ public partial class MainWindow
     // 视频背景仅在至多一页上生效；拍照时该页冻结为照片背景，新页接续视频
     private Page? videoPage;
 
-    // 视频画面在内容坐标中的区域，进入视频背景时取当前视口；画面随之随画布缩放平移
+    // 视频画面在内容坐标中的区域，进入视频背景时取当前视口；画面随画布缩放平移
     private Rect videoArea;
 
     // 打开可能很慢：cameraOpening 期间禁用按钮；cameraGeneration 让切换走之后的迟到结果就地销毁
@@ -31,7 +31,7 @@ public partial class MainWindow
     private int cameraGeneration;
     private bool cameraFrozen;
 
-    // 展台提示文字；null 即不显示。显隐由 SyncVideoOverlay 按当前页决定，翻页时联动
+    // 展台提示文字，null 即不显示；显隐由 SyncVideoOverlay 按当前页决定
     private string? cameraTip;
     private readonly DispatcherTimer cameraTipTimer = new( )
     {
@@ -47,6 +47,7 @@ public partial class MainWindow
         CameraMirrorButton.Click += CameraMirrorClick;
         CameraFreezeButton.Click += CameraFreezeClick;
         CameraPhotoButton.Click += CameraPhotoClick;
+        CameraSettingsButton.Click += CameraSettingsClick;
         CameraCloseButton.Click += CameraCloseClick;
         cameraTipTimer.Tick += (_, _) => HideCameraTip( );
     }
@@ -80,7 +81,6 @@ public partial class MainWindow
     {
         if (videoPage is not null && !BoardState.Pages.Contains(videoPage))
         {
-            // 页面被清空或移除：视频背景随之消失
             videoPage = null;
             StopVideoStand( );
         }
@@ -101,7 +101,7 @@ public partial class MainWindow
         CameraTipText.Text = cameraTip ?? "";
         CameraTipText.Visibility = onVideoPage && cameraTip is not null ? Visibility.Visible : Visibility.Collapsed;
 
-        // 视频页让位页自身的文档背景：视频画面占住画布内的背景位
+        // 视频页的文档背景位由视频画面占用
         var page = BoardState.CurrentPage;
         CanvasNext.SetDocumentPage(
             onVideoPage ? cameraBitmap : DocumentRegistry.Image(page.Background),
@@ -185,7 +185,6 @@ public partial class MainWindow
         SetCameraButtonsEnabled(true);
     }
 
-    // 离开展台：停采集并解绑视频页
     private void StopVideo( )
     {
         videoPage = null;
@@ -194,7 +193,6 @@ public partial class MainWindow
         SyncVideoOverlay( );
     }
 
-    // 更多菜单里的展台开关：勾上开展台，取消关展台
     private void VideoMenuItemClick(object o, RoutedEventArgs e)
     {
         if (o is not MenuItem { IsChecked: bool isChecked })
@@ -226,9 +224,10 @@ public partial class MainWindow
         CameraMirrorButton.IsEnabled = enabled;
         CameraFreezeButton.IsEnabled = enabled;
         CameraPhotoButton.IsEnabled = enabled;
+        CameraSettingsButton.IsEnabled = enabled;
     }
 
-    // 立即把当前帧按预览取向写进位图；冻结中换取向用它让画面马上跟上
+    // 冻结中换取向时用它让画面马上跟上
     private void BlitCamera( )
     {
         if (camera is not null && cameraBitmap is not null)
@@ -262,7 +261,7 @@ public partial class MainWindow
     {
         Dispatcher.BeginInvoke(( ) =>
         {
-            // 主动停机时采集线程同样会退出，迟到的通知不能再动界面
+            // 主动停机时采集线程同样会退出，迟到的通知不能动界面
             if (camera is null)
             {
                 return;

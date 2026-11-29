@@ -567,6 +567,7 @@
                 <ToggleButton x:Name="CameraMirrorButton" Style="{StaticResource ToggleStyle}" Tag="&#xE8AB;" />
                 <ToggleButton x:Name="CameraFreezeButton" Style="{StaticResource ToggleStyle}" Tag="&#xE769;" />
                 <Button x:Name="CameraPhotoButton" Style="{StaticResource ButtonStyle}" Tag="&#xE722;" />
+                <Button x:Name="CameraSettingsButton" Style="{StaticResource ButtonStyle}" Tag="&#xE713;" />
                 <Button x:Name="CameraCloseButton"
                         Style="{StaticResource ButtonStyle}"
                         Foreground="{DynamicResource ChromeDangerBrush}"

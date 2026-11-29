@@ -5,12 +5,12 @@ using OpenCvSharp;
 
 namespace LightBoard;
 
-// 展台画面的取向：先绕画面中心镜像，再按 90 度步进旋转；镜像加旋转的组合经内部 mid 缓冲
+// 展台画面的取向：先左右镜像，再按 90 度步进旋转；镜像加旋转的组合经内部 mid 缓冲
 internal sealed class CameraOrientation : IDisposable
 {
     private Mat? mid;
 
-    // 按 angle 与 mirror 变换画面写入 output；output 与 source 须为不同实例，跨帧复用由调用方负责
+    // output 与 source 须为不同实例，跨帧复用由调用方负责
     public void Apply(Mat source, Mat output, int angle, bool mirror)
     {
         if (angle == 0)

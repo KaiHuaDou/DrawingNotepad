@@ -50,6 +50,9 @@ internal sealed partial class CameraCapture : IDisposable
     public int FrameHeight { get; private set; }
     public double FrameRate { get; private set; }
 
+    // 实际打开设备用的后端；属性页只有 DSHOW 的采集滤波器能提供
+    public VideoCaptureAPIs Backend { get; private set; }
+
     // 设备断开（读取失败或被占用）时触发一次，回调在采集线程
     public event Action? Stopped;
 
@@ -63,7 +66,27 @@ internal sealed partial class CameraCapture : IDisposable
         }
     }
 
-    // 把当前画面写入 BGR24 位图；未冻结直接用取向后的槽帧，冻结帧按参数取向，尺寸不符时跳过
+    // 打开设备属性页；页面由 DSHOW 的采集滤波器提供，MSMF 后端没有这条路径
+    public bool ShowSettings( )
+    {
+        if (Backend != VideoCaptureAPIs.DSHOW)
+        {
+            return false;
+        }
+
+        try
+        {
+            // 属性页在独立的窗口线程上打开，本调用立即返回
+            return capture?.Set(VideoCaptureProperties.Settings, 0) == true;
+        }
+        catch (Exception e)
+        {
+            App.LogException(e);
+            return false;
+        }
+    }
+
+    // 未冻结时直接读槽帧，冻结帧按调用参数重新取向，位图尺寸不符时跳过
     public bool BlitLatestTo(WriteableBitmap bitmap, int angle, bool mirror)
     {
         lock (gate)
@@ -81,7 +104,6 @@ internal sealed partial class CameraCapture : IDisposable
         }
     }
 
-    // 拍照路径：把当前画面按取向写入目标 Mat；无帧返回 false
     // 槽帧已带取向，只有冻结的原始帧需要取向
     public bool CopyLatestTo(Mat destination, int angle, bool mirror)
     {
@@ -136,8 +158,8 @@ internal sealed partial class CameraCapture : IDisposable
             this.reader = null;
         }
 
-        // Mat 与 VideoCapture 只能在读取线程退出后释放：它可能正把帧读进读者缓冲。
-        // 卡在 Read 里时不再等待，由读取线程自己的收尾释放，宁可延后也不能释放正在使用的实例
+        // Mat 与 VideoCapture 只能在读取线程退出后释放：它可能正把帧读进读者缓冲；
+        // 卡在 Read 里时放弃等待，由读取线程自己的收尾释放，宁可延后也不能释放正在使用的实例
         if (reader is not null && reader != Thread.CurrentThread)
         {
             reader.Join(ReaderJoinMilliseconds);
@@ -161,7 +183,7 @@ internal sealed partial class CameraCapture : IDisposable
         }
     }
 
-    // 冻结帧按取向写入消费侧缓冲；输出跨帧复用，调用方持锁
+    // 输出跨帧复用，调用方持锁
     private Mat OrientFrozen(int angle, bool mirror)
     {
         var frame = blitBuffer ??= new Mat( );

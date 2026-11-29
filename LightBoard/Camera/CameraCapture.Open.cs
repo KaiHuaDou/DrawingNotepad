@@ -20,20 +20,36 @@ internal sealed partial class CameraCapture
 
     private static readonly TimeSpan OpenTimeout = TimeSpan.FromSeconds(10);
 
-    // 打开动作可能阻塞远超时限；超时放弃等待后，完成的实例转入这里由 Dispose 回收
+    // 打开动作可能阻塞远超时限，超时后仍会完成的实例转到这里由 Dispose 回收
     private readonly List<VideoCapture> lateCaptures = [];
 
-    // 打开设备并按它的原生档协商；两种后端都失败返回 false。必须在后台线程 await。
-    public async Task<bool> OpenAsync(int index, CameraFormat format)
+    // 打开设备并按原生档协商；backend 给定时只试该后端，否则 MSMF 优先、DSHOW 兜底
+    public async Task<bool> OpenAsync(int index, CameraFormat format, VideoCaptureAPIs? backend = null)
     {
-        var capture = await AwaitOpenAsync(Task.Run(( ) => TryOpen(VideoCaptureAPIs.MSMF, index, format)))
-            ?? await AwaitOpenAsync(Task.Run(( ) => TryOpen(VideoCaptureAPIs.DSHOW, index, format)));
+        VideoCapture? capture;
+        VideoCaptureAPIs used;
+        if (backend is { } only)
+        {
+            capture = await AwaitOpenAsync(Task.Run(( ) => TryOpen(only, index, format)));
+            used = only;
+        }
+        else
+        {
+            capture = await AwaitOpenAsync(Task.Run(( ) => TryOpen(VideoCaptureAPIs.MSMF, index, format)));
+            used = VideoCaptureAPIs.MSMF;
+            if (capture is null)
+            {
+                capture = await AwaitOpenAsync(Task.Run(( ) => TryOpen(VideoCaptureAPIs.DSHOW, index, format)));
+                used = VideoCaptureAPIs.DSHOW;
+            }
+        }
 
         if (capture is null)
         {
             return false;
         }
 
+        Backend = used;
         FrameWidth = (int) capture.Get(VideoCaptureProperties.FrameWidth);
         FrameHeight = (int) capture.Get(VideoCaptureProperties.FrameHeight);
         FrameRate = capture.Get(VideoCaptureProperties.Fps);
@@ -92,7 +108,7 @@ internal sealed partial class CameraCapture
             Apply(capture, VideoCaptureProperties.FourCC, MjpgFourCc);
         }
 
-        // 宽、高两项都写，按差异跳过时画面全绿
+        // 宽、高都要写，只写宽度时画面全绿
         Apply(capture, VideoCaptureProperties.FrameWidth, format.IsEmpty ? FallbackWidth : format.Width);
         Apply(capture, VideoCaptureProperties.FrameHeight, format.IsEmpty ? FallbackHeight : format.Height);
 
@@ -110,7 +126,6 @@ internal sealed partial class CameraCapture
         }
     }
 
-    // 打开动作可能阻塞远超时限；超时放弃等待后，完成的实例转入 lateCaptures 由 Dispose 回收
     private async Task<VideoCapture?> AwaitOpenAsync(Task<VideoCapture?> openTask)
     {
         try

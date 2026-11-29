@@ -13,6 +13,7 @@
 - **选中笔画样式**：选区工具条展开第二行可改选中笔画的颜色与粗细，一次点选记一步撤销；勾选反映选中笔画的共同值，混色或没有对应档位时全不勾；「克隆」带文字标签。
 - **页面列表**：切换页面与展开页面面板时列表滚到当前页。
 - **全选**：`Ctrl+A` 选中全部墨迹并切到选择模式，`Deselect` 命令只清空选区。
+- **视频展台**：新增按钮以拉起视频画面设置
 - **画布 API**：新增 `Select`、`HitTestSelection`、`Paste`、`SelectionBounds`、`CanPaste`、`MoveEnabled`／`ResizeEnabled`／`RotateEnabled`、`UseCustomCursor`、`DefaultStylusPointDescription`、`PenInverted`、`ActiveEditingMode`；`DrawingAttributesNext` 增加 `InvertedMode`。
 - **画布事件**：新增 `SelectionChanging`、`SelectionMoving`、`SelectionMoved`、`SelectionResizing`、`SelectionResized`、`StrokeErasing`、`StrokesReplaced`；`SelectionChanging`、`SelectionMoving`、`SelectionResizing` 可取消并改写载荷，`StrokeErasing` 可取消。
 

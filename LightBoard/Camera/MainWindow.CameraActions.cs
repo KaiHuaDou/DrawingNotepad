@@ -121,7 +121,7 @@ public partial class MainWindow
         }
 
         var frozen = photo is not null && FreezeVideoPage(target, photo.Value.PhotoPath, photo.Value.Photo);
-        // 期间可能已开始换设备或退出展台，按钮可用性按当时的状态还原
+        // 期间可能已开始换设备或退出展台
         CameraPhotoButton.IsEnabled = !cameraOpening;
         if (frozen)
         {
@@ -133,12 +133,26 @@ public partial class MainWindow
         }
     }
 
+    private void CameraSettingsClick(object o, RoutedEventArgs e)
+    {
+        if (camera is null || cameraOpening)
+        {
+            return;
+        }
+
+        // 属性页由 DSHOW 后端的采集滤波器提供，MSMF 打开的设备没有
+        if (!camera.ShowSettings( ))
+        {
+            ShowCameraTip("无法打开设备属性", autoHide: true);
+        }
+    }
+
     private void CameraCloseClick(object o, RoutedEventArgs e)
     {
         StopVideo( );
     }
 
-    // 冻结期间不向位图写帧，画面与拍照都停在冻结那一刻；新开的设备从解冻开始，残留的勾选会让预览一直空着
+    // 冻结期间不向位图写帧，画面与拍照都停在冻结那一刻；换设备时若勾选仍在，预览会一直空着
     private void SetCameraFreeze(bool frozen)
     {
         cameraFrozen = frozen;
@@ -153,7 +167,7 @@ public partial class MainWindow
         if (frozen)
         {
             camera.Freeze( );
-            // 画面停在冻结帧上，否则最后一帧之前的内容与拍照结果不一致
+            // 先进冻结帧，否则画布内容与拍照结果不一致
             BlitCamera( );
         }
         else
@@ -162,7 +176,7 @@ public partial class MainWindow
         }
     }
 
-    // 换设备共用：新设备开成功后才换下旧实例，打开失败时原设备继续出帧。
+    // 换设备共用：新设备开成功后才换下旧实例，打开失败时原设备继续出帧
     // 打开期间退出展台（代次变化）时，迟到的结果就地销毁
     private async Task<bool> OpenCameraAsync(int index, List<CameraDevice> devices, int generation)
     {
@@ -209,8 +223,8 @@ public partial class MainWindow
             : $"{name}  {capture.FrameWidth}×{capture.FrameHeight}";
     }
 
-    // 拍照落页：原页没有背景时照片留在原页，视频与人移到新页；原页已有背景时不覆盖，
-    // 照片另开一页追加到最后，展台留在原页。拍照只动背景与新页，不算未保存的墨迹
+    // 拍照落页：原页没有背景时照片成为原页背景，新页接续视频并切过去；
+    // 原页已有背景时不覆盖照片，另开一页追加到最后，展台留在原页
     private bool FreezeVideoPage(Page? target, string photoPath, BitmapSource photo)
     {
         if (target is null || videoArea.IsEmpty)

@@ -13,15 +13,15 @@ namespace LightBoard;
 /// </summary>
 internal readonly record struct CameraDevice(int Index, string Name, CameraFormat Format);
 
-// 视频采集设备清单：顺序与 OpenCV 的 MSMF 后端设备索引一致（两者同出 MFEnumDeviceSources）。
-// 失败时返回空表，调用方按无设备处理。
+// 视频采集设备清单：顺序与 OpenCV 的 MSMF 后端设备索引一致（两者同出 MFEnumDeviceSources）
+// 失败时返回空表，调用方按无设备处理
 internal static class CameraDevices
 {
     // MF_VERSION = MF_SDK_VERSION 0x0002 << 16 | MF_API_VERSION 0x0070；MFSTARTUP_LITE 等价 MFSTARTUP_NOSOCKET
     private const uint MfVersion = 0x00020070;
     private const uint MfStartupLite = 0x00000001;
 
-    // 设备名 → 探测到的档位：设备被本进程占用时探测会失败，重进时直接用上次结果
+    // 设备名 → 探测到的档位：设备被本进程占用时重测会失败，重进时直接用上次结果
     private static readonly Dictionary<string, CameraFormat> Known = [with(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
@@ -109,7 +109,6 @@ internal static class CameraDevices
         return count > 0 ? (int) (((long) preferred % count + count) % count) : 0;
     }
 
-    // 探测过就复用：设备被本进程占用时重测会失败，也省掉一次设备激活
     private static unsafe CameraFormat Probe(string name, IMFActivate_unmanaged* source)
     {
         if (Known.TryGetValue(name, out var known))

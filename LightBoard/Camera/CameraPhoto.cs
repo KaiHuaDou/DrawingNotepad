@@ -8,10 +8,10 @@ using OpenCvSharp.WpfExtensions;
 
 namespace LightBoard;
 
-// 展台拍照：最新帧按预览的取向物化为 PNG 写入 photos，同时带回冻结位图供落页直接显示
+// 最新帧按预览取向编码为 PNG 写入 photos，并带回位图供落页直接显示
 internal static class CameraPhoto
 {
-    // 线程池线程执行；capture 为 null 或无帧返回 null
+    // 线程池线程执行，无帧返回 null
     public static (string PhotoPath, BitmapSource Photo)? Take(CameraCapture? capture, int angle, bool mirror)
     {
         using var frame = new Mat( );
@@ -34,7 +34,7 @@ internal static class CameraPhoto
             var path = Path.Join(directory, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}.png");
             File.WriteAllBytes(path, bytes);
 
-            // 冻结后跨线程交给 UI 线程；与 PNG 同一帧，画布显示与下次打开解码结果一致
+            // 位图冻结后交给 UI 线程；与 PNG 同出一帧，画布显示与下次打开解码一致
             var bitmap = frame.ToBitmapSource( );
             bitmap.Freeze( );
             return (path, bitmap);
@@ -46,7 +46,7 @@ internal static class CameraPhoto
         }
     }
 
-    // 拍照失败原因进 error.log，便于现场排查
+    // 失败原因进 error.log，便于现场排查
     private static void Log(string message)
     {
         App.LogException(new InvalidOperationException(message));
