@@ -104,7 +104,7 @@ public partial class ExportWindow : Window
             return;
         }
 
-        if (!EnsureDirectory(options, out error))
+        if (!EnsureDirectory(options.Target, out error))
         {
             App.ShowInfo(error);
             return;
@@ -210,9 +210,8 @@ public partial class ExportWindow : Window
             : name;
     }
 
-    private static bool EnsureDirectory(ExportOptions options, out string error)
+    private static bool EnsureDirectory(string directory, out string error)
     {
-        var directory = options.Directory;
         if (directory.Length == 0)
         {
             error = "导出路径无效";

@@ -6,7 +6,12 @@ namespace LightBoard;
 internal readonly record struct ExportOptions(ExportFormat Format, int Scale, string Path)
 {
     /// <summary>
-    /// 导出目录
+    /// 用户指定的导出目录，Path 的父目录
     /// </summary>
-    internal string Directory => Format == ExportFormat.Pdf ? System.IO.Path.GetDirectoryName(Path) ?? string.Empty : Path;
+    internal string Directory => System.IO.Path.GetDirectoryName(Path) ?? string.Empty;
+
+    /// <summary>
+    /// 实际写入的位置，PDF 是文件，PNG 与 SVG 是文件夹
+    /// </summary>
+    internal string Target => Format == ExportFormat.Pdf ? Directory : Path;
 }
