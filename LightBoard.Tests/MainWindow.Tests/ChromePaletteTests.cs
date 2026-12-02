@@ -75,9 +75,10 @@ public class ChromePaletteTests
         return ColorOf(host.Window.EraseAreaRadio.Foreground);
     }
 
+    // 渐变取首段：两套配色的明暗差在每一段上都成立
     private static Color ColorOf(Brush brush)
     {
-        return ((SolidColorBrush) brush).Color;
+        return brush is GradientBrush gradient ? gradient.GradientStops[0].Color : ((SolidColorBrush) brush).Color;
     }
 
     // 与真实点击同序：组内互斥取消其余项，再置为选中，最后触发 Click

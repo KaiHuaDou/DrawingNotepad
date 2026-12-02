@@ -34,7 +34,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// 工具栏配色：纯白底色下换上浅色字典，其余情况移除它，取 Theme.xaml 的深色值
+    /// 工具栏配色：纯白底色下换上浅色字典，其余情况移除它，取 ChromeDark.xaml 的 Aero Dark 值
     /// </summary>
     private void ApplyChromePalette(bool light)
     {

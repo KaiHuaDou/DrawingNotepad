@@ -42,7 +42,7 @@ public class SelectionApiTests
             var stroke = MakeStroke(new Point(100, 100), new Point(200, 100));
             host.Canvas.Strokes.Add(stroke);
 
-            host.Canvas.Select(new StrokeCollection { stroke });
+            host.Canvas.Select([stroke]);
 
             Assert.Equal(InkCanvasNextMode.Select, host.Canvas.DrawingAttributes.Mode);
             Assert.Same(stroke, Assert.Single(host.Canvas.SelectedStrokes));
@@ -72,7 +72,7 @@ public class SelectionApiTests
             host.Canvas.Strokes.Add(stroke);
             host.Canvas.IsReadOnly = true;
 
-            host.Canvas.Select(new StrokeCollection { stroke });
+            host.Canvas.Select([stroke]);
 
             Assert.False(host.Canvas.HasSelection);
         });

@@ -18,10 +18,10 @@ public class SelectionEventTests
             var second = MakeStroke(new Point(300, 100), new Point(400, 100));
             host.Canvas.Strokes.Add(first);
             host.Canvas.Strokes.Add(second);
-            host.Canvas.Select(new StrokeCollection { first });
+            host.Canvas.Select([first]);
             host.Canvas.SelectionChanging += (_, e) => e.Cancel = true;
 
-            host.Canvas.Select(new StrokeCollection { second });
+            host.Canvas.Select([second]);
 
             Assert.Same(first, Assert.Single(host.Canvas.SelectedStrokes));
         });
@@ -39,7 +39,7 @@ public class SelectionEventTests
             host.Canvas.Strokes.Add(second);
             host.Canvas.SelectionChanging += (_, e) => e.Strokes = [second];
 
-            host.Canvas.Select(new StrokeCollection { first });
+            host.Canvas.Select([first]);
 
             Assert.Same(second, Assert.Single(host.Canvas.SelectedStrokes));
         });
@@ -99,10 +99,7 @@ public class SelectionEventTests
         {
             using var host = CreateSelectHost(new Point(200, 100), new Point(300, 100));
             var before = host.Canvas.Strokes[0].GetBounds( );
-            host.Canvas.SelectionMoving += (_, e) =>
-            {
-                e.NewRectangle = new Rect(e.OldRectangle.X + 50, e.OldRectangle.Y, e.OldRectangle.Width, e.OldRectangle.Height);
-            };
+            host.Canvas.SelectionMoving += (_, e) => e.NewRectangle = new Rect(e.OldRectangle.X + 50, e.OldRectangle.Y, e.OldRectangle.Width, e.OldRectangle.Height);
 
             DragSelection(host, 30, 0);
 

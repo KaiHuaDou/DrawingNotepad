@@ -301,7 +301,7 @@ public partial class InkCanvasNext : UserControl
         ClearHistory( );
         EnsureStrokesFit( );
         UpdateEdgeHints( );
-        StrokesReplaced?.Invoke(this, new StrokesReplacedEventArgs(strokes, previous ?? new StrokeCollection( )));
+        StrokesReplaced?.Invoke(this, new StrokesReplacedEventArgs(strokes, previous ?? []));
     }
 
     /// <summary>

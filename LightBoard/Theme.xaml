@@ -105,7 +105,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{DynamicResource ChromeEdgeBrush}"
                                 BorderThickness="1"
-                                CornerRadius="5">
+                                CornerRadius="10">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <TextBlock x:Name="PART_CheckMark"
@@ -124,12 +124,12 @@
                             </MultiTrigger.Conditions>
                             <Setter TargetName="PART_Border" Property="Width" Value="33" />
                             <Setter TargetName="PART_Border" Property="Height" Value="33" />
-                            <Setter TargetName="PART_Border" Property="CornerRadius" Value="5" />
+                            <Setter TargetName="PART_Border" Property="CornerRadius" Value="12" />
                         </MultiTrigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="PART_Border" Property="Width" Value="30" />
                             <Setter TargetName="PART_Border" Property="Height" Value="30" />
-                            <Setter TargetName="PART_Border" Property="CornerRadius" Value="5" />
+                            <Setter TargetName="PART_Border" Property="CornerRadius" Value="12" />
                             <Setter TargetName="PART_CheckMark" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="MinWidth" Value="1">
@@ -156,9 +156,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="PART_Border"
-                            Background="Transparent" BorderThickness="1"
-                            CornerRadius="5">
+                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="10">
                         <TextBlock x:Name="PART_Icon"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    Style="{StaticResource IconTextStyle}"
@@ -175,7 +173,6 @@
                         </MultiTrigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
-                            <Setter TargetName="PART_Border" Property="BorderBrush" Value="{DynamicResource ChromeSelectedBorderBrush}" />
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -197,9 +194,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="PART_Border"
-                            Background="Transparent" BorderThickness="1"
-                            CornerRadius="5">
+                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="10">
                         <Ellipse x:Name="PART_Ellipse"
                                  Width="{TemplateBinding MinWidth}"
                                  Height="{TemplateBinding MinWidth}"
@@ -215,7 +210,6 @@
                         </MultiTrigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
-                            <Setter TargetName="PART_Border" Property="BorderBrush" Value="{DynamicResource ChromeSelectedBorderBrush}" />
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -238,9 +232,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="PART_Border"
-                            Background="Transparent" BorderThickness="1"
-                            CornerRadius="5">
+                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="10">
                         <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
                                    Style="{StaticResource IconTextStyle}"
                                    Foreground="{TemplateBinding Foreground}"
@@ -256,7 +248,6 @@
                         </MultiTrigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
-                            <Setter TargetName="PART_Border" Property="BorderBrush" Value="{DynamicResource ChromeSelectedBorderBrush}" />
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -280,9 +271,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="PART_Border"
-                            Background="Transparent" BorderThickness="1"
-                            CornerRadius="5">
+                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="10">
                         <TextBlock x:Name="PART_Icon"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    Style="{StaticResource IconTextStyle}"
@@ -316,7 +305,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="5">
+                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="10">
                         <TextBlock x:Name="PART_IconText"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    Style="{StaticResource IconTextStyle}"
@@ -361,7 +350,7 @@
                     <Border x:Name="PART_Border"
                             Padding="{TemplateBinding Padding}"
                             Background="{TemplateBinding Background}"
-                            CornerRadius="5">
+                            CornerRadius="10">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -397,7 +386,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="5">
+                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="10">
                         <Grid>
                             <TextBlock x:Name="PART_IconText"
                                        Margin="5,0,5,0" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -462,8 +451,8 @@
                     <Border x:Name="PART_Border"
                             MinWidth="40"
                             Padding="8,0"
-                            Background="Transparent" BorderThickness="1"
-                            CornerRadius="5">
+                            Background="Transparent"
+                            CornerRadius="10">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -476,7 +465,6 @@
                         </MultiTrigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
-                            <Setter TargetName="PART_Border" Property="BorderBrush" Value="{DynamicResource ChromeSelectedBorderBrush}" />
                         </Trigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -511,7 +499,7 @@
                     <Border x:Name="PART_Border"
                             Margin="2" Padding="8,4"
                             Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
-                            CornerRadius="5">
+                            CornerRadius="10">
                         <DockPanel>
                             <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" ContentSource="Icon" />
                             <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" ContentSource="Header" />
@@ -556,8 +544,8 @@
                 <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="PART_Border"
                             Padding="{TemplateBinding Padding}"
-                            Background="Transparent" BorderThickness="1"
-                            CornerRadius="5">
+                            Background="Transparent"
+                            CornerRadius="10">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock VerticalAlignment="Center"
                                        Style="{StaticResource IconTextStyle}"
@@ -620,7 +608,7 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="PART_Border"
                             Background="#1F1F1F" BorderBrush="#3A3A3A" BorderThickness="1"
-                            CornerRadius="5">
+                            CornerRadius="10">
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
@@ -656,7 +644,7 @@
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="PART_Border"
                             Background="#1F1F1F" BorderBrush="#3A3A3A" BorderThickness="1"
-                            CornerRadius="5">
+                            CornerRadius="10">
                         <ScrollViewer x:Name="PART_ContentHost"
                                       Margin="{TemplateBinding Padding}"
                                       VerticalAlignment="Center"

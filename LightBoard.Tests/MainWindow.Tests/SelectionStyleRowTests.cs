@@ -171,7 +171,7 @@ public class SelectionStyleRowTests
         // 已有选区时套索起点会落在角手柄的命中半径内，改为缩放而非重选
         TestSelection.ForceSelection(
             host.Canvas,
-            selectBoth ? host.Canvas.Strokes : new StrokeCollection([selected]));
+            selectBoth ? host.Canvas.Strokes : [with([selected])]);
         host.Window.UpdateLayout( );
 
         return host;

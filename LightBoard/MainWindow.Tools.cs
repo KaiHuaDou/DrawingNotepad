@@ -186,7 +186,7 @@ public partial class MainWindow
             "\uEA3A" => InkCanvasNextMode.Circle,
             "\uED60" => InkCanvasNextMode.EraseArea,
             "\uED61" => InkCanvasNextMode.EraseStroke,
-            "\uEF20" => InkCanvasNextMode.Select,
+            "\uE8B0" => InkCanvasNextMode.Select,
             _ => InkCanvasNextMode.Ink
         };
 

@@ -47,7 +47,7 @@ public class StrokeErasingTests
             var removed = MakeStroke(new Point(300, 100), new Point(400, 100));
             host.Canvas.Strokes.Add(kept);
             host.Canvas.Strokes.Add(removed);
-            host.Canvas.Select(new StrokeCollection { kept, removed });
+            host.Canvas.Select([kept, removed]);
             host.Canvas.StrokeErasing += (_, e) => e.Cancel = ReferenceEquals(e.Stroke, kept);
 
             host.Canvas.DeleteSelected( );
@@ -83,7 +83,7 @@ public class StrokeErasingTests
             var fragment = MakeStroke(new Point(100, 100), new Point(140, 100));
             host.Canvas.Strokes.Add(stroke);
 
-            host.Canvas.ReplaceErasedStroke(stroke, new StrokeCollection { fragment });
+            host.Canvas.ReplaceErasedStroke(stroke, [fragment]);
 
             Assert.Same(fragment, Assert.Single(host.Canvas.Strokes));
         });

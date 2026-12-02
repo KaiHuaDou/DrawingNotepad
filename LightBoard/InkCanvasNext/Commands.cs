@@ -227,7 +227,7 @@ public partial class InkCanvasNext
 
     private void SelectAllExecuted(object o, ExecutedRoutedEventArgs e)
     {
-        Select(new StrokeCollection(Strokes));
+        Select([with(Strokes)]);
         e.Handled = true;
     }
 
