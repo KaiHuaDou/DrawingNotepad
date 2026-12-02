@@ -29,7 +29,8 @@ internal sealed partial class SelectionVisual
     private bool drawHalo;
     private double zoom = 1.0;
     private Point? rotateHandlePosition;
-    private bool showRotate = true;
+    private bool showRotate;
+    private Rect viewport = Rect.Empty;
     private Pen? borderPen;
     private Pen? lassoPen;
     private double penZoom = double.NaN;
@@ -70,7 +71,8 @@ internal sealed partial class SelectionVisual
         bool halo,
         double zoom,
         Point? rotateHandlePosition,
-        bool showRotate)
+        bool showRotate,
+        Rect viewport)
     {
         this.bounds = bounds;
         this.selected = selected;
@@ -79,6 +81,7 @@ internal sealed partial class SelectionVisual
         this.zoom = Math.Max(zoom, 1e-6);
         this.rotateHandlePosition = rotateHandlePosition;
         this.showRotate = showRotate;
+        this.viewport = viewport;
 
         Redraw( );
     }
@@ -94,13 +97,33 @@ internal sealed partial class SelectionVisual
         lassoDrawn = false;
     }
 
-    /// <summary>旋转手柄中心，内容坐标</summary>
-    internal static Point RotateHandleCenter(Rect b, double zoom)
+    /// <summary>
+    /// 旋转手柄中心，内容坐标；框上方放不下时换到下方，两侧都放不下时收进视口
+    /// </summary>
+    internal static Point RotateHandleCenter(Rect bounds, Rect viewport, double scale)
     {
-        var z = Math.Max(zoom, 1e-6);
-        return new Point(
-            b.Left + b.Width / 2,
-            b.Top - (RotateGapAboveSelection + RotateScreenRadius) / z);
+        var z = Math.Max(scale, 1e-6);
+        var gap = (RotateGapAboveSelection + RotateScreenRadius) / z;
+        var centerX = bounds.Left + bounds.Width / 2;
+
+        var above = new Point(centerX, bounds.Top - gap);
+
+        // 视口与选框不相交时（尚未布局、或内容在视口之外）不做换边与收边
+        if (viewport.IsEmpty || !viewport.IntersectsWith(bounds) || viewport.Contains(above))
+        {
+            return above;
+        }
+
+        var below = new Point(centerX, bounds.Bottom + gap);
+        if (viewport.Contains(below))
+        {
+            return below;
+        }
+
+        var radius = RotateScreenRadius / z;
+        var minY = viewport.Top + radius;
+        var maxY = Math.Max(minY, viewport.Bottom - radius);
+        return new Point(centerX, Math.Clamp(above.Y, minY, maxY));
     }
 
     private void Redraw( )
@@ -174,33 +197,53 @@ internal sealed partial class SelectionVisual
         var radius = HandleRadius / zoom;
         var centerX = bounds.Left + bounds.Width / 2;
         var centerY = bounds.Top + bounds.Height / 2;
+        var showWidthEdge = bounds.Width * zoom >= 3 * HandleRadius;
+        var showHeightEdge = bounds.Height * zoom >= 3 * HandleRadius;
 
+        // 水平边先画、竖直边后画，角手柄归到竖直边这一层：
+        // visual 按添加顺序叠放，角手柄画在水平边层会被后画的竖直线压住
         using (var dc = topVisual.RenderOpen( ))
         {
             dc.DrawLine(borderPen!, new Point(bounds.Left, bounds.Top), new Point(bounds.Right, bounds.Top));
-            DrawHandle(dc, new Point(bounds.Left, bounds.Top), radius, borderPen!);
-            DrawHandle(dc, new Point(bounds.Right, bounds.Top), radius, borderPen!);
-            DrawHandle(dc, new Point(centerX, bounds.Top), radius, borderPen!);
+
+            if (showWidthEdge)
+            {
+                DrawHandle(dc, new Point(centerX, bounds.Top), radius, borderPen!);
+            }
         }
 
         using (var dc = bottomVisual.RenderOpen( ))
         {
             dc.DrawLine(borderPen!, new Point(bounds.Left, bounds.Bottom), new Point(bounds.Right, bounds.Bottom));
-            DrawHandle(dc, new Point(bounds.Left, bounds.Bottom), radius, borderPen!);
-            DrawHandle(dc, new Point(bounds.Right, bounds.Bottom), radius, borderPen!);
-            DrawHandle(dc, new Point(centerX, bounds.Bottom), radius, borderPen!);
+
+            if (showWidthEdge)
+            {
+                DrawHandle(dc, new Point(centerX, bounds.Bottom), radius, borderPen!);
+            }
         }
 
         using (var dc = leftVisual.RenderOpen( ))
         {
             dc.DrawLine(borderPen!, new Point(bounds.Left, bounds.Top), new Point(bounds.Left, bounds.Bottom));
-            DrawHandle(dc, new Point(bounds.Left, centerY), radius, borderPen!);
+            DrawHandle(dc, new Point(bounds.Left, bounds.Top), radius, borderPen!);
+            DrawHandle(dc, new Point(bounds.Left, bounds.Bottom), radius, borderPen!);
+
+            if (showHeightEdge)
+            {
+                DrawHandle(dc, new Point(bounds.Left, centerY), radius, borderPen!);
+            }
         }
 
         using (var dc = rightVisual.RenderOpen( ))
         {
             dc.DrawLine(borderPen!, new Point(bounds.Right, bounds.Top), new Point(bounds.Right, bounds.Bottom));
-            DrawHandle(dc, new Point(bounds.Right, centerY), radius, borderPen!);
+            DrawHandle(dc, new Point(bounds.Right, bounds.Top), radius, borderPen!);
+            DrawHandle(dc, new Point(bounds.Right, bounds.Bottom), radius, borderPen!);
+
+            if (showHeightEdge)
+            {
+                DrawHandle(dc, new Point(bounds.Right, centerY), radius, borderPen!);
+            }
         }
 
         // 旋转手柄单占一个 visual：手势中它绕选区中心移动，与边框同层会把脏区拉成整块
@@ -208,7 +251,7 @@ internal sealed partial class SelectionVisual
         {
             if (showRotate)
             {
-                var rotateCenter = rotateHandlePosition ?? RotateHandleCenter(bounds, zoom);
+                var rotateCenter = rotateHandlePosition ?? RotateHandleCenter(bounds, viewport, zoom);
                 var rr = RotateScreenRadius / zoom;
                 dc.DrawEllipse(Brushes.White, borderPen!, rotateCenter, rr, rr);
             }

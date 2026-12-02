@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -227,9 +228,19 @@ public partial class InkCanvasNext
 
         selectionGesture = hit == SelectionHitResult.Rotate ? SelectionGesture.Rotate : SelectionGesture.Scale;
         selectionHandle = hit;
+
         var bounds = selection.Bounds;
         selectionAnchor = GetAnchorFor(hit, bounds);
         selectionCenter = new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
+
+        // 翻转方向以段起始的位置关系为准，手指停在锚点附近时保持
+        flipSignX = AxisSign(canvasPos.X - selectionAnchor.X);
+        flipSignY = AxisSign(canvasPos.Y - selectionAnchor.Y);
+    }
+
+    private static int AxisSign(double value)
+    {
+        return value < 0 ? -1 : 1;
     }
 
     // 起手与点选
@@ -270,6 +281,11 @@ public partial class InkCanvasNext
         selectionAbs = Matrix.Identity;
         selectionTotal = Matrix.Identity;
         selectionStartPoint = default;
+        selectionBoundsBase = Rect.Empty;
+        flipSignX = 1;
+        flipSignY = 1;
+        moveArmed = false;
+        scaleArmed = false;
         RotateHandleLive = null;
 
         UnhookSelectionFrame( );
@@ -297,5 +313,57 @@ public partial class InkCanvasNext
         ResetSelectionGesture( );
         InnerCanvas.ReleaseMouseCapture( );
         selection.Invalidate( );
+    }
+
+    // 驱动指
+
+    /// <summary>
+    /// 优先选区内或压在手柄上的手指，都不在时退回第一根触点
+    /// </summary>
+    private (int Id, Point Point) FindSelectionDriver( )
+    {
+        if (selection.HasSelection)
+        {
+            foreach (var (id, contact) in touches)
+            {
+                if (contact.IsPalm)
+                {
+                    continue;
+                }
+
+                var point = contact.Device.GetTouchPoint(InnerCanvas).Position;
+                if (HitTestSelection(point) != SelectionHitResult.None)
+                {
+                    return (id, point);
+                }
+            }
+        }
+
+        foreach (var (id, contact) in touches)
+        {
+            if (!contact.IsPalm)
+            {
+                return (id, contact.Device.GetTouchPoint(InnerCanvas).Position);
+            }
+        }
+
+        var first = touches.First( );
+        return (first.Key, first.Value.Device.GetTouchPoint(InnerCanvas).Position);
+    }
+
+    private Point GetDriverCanvasPoint( )
+    {
+        if (SelectionDriverId is { } id && touches.TryGetValue(id, out var touch))
+        {
+            return touch.Device.GetTouchPoint(InnerCanvas).Position;
+        }
+
+        if (touches.Count > 0)
+        {
+            return GetFirstCanvasPoint(touches, InnerCanvas);
+        }
+
+        // 抬手后触点已移除：结算用起点，位移为零；回退到内容原点会让选区瞬间跳到左上角
+        return selectionStartPoint;
     }
 }

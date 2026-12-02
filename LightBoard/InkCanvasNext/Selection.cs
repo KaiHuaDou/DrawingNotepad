@@ -29,6 +29,9 @@ internal sealed class SelectionController(InkCanvasNext owner, SelectionVisual v
 
     internal bool HasSelection => selectedStrokes.Count > 0;
 
+    /// <summary>
+    /// 选区包围盒，内容坐标；选框恒为轴平行矩形
+    /// </summary>
     internal Rect Bounds { get; private set; } = Rect.Empty;
 
     internal void SyncCanvasStrokes(StrokeCollection strokes)
@@ -85,60 +88,13 @@ internal sealed class SelectionController(InkCanvasNext owner, SelectionVisual v
         Assign([], halo: true);
     }
 
-    private List<Stroke> Filter(IEnumerable<Stroke> strokes)
-    {
-        var result = new List<Stroke>( );
-        foreach (var s in strokes)
-        {
-            if (canvasStrokes.Contains(s))
-            {
-                result.Add(s);
-            }
-        }
-
-        return result;
-    }
-
-    private void Assign(IEnumerable<Stroke> strokes, bool halo)
-    {
-        selectedStrokes.Clear( );
-        foreach (var s in strokes)
-        {
-            if (canvasStrokes.Contains(s))
-            {
-                selectedStrokes.Add(s);
-            }
-        }
-
-        RebuildSnapshot( );
-        RecomputeBounds( );
-        Invalidate(halo);
-        owner.RaiseSelectionChanged( );
-    }
-
-    private void RebuildSnapshot( )
-    {
-        SelectedStrokesArray = selectedStrokes.Count == 0 ? [] : [.. selectedStrokes];
-        SelectedStrokesSnapshot = SelectedStrokesArray.Length == 0
-            ? EmptySnapshot
-            : Array.AsReadOnly(SelectedStrokesArray);
-    }
-
     internal void RecomputeBounds( )
     {
-        // Rect 是结构体：经由属性调用实例方法 Union 只会修改 getter 返回的临时副本（静默丢弃），
-        // 必须用局部变量累计后一次性赋回属性，否则 Bounds 始终为 Rect.Empty
-        var result = Rect.Empty;
-        foreach (var s in selectedStrokes)
-        {
-            result = Rect.Union(result, s.GetBounds( ));
-        }
-
-        Bounds = result;
+        Bounds = StrokesBounds( );
     }
 
     /// <summary>
-    /// 段起始包围盒的四个角乘矩阵求 AABB，供逐帧更新；只适用于无旋转分量的变换，
+    /// 段起始包围盒的四个角乘矩阵求外接，供逐帧更新；只适用于无旋转分量的变换，
     /// 有旋转时结果会大于真实包围盒，由调用方改用 <see cref="RecomputeBounds"/>
     /// </summary>
     internal void TransformBounds(Rect bounds, Matrix delta)
@@ -184,12 +140,78 @@ internal sealed class SelectionController(InkCanvasNext owner, SelectionVisual v
 
     internal void Invalidate(bool halo = true)
     {
-        visual.Render(Bounds, SelectedStrokesArray, null, halo, owner.CurrentScale, owner.RotateHandleLive, owner.RotateEnabled);
+        visual.Render(
+            Bounds,
+            SelectedStrokesArray,
+            null,
+            halo,
+            owner.CurrentScale,
+            owner.RotateHandleLive,
+            owner.RotateEnabled,
+            owner.ViewportContent);
     }
 
     internal void InvalidateLasso(IReadOnlyList<Point>? lasso)
     {
         // 套索在途时选择未定，不画 halo
-        visual.Render(Bounds, SelectedStrokesArray, lasso, halo: false, owner.CurrentScale, owner.RotateHandleLive, owner.RotateEnabled);
+        visual.Render(
+            Bounds,
+            SelectedStrokesArray,
+            lasso,
+            halo: false,
+            owner.CurrentScale,
+            owner.RotateHandleLive,
+            owner.RotateEnabled,
+            owner.ViewportContent);
+    }
+
+    private List<Stroke> Filter(IEnumerable<Stroke> strokes)
+    {
+        var result = new List<Stroke>( );
+        foreach (var s in strokes)
+        {
+            if (canvasStrokes.Contains(s))
+            {
+                result.Add(s);
+            }
+        }
+
+        return result;
+    }
+
+    private void Assign(IEnumerable<Stroke> strokes, bool halo)
+    {
+        selectedStrokes.Clear( );
+        foreach (var s in strokes)
+        {
+            if (canvasStrokes.Contains(s))
+            {
+                selectedStrokes.Add(s);
+            }
+        }
+
+        RebuildSnapshot( );
+        RecomputeBounds( );
+        Invalidate(halo);
+        owner.RaiseSelectionChanged( );
+    }
+
+    private void RebuildSnapshot( )
+    {
+        SelectedStrokesArray = selectedStrokes.Count == 0 ? [] : [.. selectedStrokes];
+        SelectedStrokesSnapshot = SelectedStrokesArray.Length == 0
+            ? EmptySnapshot
+            : Array.AsReadOnly(SelectedStrokesArray);
+    }
+
+    private Rect StrokesBounds( )
+    {
+        var result = Rect.Empty;
+        foreach (var s in selectedStrokes)
+        {
+            result = Rect.Union(result, s.GetBounds( ));
+        }
+
+        return result;
     }
 }

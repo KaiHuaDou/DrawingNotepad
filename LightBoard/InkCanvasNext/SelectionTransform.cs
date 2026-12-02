@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Media;
@@ -10,7 +9,7 @@ using static InkCanvasNext.Geometry;
 
 namespace InkCanvasNext;
 
-// 单指变换：手势矩阵、帧合并、增量施加与提交，以及驱动指查找
+// 单指变换：手势矩阵、帧合并与增量施加
 
 public partial class InkCanvasNext
 {
@@ -26,8 +25,15 @@ public partial class InkCanvasNext
 
     private IReadOnlyList<Stroke>? selectionTarget;
 
-    /// <summary>当前手势段的起始包围盒；每帧用段内绝对矩阵重新计算 AABB，避免误差逐帧累积</summary>
-    private Rect selectionBoundsBase;
+    /// <summary>当前手势段的起始包围盒；每帧用段内绝对矩阵重新计算外接，避免误差逐帧累积</summary>
+    private Rect selectionBoundsBase = Rect.Empty;
+
+    /// <summary>沿两轴的手指方向，跨过锚点时由磁滞决定何时翻转</summary>
+    private int flipSignX = 1;
+    private int flipSignY = 1;
+
+    private bool moveArmed;
+    private bool scaleArmed;
 
     private bool selectionFrameHooked;
     private bool selectionFramePending;
@@ -36,54 +42,140 @@ public partial class InkCanvasNext
 
     private void UpdateSelectionTransform(Point p)
     {
-        Matrix newAbs;
         switch (selectionGesture)
         {
             case SelectionGesture.Move:
-                newAbs = new Matrix(1, 0, 0, 1, p.X - selectionStartPoint.X, p.Y - selectionStartPoint.Y);
+                var delta = p - selectionStartPoint;
+                if (!moveArmed)
+                {
+                    var limit = SelectionMoveThreshold / Max(CurrentScale, 1e-6);
+                    if (delta.LengthSquared < limit * limit)
+                    {
+                        return;
+                    }
+
+                    moveArmed = true;
+                }
+
+                ApplyTransformDelta(new Matrix(1, 0, 0, 1, delta.X, delta.Y));
                 break;
 
             case SelectionGesture.Scale:
-                var scaleX = selectionHandle is not (SelectionHitResult.Top or SelectionHitResult.Bottom);
-                var scaleY = selectionHandle is not (SelectionHitResult.Left or SelectionHitResult.Right);
-
-                var dx = selectionStartPoint.X - selectionAnchor.X;
-                var sx = scaleX && Abs(dx) > 1e-9 ? Max((p.X - selectionAnchor.X) / dx, MinSelectionScale) : 1.0;
-
-                var dy = selectionStartPoint.Y - selectionAnchor.Y;
-                var sy = scaleY && Abs(dy) > 1e-9 ? Max((p.Y - selectionAnchor.Y) / dy, MinSelectionScale) : 1.0;
-
-                newAbs = Matrix.Identity;
-                newAbs.ScaleAt(sx, sy, selectionAnchor.X, selectionAnchor.Y);
+                ApplyScale(p);
                 break;
 
             case SelectionGesture.Rotate:
-                newAbs = Matrix.Identity;
-                // AngleFrom 返回弧度，RotateAt 要求角度：需乘 RadToDeg，否则旋转角度缩小约 57.3 倍
-                newAbs.RotateAt(
-                    (AngleFrom(selectionCenter, p) - AngleFrom(selectionCenter, selectionStartPoint)) * RadToDeg,
-                    selectionCenter.X,
-                    selectionCenter.Y);
-
-                // 手柄绕选区中心等半径跟随鼠标角度
-                var vx = p.X - selectionCenter.X;
-                var vy = p.Y - selectionCenter.Y;
-                var len = Sqrt(vx * vx + vy * vy);
-                if (len > 1e-9)
-                {
-                    var r0 = Distance(selectionCenter, selectionStartPoint);
-                    RotateHandleLive = new Point(
-                        selectionCenter.X + vx / len * r0,
-                        selectionCenter.Y + vy / len * r0);
-                }
-
+                ApplyTransformDelta(RotateMatrix(p));
                 break;
+        }
+    }
 
-            default:
+    /// <summary>
+    /// 起手先吃掉一段位移再开始缩放：触摸按下时必有数 DIP 的抖动，直接按比例施加会在窄选区上放大成跳变
+    /// </summary>
+    private void ApplyScale(Point p)
+    {
+        var delta = p - selectionStartPoint;
+        var length = delta.Length;
+        var limit = SelectionMoveThreshold / Max(CurrentScale, 1e-6);
+
+        if (!scaleArmed)
+        {
+            if (length < limit)
+            {
                 return;
+            }
+
+            scaleArmed = true;
+
+            // 首帧只施加越阈后的一段，缩放比例从 1 连续开始
+            if (length > 0)
+            {
+                p = selectionStartPoint + delta * ((length - limit) / length);
+            }
         }
 
-        ApplyTransformDelta(newAbs);
+        ApplyTransformDelta(ScaleMatrix(p));
+    }
+
+    /// <summary>
+    /// 单轴因子按触点相对锚点的位移比求值，跨过锚点时为负
+    /// </summary>
+    private Matrix ScaleMatrix(Point p)
+    {
+        var scaleX = selectionHandle is not (SelectionHitResult.Top or SelectionHitResult.Bottom);
+        var scaleY = selectionHandle is not (SelectionHitResult.Left or SelectionHitResult.Right);
+
+        var dx = selectionStartPoint.X - selectionAnchor.X;
+        var dy = selectionStartPoint.Y - selectionAnchor.Y;
+
+        var factorX = 1.0;
+        if (scaleX && Abs(dx) > 1e-9)
+        {
+            factorX = AxisFactor(p.X - selectionAnchor.X, dx, ref flipSignX);
+        }
+
+        var factorY = 1.0;
+        if (scaleY && Abs(dy) > 1e-9)
+        {
+            factorY = AxisFactor(p.Y - selectionAnchor.Y, dy, ref flipSignY);
+        }
+
+        var m = Matrix.Identity;
+        m.ScaleAt(factorX, factorY, selectionAnchor.X, selectionAnchor.Y);
+        return m;
+    }
+
+    /// <summary>
+    /// 手指停在锚点两侧的磁滞窗口内时保持当前方向，越过后才允许翻转；
+    /// 因子绝对值不小于 <see cref="MinSelectionScale"/>，缩放矩阵恒可逆
+    /// </summary>
+    private double AxisFactor(double armNow, double armStart, ref int sign)
+    {
+        var hysteresis = FlipHysteresis / Max(CurrentScale, 1e-6);
+
+        if (Abs(armNow) < hysteresis && Sign(armNow) != sign)
+        {
+            armNow = sign * hysteresis;
+        }
+        else if (armNow != 0)
+        {
+            sign = Sign(armNow);
+        }
+
+        // 符号取「当前方向 × 段起始方向」：两者同号时为正，跨过锚点后为负；
+        // 只乘 sign 会让左、上手柄（armStart 为负）一拖就镜像
+        return sign * Sign(armStart) * Max(Abs(armNow / armStart), MinSelectionScale);
+    }
+
+    /// <summary>
+    /// 绕选区中心旋转，绝对角落在吸附容差内时取最近的吸附角
+    /// </summary>
+    private Matrix RotateMatrix(Point p)
+    {
+        var delta = (AngleFrom(selectionCenter, p) - AngleFrom(selectionCenter, selectionStartPoint)) * RadToDeg;
+        var snapped = Round(delta / RotateSnapStep) * RotateSnapStep;
+        if (Abs(delta - snapped) < RotateSnapTolerance)
+        {
+            delta = snapped;
+        }
+
+        var m = Matrix.Identity;
+        m.RotateAt(delta, selectionCenter.X, selectionCenter.Y);
+
+        // 手柄绕选区中心等半径跟随鼠标角度
+        var vx = p.X - selectionCenter.X;
+        var vy = p.Y - selectionCenter.Y;
+        var length = Sqrt(vx * vx + vy * vy);
+        if (length > 1e-9)
+        {
+            var radius = Distance(selectionCenter, selectionStartPoint);
+            RotateHandleLive = new Point(
+                selectionCenter.X + vx / length * radius,
+                selectionCenter.Y + vy / length * radius);
+        }
+
+        return m;
     }
 
     // 帧节拍：位移按渲染帧合并
@@ -172,8 +264,7 @@ public partial class InkCanvasNext
     /// </summary>
     private void ApplyTransformDelta(Matrix newAbs)
     {
-        // 奇异矩阵不可逆（如双指完全重合导致缩放为 0）：跳过本帧，否则 Invert 抛异常。
-        // newAbs 相对段基线始终是绝对矩阵，下一有效帧的增量依旧正确，无需补偿；
+        // 奇异矩阵不可逆（如双指完全重合导致缩放为 0）：跳过本帧，否则 Invert 抛异常；
         // selectionAbs 只会被赋 Identity 或已通过本守卫的矩阵，总是可逆
         if (selectionTarget is not { Count: > 0 } || !newAbs.HasInverse)
         {
@@ -197,8 +288,8 @@ public partial class InkCanvasNext
 
         selectionTotal *= delta;
 
-        // 无旋转分量时（平移与分轴缩放）用段起始包围盒乘段内绝对矩阵求 AABB，避免每帧遍历笔画；
-        // 有旋转分量时该 AABB 会随角度变大，改为按笔画重新计算
+        // 无旋转分量时（平移与分轴缩放）用段起始包围盒乘段内绝对矩阵求外接，避免每帧遍历笔画；
+        // 有旋转分量时该外接会随角度变大，改为按笔画求值
         if (Abs(newAbs.M12) < 1e-9)
         {
             selection.TransformBounds(selectionBoundsBase, newAbs);
@@ -210,153 +301,5 @@ public partial class InkCanvasNext
 
         selection.Invalidate(halo: false);
         RaiseViewOrSelectionChanged( );
-    }
-
-    /// <summary>整段手势（含中途重建基线）作为单个撤销单元提交；取消时回滚整段</summary>
-    private void CommitTransform( )
-    {
-        if (selectionTarget is not { Count: > 0 } || IsNearIdentity(selectionTotal))
-        {
-            return;
-        }
-
-        // 提交前取最终包围盒，供手柄吸附、事件改写与画布扩展
-        selection.RecomputeBounds( );
-
-        var editing = new SelectionEditingEventArgs(selectionBoundsBase, selection.Bounds);
-        var moving = selectionGesture == SelectionGesture.Move;
-
-        if (moving)
-        {
-            SelectionMoving?.Invoke(this, editing);
-        }
-        else
-        {
-            SelectionResizing?.Invoke(this, editing);
-        }
-
-        if (editing.Cancel)
-        {
-            RevertTransform( );
-            return;
-        }
-
-        if (editing.NewRectangle != selection.Bounds)
-        {
-            ApplyRectTarget(selection.Bounds, editing.NewRectangle);
-        }
-
-        PushChange(new TransformChanges(selectionTarget, selectionTotal));
-
-        // 选中内容可被拖到画布外：手势结束时按最终包围盒扩展，中途扩展只会放大画布
-        FitBounds(selection.Bounds);
-
-        // 变换不触发 StrokesChanged，手动上报以更新外部脏标记（无增删，仅 TransformOnly）
-        StrokesChanged?.Invoke(
-            this,
-            new InkCanvasStrokesChangedEventArgs([], [], transformOnly: true));
-
-        if (moving)
-        {
-            SelectionMoved?.Invoke(this, EventArgs.Empty);
-        }
-        else
-        {
-            SelectionResized?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    /// <summary>
-    /// 把当前包围盒映射到事件给出的目标矩形；只含平移与分轴缩放
-    /// </summary>
-    private void ApplyRectTarget(Rect current, Rect target)
-    {
-        if (current.IsEmpty || current.Width <= 0 || current.Height <= 0
-            || target.IsEmpty || target.Width <= 0 || target.Height <= 0)
-        {
-            return;
-        }
-
-        var scaleX = target.Width / current.Width;
-        var scaleY = target.Height / current.Height;
-        if (!double.IsFinite(scaleX) || !double.IsFinite(scaleY))
-        {
-            return;
-        }
-
-        var matrix = Matrix.Identity;
-        matrix.Translate(-current.X, -current.Y);
-        matrix.Scale(scaleX, scaleY);
-        matrix.Translate(target.X, target.Y);
-
-        foreach (var stroke in selectionTarget!)
-        {
-            stroke.Transform(matrix, false);
-        }
-
-        selectionTotal *= matrix;
-        selection.RecomputeBounds( );
-    }
-
-    private void RevertTransform( )
-    {
-        if (selectionTarget is not { Count: > 0 } || !selectionTotal.HasInverse)
-        {
-            return;
-        }
-
-        var inverse = selectionTotal;
-        inverse.Invert( );
-
-        foreach (var stroke in selectionTarget)
-        {
-            stroke.Transform(inverse, false);
-        }
-
-        selection.RecomputeBounds( );
-    }
-
-    /// <summary>
-    /// 优先选区内或压在手柄上的手指，都不在时退回第一根触点
-    /// </summary>
-    private (int Id, Point Point) FindSelectionDriver( )
-    {
-        if (selection.HasSelection)
-        {
-            foreach (var (id, contact) in touches)
-            {
-                if (contact.IsPalm)
-                {
-                    continue;
-                }
-
-                var point = contact.Device.GetTouchPoint(InnerCanvas).Position;
-                if (HitTestSelection(point) != SelectionHitResult.None)
-                {
-                    return (id, point);
-                }
-            }
-        }
-
-        foreach (var (id, contact) in touches)
-        {
-            if (!contact.IsPalm)
-            {
-                return (id, contact.Device.GetTouchPoint(InnerCanvas).Position);
-            }
-        }
-
-        var first = touches.First( );
-        return (first.Key, first.Value.Device.GetTouchPoint(InnerCanvas).Position);
-    }
-
-    private Point GetDriverCanvasPoint( )
-    {
-        if (SelectionDriverId is { } id && touches.TryGetValue(id, out var touch))
-        {
-            return touch.Device.GetTouchPoint(InnerCanvas).Position;
-        }
-
-        return GetFirstCanvasPoint(touches, InnerCanvas);
     }
 }

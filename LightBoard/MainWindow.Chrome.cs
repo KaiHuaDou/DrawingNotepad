@@ -63,6 +63,7 @@ public partial class MainWindow
 
         TimeText.Visibility = transparent || panel ? Visibility.Collapsed : Visibility.Visible;
         SwitchOutButton.Visibility = transparent ? Visibility.Collapsed : Visibility.Visible;
+        BackgroundButton.Visibility = transparent ? Visibility.Collapsed : Visibility.Visible;
 
         // 底色取资源引用而不是画刷实例，配色字典换下来时三块边框跟着变
         var surface = transparent ? "ContainerBrushSolid" : "ContainerBrush";

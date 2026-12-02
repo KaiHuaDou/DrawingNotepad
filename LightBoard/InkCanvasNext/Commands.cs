@@ -8,7 +8,7 @@ namespace InkCanvasNext;
 /// 画布控件的默认命令：构造期注册绑定，可用性由画布状态决定
 /// <see cref="InkCanvasNext.UseDefaultCommands"/> 只控制控件是否接管键盘焦点与自身快捷键
 /// </summary>
-public static class InkCanvasNextCommands
+public static partial class InkCanvasNextCommands
 {
     /// <summary>
     /// 撤销上一步墨迹操作
@@ -146,6 +146,8 @@ public partial class InkCanvasNext
         CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.ZoomIn, ZoomInExecuted));
         CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.ZoomOut, ZoomOutExecuted));
         CommandBindings.Add(new CommandBinding(InkCanvasNextCommands.ActualSize, ActualSizeExecuted));
+
+        InitializeSelectionCommands( );
     }
 
     private void UndoExecuted(object o, ExecutedRoutedEventArgs e)

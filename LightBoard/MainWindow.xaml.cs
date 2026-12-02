@@ -12,11 +12,7 @@ using LightBoard.External;
 namespace LightBoard;
 
 public partial class MainWindow : Window
-{
-    private const int WmSysCommand = 0x0112;
-    private const int ScKeyMenu = 0xF100;
-
-    internal readonly InkCanvasNext.InkCanvasNext CanvasNext;
+{    internal readonly InkCanvasNext.InkCanvasNext CanvasNext;
 
     private readonly DispatcherTimer timeTimer;
     private readonly DispatcherTimer iconTimer;
@@ -283,11 +279,28 @@ public partial class MainWindow : Window
     // 要点击窗口才恢复。Alt+字母 的 lParam 非零，助记键行为不受影响
     private static IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (message == WmSysCommand
-            && (wParam.ToInt64( ) & 0xFFF0) == ScKeyMenu
-            && lParam == IntPtr.Zero)
+        const int WM_MOVING = 0x0216;
+        const int WM_SYS_COMMAND = 0x0112;
+        const int SC_KEYMENU = 0xF100;
+        const int SC_MOVE = 0xF010;
+
+        switch (message)
         {
-            handled = true;
+            case WM_SYS_COMMAND:
+                var sc = wParam.ToInt64( ) & 0xFFF0;
+                if (sc == SC_KEYMENU && lParam == nint.Zero)
+                {
+                    handled = true;
+                }
+                else if (sc == SC_MOVE)
+                {
+                    handled = true;
+                }
+
+                break;
+            case WM_MOVING:
+                handled = true;
+                return new nint(1);
         }
 
         return IntPtr.Zero;

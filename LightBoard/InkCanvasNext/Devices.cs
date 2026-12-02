@@ -218,6 +218,9 @@ public partial class InkCanvasNext
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void CanvasPreviewTouchUp(object? o, TouchEventArgs e)
     {
+        // 触点马上会被移除，合并中的位移要用抬起位置先结清
+        FlushSelectionFrame( );
+
         var wasHandled = HandlesEvent(State);
         var wasMultiTouch = multiTouchStrokes.ContainsKey(e.TouchDevice.Id);
         var isPalm = IsPalmTouch(touches, e.TouchDevice.Id);

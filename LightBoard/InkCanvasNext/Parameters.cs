@@ -51,14 +51,14 @@ public partial class InkCanvasNext
     // 选区
 
     /// <summary>
-    /// 视口 DIP，使用时除以缩放转内容
+    /// 手柄命中半径，视口 DIP，使用时除以缩放转内容
     /// </summary>
-    public const double HandleHitRadius = 16;
+    public const double HandleHitRadius = 24;
 
     /// <summary>
-    /// 视口 DIP，使用时除以缩放转内容
+    /// 旋转手柄命中半径，视口 DIP，使用时除以缩放转内容
     /// </summary>
-    public const double RotateHitScreenRadius = 24;
+    public const double RotateHitScreenRadius = 28;
 
     /// <summary>
     /// 视口 DIP^2，使用时除以缩放平方转内容
@@ -71,9 +71,54 @@ public partial class InkCanvasNext
     public const int LassoHitPercentage = 50;
 
     /// <summary>
-    /// 手柄单轴缩放因子下限（相对手势起点，无量纲），低于即停，防止缩成一点或翻转到锚点另一侧
+    /// 手柄单轴缩放因子的绝对值下限（相对手势起点，无量纲），跨过零时内容在该轴上保持最小比例
     /// </summary>
     public const double MinSelectionScale = 0.05;
+
+    /// <summary>
+    /// 拖动选区越过起点的最小位移，视口 DIP
+    /// </summary>
+    public const double SelectionMoveThreshold = 6;
+
+    /// <summary>
+    /// 缩放手柄跨过锚点时的磁滞窗口，视口 DIP
+    /// </summary>
+    public const double FlipHysteresis = 8;
+
+    /// <summary>
+    /// 选框短边小于此值时内部按下归拖动，视口 DIP
+    /// </summary>
+    public const double SmallSelectionScreenSize = 48;
+
+    /// <summary>
+    /// 大框内距边此值以内按下仍归手柄，视口 DIP
+    /// </summary>
+    public const double HandleInnerGrab = 12;
+
+    /// <summary>
+    /// 旋转吸附的步长，度
+    /// </summary>
+    public const double RotateSnapStep = 15;
+
+    /// <summary>
+    /// 旋转吸附的容差，度
+    /// </summary>
+    public const double RotateSnapTolerance = 3;
+
+    /// <summary>
+    /// 方向键微调步长，视口 DIP
+    /// </summary>
+    public const double SelectionArrowStep = 1;
+
+    /// <summary>
+    /// Shift 加方向键的微调步长，视口 DIP
+    /// </summary>
+    public const double SelectionArrowStepShift = 10;
+
+    /// <summary>
+    /// 复制副本相对原选区的偏移，视口 DIP
+    /// </summary>
+    public const double SelectionDuplicateOffset = 10;
 
     // 形状
 
@@ -100,10 +145,10 @@ public partial class InkCanvasNext
 
 internal sealed partial class SelectionVisual
 {
-    internal const double HandleRadius = 5; // 视口 DIP，绘制时除以缩放转内容
+    internal const double HandleRadius = 7; // 视口 DIP，绘制时除以缩放转内容
 
-    internal const double RotateScreenRadius = 8; // 视口 DIP
-    internal const double RotateGapAboveSelection = 32; // 视口 DIP，使用时除以缩放转内容
+    internal const double RotateScreenRadius = 10; // 视口 DIP
+    internal const double RotateGapAboveSelection = 18; // 视口 DIP，使用时除以缩放转内容
 
     internal const double HaloWidthFactor = 2.4;
     internal const byte HaloAlpha = 120; // 0~255

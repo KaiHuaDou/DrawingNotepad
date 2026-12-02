@@ -209,6 +209,11 @@ public partial class InkCanvasNext
     public Size ViewportSize => new(ViewportHost.ActualWidth, ViewportHost.ActualHeight);
 
     /// <summary>
+    /// 当前视口在内容坐标系中覆盖的矩形
+    /// </summary>
+    internal Rect ViewportContent => CurrentView.ContentRect(ViewportSize);
+
+    /// <summary>
     /// 把内容矩形等比装进视口并居中；空矩形与非法边距被忽略
     /// </summary>
     /// <param name="contentRect">要装进视口的内容矩形</param>

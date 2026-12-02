@@ -32,6 +32,30 @@ public class SelectionVisualLayoutTests
         });
     }
 
+    /// <summary>选框贴住视口顶部时旋转手柄换到下方，仍在视口内</summary>
+    [Fact]
+    public void RotateHandle_SelectionAtTop_MovesBelow( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(500, 400);
+            host.Canvas.OffsetX = 0;
+            host.Canvas.OffsetY = 0;
+            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Select };
+
+            var stroke = SelectionTestHelpers.MakeStroke(new Point(100, 0), new Point(200, 10));
+            host.Canvas.Strokes.Add(stroke);
+            host.Canvas.Select([stroke]);
+
+            var bounds = host.Canvas.SelectionBounds;
+            var viewport = host.Canvas.ViewportContent;
+            var handle = SelectionVisual.RotateHandleCenter(bounds, viewport, host.Canvas.CurrentScale);
+
+            Assert.True(handle.Y > bounds.Bottom);
+            Assert.InRange(handle.Y, viewport.Top, viewport.Bottom);
+        });
+    }
+
     private static bool HasVisiblePixel(TouchHost host)
     {
         host.Canvas.UpdateLayout( );

@@ -289,12 +289,15 @@ public class SelectionTransformGestureTests
         {
             using var host = CreateSelectHost(PinchStrokePoints);
 
-            // 旋转手柄悬于选区正上方，触点在选区包围盒外
+            // 旋转手柄悬于选框正上方，触点在选框外
+            var box = host.Canvas.SelectionBounds;
+            var handle = SelectionVisual.RotateHandleCenter(box, host.Canvas.ViewportContent, host.Canvas.CurrentScale);
+
             var a = host.Device( );
-            a.Down(host.Target, new Point(250, 54.5));
+            a.Down(host.Target, handle);
             Assert.Equal(TouchState.Selection, host.Canvas.State);
 
-            var bPoint = TestPoints.CloseTo(host, new Point(250, 54.5));
+            var bPoint = TestPoints.CloseTo(host, handle);
             var cPoint = TestPoints.CloseTo(host, bPoint);
             var b = host.Device( );
             var c = host.Device( );
@@ -303,7 +306,7 @@ public class SelectionTransformGestureTests
             c.Down(host.Target, cPoint);
             Assert.Equal(TouchState.EvalPan, host.Canvas.State);
 
-            a.Up(host.Target, new Point(250, 54.5));
+            a.Up(host.Target, handle);
             b.Up(host.Target, bPoint);
             c.Up(host.Target, cPoint);
             Assert.NotNull(host.Canvas.GetSelectionScreenBounds(host.Canvas));

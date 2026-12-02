@@ -25,12 +25,25 @@ public partial class MainWindow
         AddKeyBinding(InkCanvasNextCommands.ZoomOut, Key.Subtract, ModifierKeys.Control);
         AddKeyBinding(InkCanvasNextCommands.ActualSize, Key.D0, ModifierKeys.Control);
         AddKeyBinding(InkCanvasNextCommands.ActualSize, Key.NumPad0, ModifierKeys.Control);
+        AddKeyBinding(InkCanvasNextCommands.NudgeLeft, Key.Left, ModifierKeys.None);
+        AddKeyBinding(InkCanvasNextCommands.NudgeLeft, Key.Left, ModifierKeys.Shift);
+        AddKeyBinding(InkCanvasNextCommands.NudgeRight, Key.Right, ModifierKeys.None);
+        AddKeyBinding(InkCanvasNextCommands.NudgeRight, Key.Right, ModifierKeys.Shift);
+        AddKeyBinding(InkCanvasNextCommands.NudgeUp, Key.Up, ModifierKeys.None);
+        AddKeyBinding(InkCanvasNextCommands.NudgeUp, Key.Up, ModifierKeys.Shift);
+        AddKeyBinding(InkCanvasNextCommands.NudgeDown, Key.Down, ModifierKeys.None);
+        AddKeyBinding(InkCanvasNextCommands.NudgeDown, Key.Down, ModifierKeys.Shift);
+        AddKeyBinding(InkCanvasNextCommands.Duplicate, Key.D, ModifierKeys.Control);
 
         BindCommand(UndoButton, InkCanvasNextCommands.Undo);
         BindCommand(RedoButton, InkCanvasNextCommands.Redo);
         BindCommand(CopyButton, InkCanvasNextCommands.Copy);
         BindCommand(CutButton, InkCanvasNextCommands.Cut);
         BindCommand(DeleteButton, InkCanvasNextCommands.Delete);
+        BindCommand(RotateClockwiseButton, InkCanvasNextCommands.RotateClockwise);
+        BindCommand(RotateCounterClockwiseButton, InkCanvasNextCommands.RotateCounterClockwise);
+        BindCommand(FlipHorizontalButton, InkCanvasNextCommands.FlipHorizontal);
+        BindCommand(FlipVerticalButton, InkCanvasNextCommands.FlipVertical);
 
         CommandManager.AddPreviewExecutedHandler(this, MainWindowPreviewExecuted);
     }

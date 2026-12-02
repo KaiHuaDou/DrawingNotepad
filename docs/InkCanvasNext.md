@@ -136,7 +136,7 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 
 #### `SelectionHitResult HitTestSelection(Point point)`
 
-手柄优先于选区内部；`MoveEnabled`、`ResizeEnabled`、`RotateEnabled` 关闭时对应部位返回 `None`。
+手柄优先于选区内部，命中多个手柄时取内容距离最近的一个，距离相等取角；选框短边小于 `SmallSelectionScreenSize` 时内部归拖动，否则框内距边 `HandleInnerGrab` 以内也算手柄。`MoveEnabled`、`ResizeEnabled`、`RotateEnabled` 关闭时对应部位返回 `None`。
 
 #### `void FitToView(Rect contentRect, double margin = 0)`
 
@@ -497,10 +497,19 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `ActualSize` | `Ctrl+0`、`Ctrl+小键盘 0` | 始终可执行 |
 | `SelectAll` | `Ctrl+A` | 有笔画且非只读 |
 | `Deselect` | 无 | 有选区 |
+| `RotateClockwise` | 无 | 有选区且非只读 |
+| `RotateCounterClockwise` | 无 | 有选区且非只读 |
+| `FlipHorizontal` | 无 | 有选区且非只读 |
+| `FlipVertical` | 无 | 有选区且非只读 |
+| `NudgeLeft` | `Left`、`Shift+Left` | 有选区且非只读 |
+| `NudgeRight` | `Right`、`Shift+Right` | 有选区且非只读 |
+| `NudgeUp` | `Up`、`Shift+Up` | 有选区且非只读 |
+| `NudgeDown` | `Down`、`Shift+Down` | 有选区且非只读 |
+| `Duplicate` | `Ctrl+D` | 有选区且非只读 |
 
 `ZoomIn` / `ZoomOut` 以视口中心为锚点，一步为 `WheelZoomFactor`；`ActualSize` 回到 100%。宿主把命令挂到工具栏按钮时，`CommandTarget` 必须指向画布。
 
-`Cancel` 在有选区时先清空选区，再取消在途手势与盖章；`Deselect` 只清空选区。
+`Cancel` 在有选区时先清空选区，再取消在途手势与盖章；`Deselect` 只清空选区。旋转与翻转绕选区中心，一个命令一步撤销；方向键微调按 `SelectionArrowStep` 与 `SelectionArrowStepShift` 折成内容位移；`Duplicate` 按 `SelectionDuplicateOffset` 偏移副本并把它设为选区。
 
 ### `StrokeCollectionExtension` 类
 
@@ -624,7 +633,7 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 - `OffsetX` / `OffsetY` 的写入立即反映到屏幕与读取值，只把视口放到画布内、不留余量；一次设置整幅视图并补足余量用 `CurrentView`。
 - `WheelAction` 为 `Scroll` 时普通滚轮纵向滚动，一格为 `ScrollStep` 乘当前缩放；`Ctrl` + 滚轮缩放，`Alt` + 滚轮横滚。`Zoom` 时普通滚轮缩放，`None` 时不接管。
 - `IsReadOnly` 只挡输入：单指不落笔、不选框、不盖章，手指数量达到掌擦阈值时按平移处理；`Undo` 等公共方法仍可调用。
-- 选区手势：框内按下一律拖动，手柄只在边框及其外侧命中；选框跟随内容，平移与分轴缩放用段起始包围盒推算，旋转时按笔画重新计算。
+- 选区手势：选框恒为轴平行矩形，旋转不会让框本身转动；平移与分轴缩放用段起始包围盒推算，旋转时按笔画重新计算。手柄取最近命中，拖过锚点即镜像翻转，锚点两侧 `FlipHysteresis` 内保持方向；缩放起手吃掉 `SelectionMoveThreshold` 的抖动，拖动同样要越过该位移；旋转在手柄入口按 `RotateSnapStep` 吸附，`RotateSnapTolerance` 内生效。
 - `UseDefaultCommands` 只决定控件是否接管键盘；命令的可用性由画布状态决定，与它无关。宿主在窗口上注册 `InputBindings` 并把 `CommandTarget` 指向画布时，键盘不依赖画布焦点。
 - 擦除手势按一次手势记一步撤销；手势中的清空、粘贴等画布改动各自成为独立撤销项，次序与调用先后一致。
 - `Esc` 绑定的 `Cancel` 在有选区时先清空选区，随后取消在途手势与盖章；只清选区用 `Deselect`。

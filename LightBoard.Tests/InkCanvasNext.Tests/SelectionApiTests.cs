@@ -128,7 +128,10 @@ public class SelectionApiTests
         {
             using var host = CreateSelectHost(new Point(200, 100), new Point(300, 100));
             var bounds = host.Canvas.SelectionBounds;
-            var rotate = SelectionVisual.RotateHandleCenter(bounds, host.Canvas.CurrentScale);
+            var rotate = SelectionVisual.RotateHandleCenter(
+                bounds,
+                host.Canvas.ViewportContent,
+                host.Canvas.CurrentScale);
 
             Assert.Equal(SelectionHitResult.Rotate, host.Canvas.HitTestSelection(rotate));
 
