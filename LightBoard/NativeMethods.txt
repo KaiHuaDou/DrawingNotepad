@@ -1,6 +1,7 @@
 CombineRgn
 CreateRectRgn
 DeleteObject
+GetWindowLong
 GetWindowPlacement
 IMFActivate
 IMFAttributes
@@ -20,10 +21,13 @@ MFEnumDeviceSources
 MFShutdown
 MFStartup
 MFVideoFormat_MJPG
+RegisterHotKey
 SetForegroundWindow
+SetWindowLong
 SetWindowRgn
 SHCreateItemFromParsingName
 ShowWindow
 SIIGBF
 SIZE
+UnregisterHotKey
 WINDOWPLACEMENT

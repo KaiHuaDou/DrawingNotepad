@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -12,7 +13,8 @@ using LightBoard.External;
 namespace LightBoard;
 
 public partial class MainWindow : Window
-{    internal readonly InkCanvasNext.InkCanvasNext CanvasNext;
+{
+    internal readonly InkCanvasNext.InkCanvasNext CanvasNext;
 
     private readonly DispatcherTimer timeTimer;
     private readonly DispatcherTimer iconTimer;
@@ -232,42 +234,28 @@ public partial class MainWindow : Window
         RefreshSwitchOutIcon( );
     }
 
-    private void UpdateWindowRegion( )
-    {
-        var dpi = VisualTreeHelper.GetDpi(this);
-        var hWnd = new WindowInteropHelper(this).Handle;
-
-        if (hWnd == IntPtr.Zero || PassThroughBorder == null)
-        {
-            return;
-        }
-
-        if (PassThroughBorder.ActualHeight <= 0
-          || PassThroughBorder.ActualWidth <= 0
-          || PassThroughBorder.Visibility != Visibility.Visible)
-        {
-            NativeMethods.ClearWindowRegion(hWnd);
-            return;
-        }
-
-        var transform = PassThroughBorder.TransformToAncestor(this);
-        var borderRect = transform.TransformBounds(new Rect(PassThroughBorder.RenderSize));
-        borderRect.Inflate(-2, -2);
-
-        NativeMethods.SetWindowRegion(hWnd, ActualWidth, ActualHeight, dpi, borderRect);
-    }
-
     private void WindowDeactivated(object o, EventArgs e)
     {
         CanvasNext.ResetTouchState( );
     }
 
+    // 穿透期间鼠标点不到工具栏，窗口在前台时给一条键盘退路
+    private void WindowPreviewKeyDown(object o, KeyEventArgs e)
+    {
+        if (!passThrough || e.Key != Key.Escape)
+        {
+            return;
+        }
+
+        ScreenAnnotationToggle.IsChecked = false;
+        ApplyAppearance( );
+        e.Handled = true;
+    }
+
     private void WindowSourceInitialized(object o, EventArgs e)
     {
-        PassThroughBorder.LayoutUpdated += (_, _) => UpdateWindowRegion( );
-        LocationChanged += (_, _) => UpdateWindowRegion( );
-        SizeChanged += (_, _) => UpdateWindowRegion( );
-        Loaded += (_, _) => UpdateWindowRegion( );
+        // 工具栏动画、折叠与展开都会改位置，穿透时形状要跟着刷新
+        LayoutUpdated += (_, _) => UpdateWindowRegion( );
 
         if (PresentationSource.FromVisual(this) is HwndSource source)
         {
@@ -277,15 +265,21 @@ public partial class MainWindow : Window
 
     // 窗口没有菜单栏：Alt 单独松开时丢弃系统菜单激活，否则窗口进入菜单模式，鼠标滚轮被菜单循环取走，
     // 要点击窗口才恢复。Alt+字母 的 lParam 非零，助记键行为不受影响
-    private static IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        const int WM_MOVING = 0x0216;
-        const int WM_SYS_COMMAND = 0x0112;
         const int SC_KEYMENU = 0xF100;
         const int SC_MOVE = 0xF010;
+        const int WM_HOTKEY = 0x0312;
+        const int WM_MOVING = 0x0216;
+        const int WM_SYS_COMMAND = 0x0112;
 
         switch (message)
         {
+            case WM_HOTKEY when wParam.ToInt64( ) == PassThroughHotkeyId:
+                ScreenAnnotationToggle.IsChecked = false;
+                ApplyAppearance( );
+                handled = true;
+                break;
             case WM_SYS_COMMAND:
                 var sc = wParam.ToInt64( ) & 0xFFF0;
                 if (sc == SC_KEYMENU && lParam == nint.Zero)

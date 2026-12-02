@@ -33,7 +33,7 @@ public class ChromePaletteTests
     }
 
     [Fact]
-    public void WhiteUnderlay_WhileTransparent_KeepsDarkChrome( )
+    public void WhiteUnderlay_WhileAnnotating_KeepsDarkChrome( )
     {
         UiThread.Run(( ) =>
         {
@@ -41,7 +41,7 @@ public class ChromePaletteTests
             var darkForeground = ColorOf((Brush) host.Window.FindResource("ChromeForegroundBrush"));
 
             ClickUnderlay(host, "纯白");
-            ClickMenuItem(host.Window.TransparentMenuItem, true);
+            ClickMenuItem(host.Window.ScreenAnnotationMenuItem, true);
             host.Window.UpdateLayout( );
 
             Assert.Equal(darkForeground, ForegroundOf(host));

@@ -16,7 +16,8 @@ public partial class MainWindow
 
     private Visibility EdgeHintVisibility(EdgeScrollSide side)
     {
-        return CanvasNext.IsEdgeHintVisible(side) ? Visibility.Visible : Visibility.Collapsed;
+        // 穿透期间鼠标进不来，提示按钮点了没反应
+        return !passThrough && CanvasNext.IsEdgeHintVisible(side) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateEdgeHintMargin( )

@@ -7,8 +7,10 @@
         Title="轻白板"
         Width="1920"
         Height="1080"
+        Background="Transparent"
         Closing="WindowClosing"
         Deactivated="WindowDeactivated"
+        PreviewKeyDown="WindowPreviewKeyDown"
         ResizeMode="NoResize"
         SourceInitialized="WindowSourceInitialized"
         WindowStartupLocation="CenterScreen"
@@ -251,8 +253,9 @@
                                   Style="{StaticResource ChevronToggleStyle}"
                                   Click="MoreToggleClick" Tag="&#xE70E;" />
                     <ToggleButton x:Name="ScreenAnnotationToggle"
-                                  IsEnabled="False"
+                                  Visibility="Collapsed"
                                   Style="{StaticResource ToggleStyle}"
+                                  Click="ScreenAnnotationToggleClick"
                                   Tag="&#xE8B0;" />
                     <RadioButton x:Name="SelectRadio"
                                  Style="{StaticResource RadioStyle}"
@@ -457,9 +460,9 @@
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator Style="{StaticResource MenuSeparatorStyle}" />
-                    <MenuItem x:Name="TransparentMenuItem" Header="透明演示"
+                    <MenuItem x:Name="ScreenAnnotationMenuItem" Header="屏幕批注"
                               Style="{StaticResource MenuItemStyle}"
-                              Click="TransparentMenuItemClick" IsCheckable="True">
+                              Click="ScreenAnnotationMenuItemClick" IsCheckable="True">
                         <MenuItem.Icon>
                             <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE7A1;" />
                         </MenuItem.Icon>
@@ -591,12 +594,6 @@
                 </StackPanel>
             </StackPanel>
         </Border>
-        <Border x:Name="PassThroughBorder"
-                Width="64" Height="640"
-                Margin="48,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
-                Panel.ZIndex="4"
-                Visibility="Collapsed"
-                Background="Transparent" BorderBrush="#EEEEEE" BorderThickness="2" />
         <TextBlock x:Name="CameraTipText"
                    HorizontalAlignment="Center" VerticalAlignment="Center" Panel.ZIndex="64"
                    Visibility="Collapsed"
