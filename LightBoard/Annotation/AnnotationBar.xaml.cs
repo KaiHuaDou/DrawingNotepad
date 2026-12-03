@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shell;
+using System.Windows.Threading;
 
 using InkCanvasNext;
 
@@ -27,20 +28,47 @@ public enum AnnotationBarMode
 /// </summary>
 public partial class AnnotationBar : Window
 {
+    private static readonly TimeSpan FollowInterval = TimeSpan.FromMilliseconds(500);
+
+    private static AnnotationBar? current;
+
     private readonly InkCanvasNext.InkCanvasNext Ink;
-    private readonly bool pager;
+    private DispatcherTimer? follow;
     private bool cursorMode;
 
-    public AnnotationBar(AnnotationBarMode mode)
+    /// <summary>
+    /// 当前打开的批注栏；同一时刻最多一个
+    /// </summary>
+    public static AnnotationBar? Current => current;
+
+    /// <summary>
+    /// 批注栏的用途
+    /// </summary>
+    public AnnotationBarMode Mode { get; }
+
+    /// <summary>
+    /// 画布上的墨迹；屏幕批注进出时用它带走上一次的批注
+    /// </summary>
+    public StrokeCollection Strokes
+    {
+        get => Ink.Strokes;
+        set => Ink.Strokes = value;
+    }
+
+    // 只经 Open 创建：批注栏同一时刻只能有一个
+    private AnnotationBar(AnnotationBarMode mode)
     {
         InitializeComponent( );
 
-        pager = mode == AnnotationBarMode.SlideShow;
-        Title = pager ? "放映批注" : "屏幕批注";
-        Pager.Visibility = pager ? Visibility.Visible : Visibility.Collapsed;
+        Mode = mode;
+        Title = mode == AnnotationBarMode.SlideShow ? "放映批注" : "屏幕批注";
+
+        var pagerVisibility = mode == AnnotationBarMode.SlideShow ? Visibility.Visible : Visibility.Collapsed;
+        LeftPager.Visibility = pagerVisibility;
+        RightPager.Visibility = pagerVisibility;
 
         // 屏幕批注只剩这一个窗口，进入即接管键盘；放映批注不抢 PowerPoint 的焦点
-        ShowActivated = !pager;
+        ShowActivated = mode != AnnotationBarMode.SlideShow;
 
         // 玻璃透明依赖 DWM 合成；合成关闭时退回分层窗口，接受软件渲染
         if (!NativeMethods.IsCompositionEnabled( ))
@@ -85,6 +113,27 @@ public partial class AnnotationBar : Window
     }
 
     /// <summary>
+    /// 打开批注栏；已有批注栏时先关掉它。旧栏的 Closed 负责还原主窗口与保存批注
+    /// </summary>
+    public static AnnotationBar Open(AnnotationBarMode mode)
+    {
+        current?.Close( );
+
+        var bar = new AnnotationBar(mode);
+        bar.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(current, bar))
+            {
+                current = null;
+            }
+        };
+
+        bar.Show( );
+        current = bar;
+        return bar;
+    }
+
+    /// <summary>
     /// 请求上一页
     /// </summary>
     public event EventHandler? PrevRequested;
@@ -95,17 +144,30 @@ public partial class AnnotationBar : Window
     public event EventHandler? NextRequested;
 
     /// <summary>
+    /// 点页码时触发；跳页方式由宿主决定
+    /// </summary>
+    public event EventHandler? PageRequested;
+
+    /// <summary>
     /// 请求结束批注
     /// </summary>
     public event EventHandler? ExitRequested;
 
     /// <summary>
-    /// 把窗口钉到放映窗口的矩形上
+    /// 把窗口钉到放映窗口的矩形上，并在放映期间持续重钉。
+    /// 放映窗口会重新抢回最前，钉一次会被整窗盖住
     /// </summary>
     public void Follow( )
     {
-        var handle = NativeMethods.FindSlideShowWindow( );
-        if (NativeMethods.TryGetWindowBounds(handle, out var bounds))
+        follow ??= new DispatcherTimer(FollowInterval, DispatcherPriority.Normal, (_, _) => Pin( ), Dispatcher);
+        follow.Start( );
+        Pin( );
+    }
+
+    private void Pin( )
+    {
+        var show = NativeMethods.FindSlideShowWindow( );
+        if (NativeMethods.TryGetWindowBounds(show, out var bounds))
         {
             NativeMethods.PinTopmost(new WindowInteropHelper(this).Handle, bounds);
         }
@@ -124,7 +186,7 @@ public partial class AnnotationBar : Window
     }
 
     /// <summary>
-    /// 切到指定幻灯片；先回收上一页墨迹再绑定新集合。墨迹坐标与窗口左上角对齐
+    /// 切到指定幻灯片；先回收上一页墨迹再绑定新集合。墨迹坐标以窗口左上角为原点
     /// </summary>
     /// <param name="ink">该页的墨迹集合，由调用方持有</param>
     /// <param name="index">页码，1 基</param>
@@ -133,22 +195,23 @@ public partial class AnnotationBar : Window
     {
         Normalize( );
         Ink.Strokes = ink;
-        PageText.Text = $"{index} / {count}";
+
+        var label = $"{index} / {count}";
+        LeftPageButton.Content = label;
+        RightPageButton.Content = label;
     }
 
-    /// <summary>
-    /// 把墨迹换算回窗口坐标并复位视图；保存批注前必须调用
-    /// </summary>
-    public void Normalize( )
+    // 把墨迹换算回窗口坐标并复位视图；保存批注前必须调用。
+    // 缩放由画布的 LayoutTransform 承担，笔宽也随视图放大，换算几何时一并换算笔宽
+    private void Normalize( )
     {
         var view = Ink.CurrentView;
         if (view != new View(1, 0, 0))
         {
-            // 内容坐标 = (窗口坐标 + 偏移) / 缩放，逆向换回窗口坐标
-            Ink.Strokes.Transform(new Matrix(view.Scale, 0, 0, view.Scale, -view.OffsetX, -view.OffsetY), false);
+            Ink.Strokes.Transform(new Matrix(view.Scale, 0, 0, view.Scale, -view.OffsetX, -view.OffsetY), true);
         }
 
-        // 三次写入都不做预取，视图复位到 1:1 且不触发画布扩展
+        // 三个 setter 都关掉预取，复位后不扩展画布
         Ink.CurrentScale = 1;
         Ink.OffsetX = 0;
         Ink.OffsetY = 0;
@@ -162,6 +225,7 @@ public partial class AnnotationBar : Window
         cursorMode = cursor;
         PassThroughToggle.IsChecked = cursor;
         UpdateSelectionBorderVisibility( );
+        RenderTools( );
 
         // 构造期还没有句柄，布局完成后由 LayoutUpdated 补写
         if (!IsLoaded)
@@ -197,10 +261,25 @@ public partial class AnnotationBar : Window
         NextRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    private void PageClick(object o, RoutedEventArgs e)
+    {
+        PageRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     private void PassThroughClick(object o, RoutedEventArgs e)
     {
         ApplyCursorMode(PassThroughToggle.IsChecked == true);
         Ink.ResetTouchState( );
+    }
+
+    // 穿透时点工具条上任意控件都回到批注；穿透开关自己除外。
+    // 挂在点击之后：控件先算出自己的新状态，再按它重画勾选
+    private void ToolRowClick(object o, RoutedEventArgs e)
+    {
+        if (cursorMode && !ReferenceEquals(e.Source, PassThroughToggle))
+        {
+            ApplyCursorMode(false);
+        }
     }
 
     private void PrevClick(object o, RoutedEventArgs e)
@@ -211,6 +290,7 @@ public partial class AnnotationBar : Window
     // 关闭前把当前页墨迹换算回窗口坐标，协调器在 Closed 里写盘
     private void WindowClosing(object o, CancelEventArgs e)
     {
+        follow?.Stop( );
         Normalize( );
     }
 
@@ -223,7 +303,7 @@ public partial class AnnotationBar : Window
             return;
         }
 
-        if (!pager)
+        if (Mode != AnnotationBarMode.SlideShow)
         {
             return;
         }

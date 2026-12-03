@@ -107,9 +107,9 @@ public static class BoardState
     }
 
     /// <summary>
-    /// 整板载入：替换页集合与底色
+    /// 整板载入：替换页集合
     /// </summary>
-    internal static void Load(IReadOnlyList<BoardPage> pages, Underlay underlay)
+    internal static void Load(IReadOnlyList<BoardPage> pages)
     {
         Pages.Clear( );
         foreach (var page in pages)
@@ -117,7 +117,6 @@ public static class BoardState
             AddBoardPage(page);
         }
 
-        Underlay = underlay;
         PageIndex = 0;
     }
 

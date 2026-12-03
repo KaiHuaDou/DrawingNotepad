@@ -16,7 +16,9 @@ internal static class PresentationAnnotation
     private static DispatcherTimer? poll;
     private static SlideShowLink? link;
     private static SlideSession? session;
-    private static AnnotationBar? bar;
+
+    // 批注栏只有一个，屏幕批注在场时不归这里管
+    private static bool InBar => AnnotationBar.Current is { Mode: AnnotationBarMode.SlideShow };
 
     /// <summary>
     /// 开始或停止监听放映；停止时结束当前会话并保存批注
@@ -57,14 +59,41 @@ internal static class PresentationAnnotation
         }
     }
 
+    // 放映事件来自 PowerPoint 的 COM 线程，窗口与墨迹只能在 UI 线程碰
+    private static void Post(Dispatcher ui, Action action)
+    {
+        if (ui.CheckAccess( ))
+        {
+            Guarded(action);
+            return;
+        }
+
+        _ = ui.BeginInvoke(( ) => Guarded(action));
+    }
+
+    // 事件回调里的一次失败不应当把整个程序带下去
+    private static void Guarded(Action action)
+    {
+        try
+        {
+            action( );
+        }
+        catch (Exception e)
+        {
+            App.LogException(e);
+        }
+    }
+
     private static void Poll( )
     {
+        var ui = Dispatcher.CurrentDispatcher;
+
         if (link is null)
         {
             var created = new SlideShowLink( );
-            created.Started += (_, start) => Begin(start);
-            created.SlideChanged += (_, slide) => SwitchTo(slide);
-            created.Ended += (_, _) => CloseBar( );
+            created.Started += (_, start) => Post(ui, ( ) => Begin(start));
+            created.SlideChanged += (_, slide) => Post(ui, ( ) => SwitchTo(slide));
+            created.Ended += (_, _) => Post(ui, CloseBar);
             link = created;
         }
 
@@ -74,7 +103,7 @@ internal static class PresentationAnnotation
         }
 
         // 开始事件没送到时靠放映窗口数量兜住，迟一个轮询周期进入
-        if (bar is null)
+        if (!InBar)
         {
             _ = link.TryEnterShow( );
         }
@@ -82,7 +111,7 @@ internal static class PresentationAnnotation
         // 放映期间只查本地句柄：PowerPoint 崩溃时结束事件不会到达
         if (link.InShow)
         {
-            if (bar is not null && NativeMethods.FindSlideShowWindow( ) == IntPtr.Zero)
+            if (InBar && NativeMethods.FindSlideShowWindow( ) == IntPtr.Zero)
             {
                 CloseBar( );
                 link.Dispose( );
@@ -103,6 +132,7 @@ internal static class PresentationAnnotation
 
     private static void Begin(SlideShowStart start)
     {
+        // 先关旧栏再建会话：旧栏在 Closed 里写盘，新会话读盘要拿到刚写完的文件
         CloseBar( );
 
         App.LogMessage($"放映批注：进入放映，{start.Count} 页");
@@ -111,21 +141,20 @@ internal static class PresentationAnnotation
         current.MoveTo(start.Slide - 1);
         session = current;
 
-        var window = new AnnotationBar(AnnotationBarMode.SlideShow);
+        // 开新栏会先关掉屏幕批注，它的 Closed 负责还原主窗口
+        var window = AnnotationBar.Open(AnnotationBarMode.SlideShow);
         window.PrevRequested += (_, _) => link?.Previous( );
         window.NextRequested += (_, _) => link?.Next( );
         window.ExitRequested += (_, _) => link?.ExitShow( );
-        window.Closed += (_, _) => EndSession( );
-        bar = window;
+        window.Closed += (_, _) => EndSession(current);
 
-        window.Show( );
         window.Follow( );
         window.ShowSlide(current.Current, current.Index + 1, current.Count);
     }
 
     private static void SwitchTo(int slide)
     {
-        if (session is null || bar is null)
+        if (session is null || AnnotationBar.Current is not { Mode: AnnotationBarMode.SlideShow } bar)
         {
             return;
         }
@@ -143,29 +172,22 @@ internal static class PresentationAnnotation
         bar.Follow( );
     }
 
+    // 只关放映批注栏；屏幕批注不归这里管
     private static void CloseBar( )
     {
-        var window = bar;
-        if (window is null)
+        if (AnnotationBar.Current is { Mode: AnnotationBarMode.SlideShow } bar)
         {
-            return;
+            bar.Close( );
         }
-
-        bar = null;
-        window.Close( );
     }
 
-    // 批注栏关闭是会话的唯一出口：窗口先在自己的 Closing 里换算墨迹坐标
-    private static void EndSession( )
+    // 批注栏关闭是会话的唯一出口：窗口先在自己的 Closing 里换算墨迹坐标。
+    // 关掉的不是当前会话时只写盘，不清 session
+    private static void EndSession(SlideSession current)
     {
-        bar = null;
-
-        var current = session;
-        session = null;
-
-        if (current is null)
+        if (ReferenceEquals(session, current))
         {
-            return;
+            session = null;
         }
 
         try

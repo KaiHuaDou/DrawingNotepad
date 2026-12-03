@@ -17,6 +17,13 @@
         WindowStartupLocation="Manual"
         WindowStyle="None"
         mc:Ignorable="d">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/LightBoard;component/ChromeLight.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
     <Window.Template>
         <ControlTemplate TargetType="{x:Type Window}">
             <Border Background="{TemplateBinding Background}">
@@ -138,7 +145,7 @@
                 </Grid.RowDefinitions>
                 <StackPanel x:Name="BarRow"
                             Margin="0,0,0,10" VerticalAlignment="Bottom"
-                            Orientation="Horizontal">
+                            ButtonBase.Click="ToolRowClick" Orientation="Horizontal">
                     <Border Width="94" Visibility="Hidden" />
                     <RadioButton MinWidth="1"
                                  Style="{StaticResource SelectiveRadioStyle}"
@@ -196,7 +203,7 @@
                             PreviewMouseLeftButtonUp="HandlePreviewMouseLeftButtonUp"
                             PreviewMouseMove="HandlePreviewMouseMove" Tag="&#xE7C2;"
                             ToolTip="拖动，单击收起" />
-                    <StackPanel x:Name="BarBody" Orientation="Horizontal">
+                    <StackPanel x:Name="BarBody" ButtonBase.Click="ToolRowClick" Orientation="Horizontal">
                         <ToggleButton x:Name="MoreToggle"
                                       Style="{StaticResource ChevronToggleStyle}"
                                       Click="MoreToggleClick" Tag="&#xE70E;" />
@@ -212,13 +219,13 @@
                         <RadioButton Style="{StaticResource ColorRadioStyle}"
                                      Background="#1E1E1E"
                                      Click="ColorRadioChecked" GroupName="ColorGroup" />
-                        <RadioButton IsChecked="True"
+                        <RadioButton x:Name="DefaultColorRadio"
+                                     MinWidth="1"
+                                     IsChecked="True"
                                      Style="{StaticResource ColorRadioStyle}"
                                      Background="#E6E6E6"
                                      Click="ColorRadioChecked" GroupName="ColorGroup" />
-                        <RadioButton x:Name="DefaultColorRadio"
-                                     MinWidth="1"
-                                     Style="{StaticResource ColorRadioStyle}"
+                        <RadioButton Style="{StaticResource ColorRadioStyle}"
                                      Background="#FF4345"
                                      Click="ColorRadioChecked" GroupName="ColorGroup" />
                         <RadioButton Style="{StaticResource ColorRadioStyle}"
@@ -269,22 +276,28 @@
                 </StackPanel>
             </Grid>
         </Border>
-        <Border x:Name="Pager"
+        <Border x:Name="LeftPager"
+                Margin="20,0,0,20" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                Panel.ZIndex="64"
+                Style="{StaticResource ContainerStyle}">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource ButtonStyle}" Click="PrevClick" Tag="&#xE76B;" />
+                <Button x:Name="LeftPageButton"
+                        Style="{StaticResource PageButtonStyle}"
+                        Click="PageClick" Content="1 / 1" />
+                <Button Style="{StaticResource ButtonStyle}" Click="NextClick" Tag="&#xE76C;" />
+            </StackPanel>
+        </Border>
+        <Border x:Name="RightPager"
                 Margin="0,0,20,20" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Panel.ZIndex="64"
                 Style="{StaticResource ContainerStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button x:Name="PrevButton"
-                        Style="{StaticResource ButtonStyle}"
-                        Click="PrevClick" Tag="&#xE76B;" />
-                <TextBlock x:Name="PageText"
-                           Margin="6,0" VerticalAlignment="Center"
-                           Foreground="{DynamicResource ChromeForegroundBrush}"
-                           FontSize="18"
-                           Text="1 / 1" />
-                <Button x:Name="NextButton"
-                        Style="{StaticResource ButtonStyle}"
-                        Click="NextClick" Tag="&#xE76C;" />
+                <Button Style="{StaticResource ButtonStyle}" Click="PrevClick" Tag="&#xE76B;" />
+                <Button x:Name="RightPageButton"
+                        Style="{StaticResource PageButtonStyle}"
+                        Click="PageClick" Content="1 / 1" />
+                <Button Style="{StaticResource ButtonStyle}" Click="NextClick" Tag="&#xE76C;" />
             </StackPanel>
         </Border>
     </Grid>

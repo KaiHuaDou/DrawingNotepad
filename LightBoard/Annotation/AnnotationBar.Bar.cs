@@ -45,7 +45,8 @@ public partial class AnnotationBar
         transform.Freeze( );
 
         Bar.LayoutTransform = transform;
-        Pager.LayoutTransform = transform;
+        LeftPager.LayoutTransform = transform;
+        RightPager.LayoutTransform = transform;
         SelectionBorder.LayoutTransform = transform;
 
         // 缓存的是旧倍率下量得的尺寸
@@ -62,6 +63,9 @@ public partial class AnnotationBar
 
         BarTransform.X = (ActualWidth - BarWidth) / 2;
         BarTransform.Y = ActualHeight - BarHeight - BarGap;
+
+        // 区域只由布局回调刷新，改完位置要自己补一次，否则栏被裁在旧位置
+        UpdateWindowRegion( );
     }
 
     private void ClampBar( )
@@ -79,20 +83,24 @@ public partial class AnnotationBar
             return;
         }
 
-        var hwnd = new WindowInteropHelper(this).Handle;
-        var rects = new List<Rect>(2);
+        var rects = new List<Rect>(3);
         AddRegion(Bar, rects);
-        AddRegion(Pager, rects);
+        AddRegion(LeftPager, rects);
+        AddRegion(RightPager, rects);
 
-        if (rects.Count > 0)
+        // 空区域等于整窗不属窗口，什么都看不见也点不到；还没算出行时先保留上次的区域
+        if (rects.Count == 0)
         {
-            NativeMethods.SetWindowRegion(hwnd, rects, VisualTreeHelper.GetDpi(this));
+            return;
         }
+
+        NativeMethods.SetWindowRegion(new WindowInteropHelper(this).Handle, rects, VisualTreeHelper.GetDpi(this));
     }
 
+    // 用 Visibility 而不是 IsVisible：窗口刚出现时 IsVisible 仍为 false，区域会被算成空
     private void AddRegion(FrameworkElement element, List<Rect> rects)
     {
-        if (!element.IsVisible || element.ActualWidth <= 0 || element.ActualHeight <= 0)
+        if (element.Visibility != Visibility.Visible || element.ActualWidth <= 0 || element.ActualHeight <= 0)
         {
             return;
         }

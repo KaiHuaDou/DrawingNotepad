@@ -91,6 +91,8 @@ public partial class MainWindow
             else
             {
                 await RunWithLoading("正在打开文档", ( ) => DocumentPages.OpenAsync(fileName, CanvasViewport.Capture(CanvasNext)));
+
+                ApplyDocumentUnderlay(fileName);
             }
 
             Dirty = false;
@@ -109,9 +111,9 @@ public partial class MainWindow
 
     private async Task LoadBoard(string fileName)
     {
-        var invalid = await RunWithLoading("正在打开", ( ) => BoardPersistence.LoadAsync(fileName));
+        var (invalid, underlay) = await RunWithLoading("正在打开", ( ) => BoardPersistence.LoadAsync(fileName));
 
-        SyncUnderlay( );
+        SetUnderlay(underlay);
         ShowInvalidBackgrounds(invalid);
     }
 

@@ -33,6 +33,40 @@ public class ChromePaletteTests
     }
 
     [Fact]
+    public void SetUnderlay_White_ChecksOnlyWhite( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+
+            host.Window.SetUnderlay(Underlay.White);
+            host.Window.UpdateLayout( );
+
+            var chosen = host.RadiosInGroup("UnderlayGroup").Single(r => r.IsChecked == true);
+
+            Assert.Equal("纯白", (chosen.Content as string)?.Trim( ));
+            Assert.Equal(Colors.White, ColorOf(host.Canvas.Background));
+        });
+    }
+
+    [Fact]
+    public void GridUnderlay_RestoresDarkChrome( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            var dark = ColorOf((Brush) Application.Current.FindResource("ChromeForegroundBrush"));
+
+            ClickUnderlay(host, "纯白");
+            ClickUnderlay(host, "网格");
+            host.Window.UpdateLayout( );
+
+            Assert.Equal(dark, ForegroundOf(host));
+            Assert.DoesNotContain(host.Window.Resources.MergedDictionaries, d => d.Contains("ChromeForegroundBrush"));
+        });
+    }
+
+    [Fact]
     public void WhiteUnderlay_AppliesToPopup( )
     {
         UiThread.Run(( ) =>

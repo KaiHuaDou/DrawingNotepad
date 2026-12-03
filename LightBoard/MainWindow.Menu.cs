@@ -45,7 +45,17 @@ public partial class MainWindow
 
     private void ScreenAnnotationClick(object o, RoutedEventArgs e)
     {
-        ScreenAnnotation.SetEnabled(this, ScreenAnnotationMenuItem.IsChecked);
+        if (!ScreenAnnotationMenuItem.IsChecked)
+        {
+            ScreenAnnotation.Exit( );
+            return;
+        }
+
+        // 放映批注占着批注栏时进不去，勾选退回
+        if (!ScreenAnnotation.Enter(this))
+        {
+            ScreenAnnotationMenuItem.IsChecked = false;
+        }
     }
 
     private void SettingsClick(object o, RoutedEventArgs e)

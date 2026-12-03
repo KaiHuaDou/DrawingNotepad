@@ -1,8 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.Globalization;
-using System.IO;
-using System.Reflection;
 using System.Runtime.InteropServices;
 
 using LightBoard.External;
@@ -15,26 +12,14 @@ namespace LightBoard;
 /// <summary>
 /// 放映开始时的现场信息
 /// </summary>
-internal sealed class SlideShowStart(int slide, int count, string filePath)
-{
-    /// <summary>
-    /// 当前页，1 基
-    /// </summary>
-    public int Slide { get; } = slide;
-
-    /// <summary>
-    /// 演示文稿的幻灯片总数
-    /// </summary>
-    public int Count { get; } = count;
-
-    /// <summary>
-    /// 演示文稿的完整路径
-    /// </summary>
-    public string FilePath { get; } = filePath;
-}
+/// <param name="Slide">当前页，1 基</param>
+/// <param name="Count">演示文稿的幻灯片总数</param>
+/// <param name="FilePath">演示文稿的完整路径</param>
+internal sealed record SlideShowStart(int Slide, int Count, string FilePath);
 
 /// <summary>
-/// 与运行中的 PowerPoint 的连接：订阅放映事件、翻页与结束放映
+/// 与运行中的 PowerPoint 的连接：订阅放映事件、翻页与结束放映。
+/// 事件在 PowerPoint 的 COM 线程到达，订阅方自行切到 UI 线程
 /// </summary>
 internal sealed class SlideShowLink : IDisposable
 {
@@ -68,17 +53,12 @@ internal sealed class SlideShowLink : IDisposable
     public event EventHandler? Ended;
 
     /// <summary>
-    /// 是否已连上 PowerPoint；连接失败时下次仍可重试
-    /// </summary>
-    public bool Connected => application is not null;
-
-    /// <summary>
     /// 是否正在放映
     /// </summary>
     public bool InShow => showWindow is not null;
 
     /// <summary>
-    /// 连接运行中的 PowerPoint 并订阅放映事件；已连接或没有实例时返回 false
+    /// 连接运行中的 PowerPoint 并订阅放映事件；已连接时返回 true，没有实例时返回 false
     /// </summary>
     public bool Connect( )
     {
@@ -87,7 +67,7 @@ internal sealed class SlideShowLink : IDisposable
             return true;
         }
 
-        var comObject = FindApplication( );
+        var comObject = PowerPointInstance.Find( );
         if (comObject is null)
         {
             ReportMiss( );
@@ -111,12 +91,13 @@ internal sealed class SlideShowLink : IDisposable
             return false;
         }
 
-        _ = TryEnterShow( );
         Note("已连接 PowerPoint");
         return true;
-    }    /// <summary>
-         /// 按放映窗口判定是否已进入放映；开始事件没送到或连上时已在放映都能靠它接上
-         /// </summary>
+    }
+
+    /// <summary>
+    /// 按放映窗口判定是否已进入放映；开始事件没送到或连上时已在放映都能靠它接上
+    /// </summary>
     public bool TryEnterShow( )
     {
         if (application is null || showWindow is not null)
@@ -165,60 +146,6 @@ internal sealed class SlideShowLink : IDisposable
             Report(e, "读取放映窗口集合失败");
             return null;
         }
-    }
-
-    // NetOffice 的 GetActiveInstance 按 TypeDescriptor 的类名匹配，认不出运行对象表里的条目
-    private static object? FindApplication( )
-    {
-        try
-        {
-            if (NativeMethods.GetRunningObject("PowerPoint.Application") is { } direct)
-            {
-                return direct;
-            }
-        }
-        catch (COMException) { }
-
-        // PowerPoint 通常只把打开的演示文稿登记进运行对象表，Application 要从文稿反查
-        foreach (var document in NativeMethods.GetRunningObjects(IsPresentationFile))
-        {
-            object? owner = null;
-            try
-            {
-                owner = document.GetType( ).InvokeMember(
-                    "Application",
-                    BindingFlags.GetProperty,
-                    null,
-                    document,
-                    null,
-                    CultureInfo.InvariantCulture);
-            }
-            catch (Exception e) when (e is COMException or TargetInvocationException or MissingMethodException)
-            {
-            }
-            finally
-            {
-                _ = Marshal.ReleaseComObject(document);
-            }
-
-            if (owner is not null)
-            {
-                return owner;
-            }
-        }
-
-        return null;
-    }
-
-    private static bool IsPresentationFile(string name)
-    {
-        var extension = Path.GetExtension(name);
-        return extension.Equals(".pptx", StringComparison.OrdinalIgnoreCase)
-            || extension.Equals(".pptm", StringComparison.OrdinalIgnoreCase)
-            || extension.Equals(".ppt", StringComparison.OrdinalIgnoreCase)
-            || extension.Equals(".ppsx", StringComparison.OrdinalIgnoreCase)
-            || extension.Equals(".ppsm", StringComparison.OrdinalIgnoreCase)
-            || extension.Equals(".pps", StringComparison.OrdinalIgnoreCase);
     }
 
     // 连接失败对外是静默的：PowerPoint 在跑却连不上时留一条记录，便于定位
@@ -351,23 +278,38 @@ internal sealed class SlideShowLink : IDisposable
         }
     }
 
+    // 已有放映时不接管后来的：批注栏只有一个，翻页也只跟接管的那场
     private void SlideShowBegan(SlideShowWindow wn)
     {
+        if (showWindow is not null)
+        {
+            Note("已在放映，忽略新的放映");
+            return;
+        }
+
         showWindow = wn;
 
         if (TryReadShow( ) is { } start)
         {
             Started?.Invoke(this, start);
+            return;
         }
+
+        // 读不到放映信息时交回轮询重试，否则这一场再也接不上
+        showWindow = null;
     }
 
-    private void SlideShowAdvanced(SlideShowWindow wn)
+    private void SlideShowAdvanced(SlideShowWindow _)
     {
-        showWindow = wn;
+        var window = showWindow;
+        if (window is null)
+        {
+            return;
+        }
 
         try
         {
-            SlideChanged?.Invoke(this, wn.View.CurrentShowPosition);
+            SlideChanged?.Invoke(this, window.View.CurrentShowPosition);
         }
         catch (COMException)
         {
@@ -378,6 +320,23 @@ internal sealed class SlideShowLink : IDisposable
 
     private void SlideShowEnded(Presentation presentation)
     {
+        if (showWindow is null)
+        {
+            return;
+        }
+
+        // 并发的另一场结束时不动接管的那场
+        try
+        {
+            if (!string.Equals(presentation.FullName, showWindow.Presentation.FullName, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+        }
+        catch (COMException)
+        {
+        }
+
         showWindow = null;
         Ended?.Invoke(this, EventArgs.Empty);
     }

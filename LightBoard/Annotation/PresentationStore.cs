@@ -20,7 +20,7 @@ internal sealed class PresentationManifest(int version, string presentation, int
 }
 
 /// <summary>
-/// .lbp 旁挂批注文件的读写；文件按演示文稿路径与修改时间区分，源文件移动或改动后旧批注不再关联
+/// .lbp 旁挂批注文件的读写；文件按演示文稿路径与修改时间区分，源文件移动或改动后旧批注失效
 /// </summary>
 internal static class PresentationStore
 {
@@ -80,7 +80,7 @@ internal static class PresentationStore
     public static void Save(string presentationPath, IReadOnlyList<StrokeCollection> slides)
     {
         var path = PathFor(presentationPath);
-        System.IO.Directory.CreateDirectory(FolderPath);
+        Directory.CreateDirectory(FolderPath);
 
         var tempPath = $"{path}.tmp";
 
@@ -162,7 +162,7 @@ internal static class PresentationStore
                 writer.Write(file.Exists ? file.Length : 0L);
                 writer.Write(file.Exists ? file.LastWriteTimeUtc.Ticks : 0L);
             }
-            catch (IOException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
                 writer.Write(0L);
                 writer.Write(0L);

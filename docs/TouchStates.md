@@ -1,5 +1,7 @@
 # Touch State Machine
 
+> 本文件记录 v1 设计；当前实现见 `docs/TouchStates2.md`。
+
 - `and`: all conditions should be true.
 - `d`: the current max distance of the fingers.
 - `l`: distance threshold, set to `0.6 * ActualWidth`.

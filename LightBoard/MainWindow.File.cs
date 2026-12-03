@@ -86,6 +86,8 @@ public partial class MainWindow
             // 画布视图无需移动；页视图已在 AttachDocument 中与画布视图同步
             var page = BoardState.CurrentPage;
             CanvasNext.SetDocumentPage(DocumentRegistry.Image(page.Background), page.Background?.Box);
+
+            ApplyDocumentUnderlay(fileName);
         }
         catch (Exception ex)
         {
@@ -123,6 +125,7 @@ public partial class MainWindow
         BoardState.Pages.Clear( );
         // InitializePages 触发 PageChanged，完成墨迹、视图、历史、选区与触摸状态复位
         BoardState.InitializePages( );
+        SetUnderlay(Underlay.Grid);
         Dirty = false;
     }
 

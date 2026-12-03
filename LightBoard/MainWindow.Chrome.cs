@@ -10,7 +10,7 @@ public partial class MainWindow
     private ResourceDictionary? chromeLight;
 
     /// <summary>
-    /// 外观应用：画布底色与工具栏配色
+    /// 外观应用：画布底色、工具栏配色与页面缩略图
     /// </summary>
     private void ApplyAppearance( )
     {
@@ -22,6 +22,12 @@ public partial class MainWindow
         CanvasNext.Background = UnderlayBrush(underlay);
 
         SyncChrome( );
+
+        // 缩略图按底色重画
+        foreach (var page in BoardState.Pages)
+        {
+            page.InvalidatePreview( );
+        }
     }
 
     /// <summary>

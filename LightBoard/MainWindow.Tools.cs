@@ -8,7 +8,7 @@ using InkCanvasNext;
 
 namespace LightBoard;
 
-// 工具条与选区工具条的视图接线：点击翻译成 ToolSession 的调用，会话状态渲染回控件
+// 工具条与选区工具条的视图层：点击翻译成 ToolSession 的调用，会话状态渲染回控件
 public partial class MainWindow
 {
     internal ToolSession Tools { get; }
@@ -26,12 +26,12 @@ public partial class MainWindow
 
         foreach (var radio in ToolRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
         {
-            radio.IsChecked = Tools.IsPen && radio.Background is SolidColorBrush brush && brush.Color == Tools.Color;
+            radio.IsChecked = Tools.IsPen && ToolValue.Matches(radio, Tools.Color);
         }
 
         foreach (var radio in ThicknessRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ThicknessGroup))
         {
-            radio.IsChecked = Tools.IsPen && ToolValue.GetThickness(radio) == Tools.Thickness;
+            radio.IsChecked = Tools.IsPen && ToolValue.Matches(radio, Tools.Thickness);
         }
 
         RenderSelectionStyle( );
@@ -40,11 +40,14 @@ public partial class MainWindow
     // 勾选反映选中笔画的共同颜色与粗细；混色或没有对应档位时全不勾
     private void RenderSelectionStyle( )
     {
+        var color = Tools.SelectedColor;
+        var thickness = Tools.SelectedThickness;
+
         foreach (var radio in SelectionStyleRow.Children.OfType<RadioButton>( ))
         {
             radio.IsChecked = radio.GroupName == ToolValue.SelectionColorGroup
-                ?  Tools.SelectedColor is { } value && radio.Background is SolidColorBrush brush && brush.Color == value
-                :  Tools.SelectedThickness is { } width && ToolValue.GetThickness(radio) == width;
+                ? color is { } value && ToolValue.Matches(radio, value)
+                : thickness is { } width && ToolValue.Matches(radio, width);
         }
     }
 

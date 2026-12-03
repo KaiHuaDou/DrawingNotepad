@@ -8,29 +8,51 @@ public partial class MainWindow
 {
     private static readonly Brush MajorGridBrush = (Application.Current.FindResource("MajorGridBrush") as Brush)!;
 
+    // 底色与单选的唯一映射：编码与解码都查这张表
+    private (Underlay Value, RadioButton Radio)[] UnderlayPairs =>
+    [
+        (Underlay.Grid, DefaultUnderlayRadio),
+        (Underlay.White, WhiteUnderlayRadio),
+        (Underlay.Black, BlackUnderlayRadio),
+    ];
+
     /// <summary>
     /// 底色单选的唯一解码点：画布底衬按这里的结果分派
     /// </summary>
     private Underlay CurrentUnderlay( )
     {
-        return WhiteUnderlayRadio.IsChecked == true ? Underlay.White
-            : BlackUnderlayRadio.IsChecked == true ? Underlay.Black
-            : Underlay.Grid;
+        foreach (var (value, radio) in UnderlayPairs)
+        {
+            if (radio.IsChecked == true)
+            {
+                return value;
+            }
+        }
+
+        return Underlay.Grid;
     }
 
     /// <summary>
-    /// 板子的底色写回单选：打开 .lbf 后按记录选中对应项
+    /// 底色单选的唯一写入口：选中项、画布底衬与工具栏配色一起换
     /// </summary>
-    internal void SyncUnderlay( )
+    /// <param name="underlay">目标底色</param>
+    internal void SetUnderlay(Underlay underlay)
     {
-        (BoardState.Underlay switch
+        foreach (var (value, radio) in UnderlayPairs)
         {
-            Underlay.White => WhiteUnderlayRadio,
-            Underlay.Black => BlackUnderlayRadio,
-            _ => DefaultUnderlayRadio,
-        }).IsChecked = true;
+            radio.IsChecked = value == underlay;
+        }
 
         ApplyAppearance( );
+    }
+
+    // 文档页按白纸衬底显示，图片跟随当前底色
+    private void ApplyDocumentUnderlay(string fileName)
+    {
+        if (!DocumentService.IsImage(fileName))
+        {
+            SetUnderlay(Underlay.White);
+        }
     }
 
     private static Brush UnderlayBrush(Underlay underlay)
@@ -51,11 +73,5 @@ public partial class MainWindow
         }
 
         ApplyAppearance( );
-
-        // 缩略图按底色重画
-        foreach (var page in BoardState.Pages)
-        {
-            page.InvalidatePreview( );
-        }
     }
 }

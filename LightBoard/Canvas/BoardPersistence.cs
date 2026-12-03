@@ -8,16 +8,16 @@ namespace LightBoard;
 /// </summary>
 internal static class BoardPersistence
 {
-    public static async Task<IReadOnlyList<string>> LoadAsync(string path)
+    public static async Task<(IReadOnlyList<string> Invalid, Underlay Underlay)> LoadAsync(string path)
     {
         var content = Board.Read(path);
 
         // 背景服务先注册完再动 Pages：打开在 await 处提前返回时，Pages 不能停在半空状态。
         await DocumentRegistry.RegisterBackgroundsAsync(content.Pages);
 
-        BoardState.Load(content.Pages, content.Underlay);
+        BoardState.Load(content.Pages);
 
-        return content.InvalidBackgrounds;
+        return (content.InvalidBackgrounds, content.Underlay);
     }
 
     public static async Task<IReadOnlyList<string>> AttachAsync(string path)

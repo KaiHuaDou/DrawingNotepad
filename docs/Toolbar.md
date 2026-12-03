@@ -1,6 +1,6 @@
 # 工具栏工具态
 
-范围：主工具栏全部工具控件、选区工具条的克隆、`Esc` / `Delete` / `Ctrl+X` / 翻页入口。左工具栏、右工具栏、背景单选不改变工具态，见 §8。
+范围：主工具栏全部工具控件、选区工具条、`Esc` / `Delete` / `Ctrl+X` / 翻页入口与自动回退。左工具栏、右工具栏、背景单选不改变工具态，见 §8。工具条与批注栏共用 `ToolSession` 与 `ToolValue`，行为与视图层分离。
 
 ## 1. 工具状态
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `Mode` | `Ink`、`Line`、`Circle`、`EraseArea`、`EraseStroke`、`Select` | `Ink` |
 | `Stamp` | `None`、`Clone`、`Paste` | `None` |
-| `DrawingAttributes` | 颜色、宽高、笔尖、`FitToCurve`、`IgnorePressure`、`IsHighlighter` | `#E6E6E6`、3、椭圆 |
+| `DrawingAttributes` | 颜色、宽高、笔尖、`FitToCurve`、`IgnorePressure`、`IsHighlighter` | `#E6E6E6`、3、椭圆、曲线拟合开 |
 
 画布只暴露可读写依赖属性 `DrawingAttributes`；所有写入直接赋值 `DrawingAttributes = DrawingAttributes with { ... }`。切模式并清印章要显式写这两个字段。`DrawingAttributes` 子项在写入与读取时都克隆。依赖属性的 Coerce 归一化非法组合：
 
@@ -19,7 +19,7 @@
 | `Mode` 或 `Stamp` 枚举值未定义 | 分别取 `Ink`、`None` |
 | `Mode ∉ { Ink, Select }` | `Stamp = None` |
 
-宿主保存普通笔预设 `pen`、颜色单选 `colorRadio` 与粗细单选 `thicknessRadio`。高亮预设由 `pen` 派生：
+宿主保存普通笔预设 `pen`（`ToolSession.pen`）与初始笔触属性。颜色与粗细的候选值写在 XAML 的 `ToolValue` 附加属性或色块 `Background` 上，宿主不保存单选控件。高亮预设由 `pen` 派生：
 
 ```csharp
 private static DrawingAttributes CreateHighlighter(DrawingAttributes source)
@@ -41,7 +41,7 @@ private static DrawingAttributes CreateHighlighter(DrawingAttributes source)
 | I1 | `Stamp ≠ None` ⇒ `Mode ∈ { Ink, Select }` |
 | I2 | 静止且非只读时，每次写 `DrawingAttributes` 之后画布编辑模式等于 `DrawingAttributes.Mode`，内层笔触属性等于 `DrawingAttributes.DrawingAttributes`；手势进行中编辑模式在迁出 `Idle` 时应用 |
 | I3 | 勾选态与 `DrawingAttributes` 一致，满足 §6 的公式 |
-| I4 | 前置条件不成立的点击不改 `DrawingAttributes`，由 `RefreshToolChecks` 写回勾选 |
+| I4 | 前置条件不成立的点击不改 `DrawingAttributes`，由 `ToolSession.Changed` 让宿主写回勾选 |
 
 高亮与模式互不约束：`IsHighlighter` 只是笔触属性，切高亮由 A4 同时写 `Mode = Ink`。
 
@@ -68,44 +68,47 @@ stateDiagram-v2
 
 `A4` 两个方向都把 `DrawingAttributes` 写为高亮预设或 `pen`，同时把 `Mode` 写为 `Ink`，开关值取自 `HighlighterToggle.IsChecked`。
 
+自动回退（`ToolSession.Revert`）是状态图之外的回到画笔的路径：橡皮、荧光笔、选择按会话计数，达到设定次数后写入 `Mode = Ink`、`Stamp = None`、`DrawingAttributes = pen`，与 `A4` 取消同款。计数与清零见 `ToolSession.Revert.cs`：工具身份（高亮、`Mode`、印章）变化清零；选择在清空选区时记一次。
+
 ## 4. 动作
 
 | ID | 触发 | 前置 | 状态写入 |
 | --- | --- | --- | --- |
 | A1 | 颜色单选 `Click` | 发送者 `Background` 是 `SolidColorBrush`，否则不处理 | 按 §5 |
-| A2 | 粗细单选 `Click` | 发送者 `MinWidth` 可读，否则不处理 | 按 §5 |
-| A3 | 模式单选 `Click` | 发送者 `RadioButton` | `DrawingAttributes = DrawingAttributes with { Mode = prev == X ? Ink : X, Stamp = None, DrawingAttributes = pen }` |
+| A2 | 粗细单选 `Click` | 发送者是 `RadioButton`，否则不处理 | 按 §5 |
+| A3 | 模式单选 `Click` | 发送者是 `RadioButton` | `DrawingAttributes = DrawingAttributes with { Mode = prev == X ? Ink : X, Stamp = None, DrawingAttributes = pen }` |
 | A4 | 荧光笔 `ToggleButton` `Click` | — | 勾选：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = CreateHighlighter(pen), Mode = Ink, Stamp = None }`；取消：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Mode = Ink, Stamp = None }` |
-| A5 | 粘贴 `ToggleButton` `Click` | 勾选时剪贴板含 `InkSerializedFormat` | 勾选且前置成立：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Stamp = Paste, Mode = Ink }`；勾选但前置不成立：不改状态，`RefreshToolChecks( )`；取消勾选且 `Stamp = Paste`：`DrawingAttributes = DrawingAttributes with { Stamp = None }` |
-| A6 | 克隆 `ToggleButton` `Click` | 勾选时 `CanvasNext.HasSelection` | 勾选且前置成立：`DrawingAttributes = DrawingAttributes with { Stamp = Clone }`；勾选但前置不成立：不改状态，`RefreshToolChecks( )`；取消勾选且 `Stamp = Clone`：`DrawingAttributes = DrawingAttributes with { Stamp = None }` |
-| A7 | 清屏 `Click` | — | `DrawingAttributes = DrawingAttributes with { Stamp = None }`，随后清空当前页墨迹 |
+| A5 | 粘贴 `ToggleButton` `Click` | 勾选时剪贴板含 `InkSerializedFormat` | 勾选且前置成立：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Stamp = Paste, Mode = Ink }`；勾选但前置不成立：不改状态，`Changed` 让宿主写回勾选；取消勾选且 `Stamp = Paste`：`DrawingAttributes = DrawingAttributes with { Stamp = None }` |
+| A6 | 克隆 `ToggleButton` `Click` | 勾选时 `HasSelection` | 勾选且前置成立：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Stamp = Clone, Mode = Ink }`；勾选但前置不成立：不改状态，`Changed` 让宿主写回勾选；取消勾选且 `Stamp = Clone`：`DrawingAttributes = DrawingAttributes with { Stamp = None }` |
+| A7 | 清屏 `Click` | — | `Stamp = None`，收回在途多指预览，随后清空当前页墨迹 |
 
-A3 的 `X` 由控件的 `Tag` 映射：
+A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 
-| `Tag` | 模式 | 控件 |
-| --- | --- | --- |
-| `E73C` | `Line` | 直线 |
-| `EA3A` | `Circle` | 圆 |
-| `ED60` | `EraseArea` | 面积擦除 |
-| `ED61` | `EraseStroke` | 笔迹擦除，单选为 `Collapsed`，无可见入口 |
-| `EF20` | `Select` | 选择 |
-| 其他 | `Ink` | 无对应控件 |
+| 控件 | `Mode` |
+| --- | --- |
+| 直线 | `Line` |
+| 圆 | `Circle` |
+| 橡皮 | `EraseArea` |
+| 笔迹擦除（`Collapsed`，无可见入口） | `EraseStroke` |
+| 选择 | `Select` |
+
+未设 `ToolValue.Mode` 的控件取默认值 `Ink`；虚线、矢量线、矩形与激光笔按钮为占位，`IsEnabled = false`。
 
 ## 5. 颜色与粗细的效果
 
-颜色与粗细点击先写 `colorRadio` / `thicknessRadio`，再写 `DrawingAttributes`；`DrawingAttributesChanged` 处理程序据此刷新勾选。
+颜色与粗细经 `ToolSession.SetColor` / `SetThickness` 写 `pen` 与 `DrawingAttributes`；`RadioButton` 的 `Background` 与 `ToolValue.Thickness` 只作取值来源，勾选由宿主按 §6 写回。
 
-| 条件 | `Mode` | `Stamp` | 笔触属性 |
+| 当前 | `Mode` | `Stamp` | 笔触属性 |
 | --- | --- | --- | --- |
-| 形状模式 ∧ 点击项等于当前颜色或粗细 | `Ink` | `None` | `pen` |
-| 形状模式 ∧ 点击项不等于当前项 | 不变 | `None` | `pen` 换色或换宽 |
-| 工具模式 | `Ink` | `None` | `pen` 换色或换宽 |
-| 印章激活 | `IsToolMode(Mode) ? Ink : Mode` | `None` | `pen` 换色或换宽 |
-| `Ink` | `Ink` | `None` | `pen` 换色或换宽 |
+| 形状模式 ∧ 点击项等于 `pen` 的颜色或粗细 | `Ink` | `None` | `pen` |
+| 形状模式 ∧ 点击项不同 | 不变 | `None` | `pen` 换色或换宽 |
+| 擦除、选择 | `Ink` | `None` | `pen` 换色或换宽 |
+| 印章激活 | `Ink` | `None` | `pen` 换色或换宽 |
+| 画笔、荧光笔 | 不变 | `None` | `pen` 换色或换宽 |
 
 高亮期间点颜色或粗细时，以 `pen` 为基准改写，不带上高亮的黄色、36 DIP 与忽略压感。
 
-颜色与粗细单选由宿主点击记录；外部直接写 `DrawingAttributes.DrawingAttributes` 时单选不跟随，下一次工具写入会被覆盖。需要调整画笔时写 `DrawingAttributes`。
+勾选只在 `ToolSession.Changed` 时刷新；外部直接改内层 `DrawingAttributes` 实例不会触发刷新，下一次工具写入会覆盖。需要调整画笔时写外层 `DrawingAttributes`。
 
 ## 6. 勾选态
 
@@ -123,7 +126,9 @@ A3 的 `X` 由控件的 `Tag` 映射：
 | 克隆 | `Stamp = Clone` |
 | 粘贴 | `Stamp = Paste` |
 
-`CanvasNextDrawingAttributesChanged` 依次调用 `RefreshToolChecks`、`TrackToolIdentity`、`UpdateRevertLabel`；构造期在默认颜色与粗细单选就位后显式调用三者一次。控件只监听 `Click`，程序写 `IsChecked` 不会再次进入处理程序。
+批注栏在穿透状态下工具控件全部不勾，选区颜色与粗细按选中笔画的共同值勾选，混色或没有对应档位时全不勾。
+
+`CanvasDrawingAttributesChanged` 依次调用 `TrackIdentity`、`UpdateRevertLabel`、`Changed`；宿主在 `RenderTools` 里按上表写回勾选。控件只监听 `Click`，程序写 `IsChecked` 不会再次进入处理程序。
 
 ## 7. 模式点击矩阵（A3）
 
@@ -138,15 +143,17 @@ A3 的 `X` 由控件的 `Tag` 映射：
 | `EraseStroke` | `Line` | `Circle` | `EraseArea` | `Ink` | `Select` |
 | `Select` | `Line` | `Circle` | `EraseArea` | `EraseStroke` | `Ink` |
 
-## 8. 清理与不改变状态的入口
+## 8. 清理与命令入口
 
 | ID | 入口 | 结果 |
 | --- | --- | --- |
 | N1 | `DrawingAttributes` 的 Coerce | 非法组合按 §1 表改回合法值；同值写入返回当前值，不触发事件 |
-| A8 | `Esc` | 窗口 `InputBindings` 把 `Cancel` 命令送到画布，`CancelExecuted` 先重置触点，再 `DrawingAttributes = DrawingAttributes with { Stamp = None }` |
-| A9 | `Delete`、`Ctrl+X` | 命令可执行（有选区且非只读）时先 `DrawingAttributes = DrawingAttributes with { Stamp = None }` |
-| A10 | 翻页 | `Strokes` 替换触发 `ApplyStrokes`，内部 `DrawingAttributes = DrawingAttributes with { Stamp = None }`；隐藏选区工具条；重置触点 |
-| A11 | 窗口失活 | 只重置触点 |
+| A8 | `Esc` | 窗口 `InputBindings` 把 `Cancel` 命令送到画布；`CancelExecuted` 有选区时先清空选区，再 `ResetTouchState`，最后 `Stamp = None`。批注栏的 `Esc` 不经过命令，由窗口关闭批注栏 |
+| A9 | `Delete`、`Ctrl+X` | 命令可执行（有选区且非只读）时，窗口在 `PreviewExecuted` 中先 `ClearStamp`，再执行画布命令 |
+| A10 | 翻页 | `Strokes` 替换触发 `ApplyStrokes`：清空选区、`Stamp = None`、复位触点与历史 |
+| A11 | 主窗口失活 | 只重置触点 |
+| A12 | 自动回退 | 达到设定次数后写入 `Mode = Ink`、`Stamp = None`、`DrawingAttributes = pen`，见 §3 |
+| A13 | 选区变换 | 旋转 90°、水平/垂直翻转、方向键微调与 `Ctrl+D` 只改选区笔画，不读写 `DrawingAttributes` |
 
 不改变 `DrawingAttributes` 的控件：
 
@@ -154,10 +161,11 @@ A3 的 `X` 由控件的 `Tag` 映射：
 | --- | --- |
 | 左工具栏 | 关闭、最小化、文件菜单、背景、切换窗口 |
 | 右工具栏 | 收起与展开、菜单、上一页、页码、下一页 |
-| 主工具栏 | 展开开关（只改高度）、撤销、重做 |
+| 主工具栏 | 展开开关（只改高度）、撤销、重做、虚线 / 矢量线 / 矩形 / 激光笔（`IsEnabled = false`） |
+| 选区工具条 | 复制、旋转、翻转、方向键与复制副本 |
 | 背景弹窗 | 底色单选：网格、纯白、纯黑 |
-| 更多菜单 | 屏幕批注、放映批注、视频展台（可勾选）；设为背景、清除本页背景 |
-| 批注栏 | 手柄、穿透开关、展开开关（只改高度）、撤销、重做 |
+| 更多菜单 | 屏幕批注、放映批注、视频展台（可勾选）；计时、抽选、帮助、设置、关于、调试与文件菜单项 |
+| 批注栏 | 手柄、穿透开关、展开开关（只改高度）、退出、撤销、重做 |
 
 选区工具条按动作分派：复制不改变工具态，剪切与删除按 A9，克隆按 A6。
 
@@ -175,17 +183,19 @@ A3 的 `X` 由控件的 `Tag` 映射：
 | A5 | 同上：`PasteClick`；行为在 `ToolSession.SetStamp` |
 | A6 | 同上：`CloneClick`；行为同上 |
 | A7 | 同上：`EraseAll`；行为在 `ToolSession.Clear` |
-| A8 | `LightBoard/InkCanvasNext/Commands.cs`：`CancelExecuted`；窗口绑定在 `LightBoard/MainWindow.Commands.cs` |
-| A9 | `LightBoard/MainWindow.Commands.cs`：`MainWindowPreviewExecuted` |
+| A8 | `LightBoard/InkCanvasNext/Commands.cs`：`CancelExecuted`；窗口绑定在 `LightBoard/MainWindow.Commands.cs`；批注栏的 `Esc` 在 `AnnotationBar.xaml.cs`：`WindowPreviewKeyDown` |
+| A9 | `LightBoard/MainWindow.Commands.cs`：`MainWindowPreviewExecuted`；批注栏在 `AnnotationBar.Selection.cs`：`BarPreviewExecuted` |
 | A10 | `LightBoard/InkCanvasNext/InkCanvasNext.xaml.cs`：`ApplyStrokes`；翻页在 `LightBoard/MainWindow.Pages.cs` |
 | A11 | `LightBoard/MainWindow.xaml.cs`：`WindowDeactivated` |
-| 勾选刷新 | `LightBoard/ToolSession.cs`：`Changed`；`LightBoard/MainWindow.Tools.cs`：`RenderTools` |
+| A12 | `LightBoard/ToolSession.Revert.cs`：`CountToolOperation`、`Revert`、`TrackSelection`；计数入口 `ToolSession.CanvasOperationCompleted` |
+| A13 | `LightBoard/InkCanvasNext/Commands.Selection.cs`；工具栏按钮绑定见 `MainWindow.Commands.cs` |
+| 勾选刷新 | `LightBoard/ToolSession.cs`：`Changed`；`MainWindow.Tools.cs`：`RenderTools`；`AnnotationBar.Tools.cs`：`RenderTools` |
 
 ## 10. 核对顺序
 
 1. §1 的字段、初值与 `Normalize` 表逐项对照 `DrawingAttributesNext.cs`
 2. §2 的不变式逐条对照 `DrawingAttributes` 的 Coerce 与 §4 的写入
-3. §6 的勾选公式逐行对照 `RefreshToolChecks`
+3. §6 的勾选公式逐行对照两个 `RenderTools`
 4. §7 的矩阵逐格对照 A3 的 `DrawingAttributes = DrawingAttributes with { Mode = prev == X ? Ink : X, Stamp = None, DrawingAttributes = pen }`
 5. §8 的入口逐行对照调用点
 6. 跑控制测试与宿主测试，重点看失败前置、翻页、`Esc` 与自动回退

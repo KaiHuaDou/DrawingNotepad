@@ -1,34 +1,47 @@
-# 面积擦实现
+# 面积擦
 
-## 具体要求
+面积擦按橡皮圆扫过的区域擦除笔画，替代 `InkCanvasEditingMode.EraseByPoint`。触摸与鼠标走这条路径；手写笔在面积擦工具下经合成触点进入，按笔擦走原生擦除。两类擦除共用同一套命中与撤销记账。
 
-- 总目标：利用自定义橡皮擦替换 `InkCanvasEditingMode.EraseByPoint`
-- 适用范围：触摸（`Touch`）、鼠标（`Mouse`）
-- 约定：
-    - 触摸周期：从上一个手指（或鼠标）的落下/抬起事件到下一个之间的过程。
-- 文件：`Eraser.cs`
-    - 据情况适当修改其他文件
-    - 纯工具函数放置在静态类
-- 代码实现
-    - C# (`LangVersion=latest`)
-    - 保持代码风格与项目其他部分一致
-- 替换为面积擦
-    - 颜色形状：白色圆形
-    - 大小
-        - `state == TouchState.Eraser` 且多指：照当前代码实现
-        - 其他情况：50px
-        - 在进入新的触摸周期时更新大小
-- 激活/隐藏时机
-    - 注：隐藏时需同步隐藏白色圆形（避免干扰视线）、失去擦除功能（避免误擦除）
-    - 工具栏未选中面积擦
-        - 严格遵循现有状态机模型：`state == TouchState.Eraser`
-    - 工具栏已选中面积擦
-        - 严格遵循现有状态机模型：`state == TouchState.Eraser || state == TouchState.Draw || state == TouchState.EvalDraw`
-            - `TouchState.EvalDraw` 状态下显示白色圆形，落指即擦除，不要求先移动到位移阈值之外
-            - `TouchState.Eraser` 且多指时大小随触点包络变化（擦除工具下 5+ 指无论间距均迁入掌擦）
-- 撤销、重做功能
-    - 将每个触摸周期擦除的部分作为整体插入历史记录栈
-    - 以该整体为单位进行撤销/重做
-- 不要的功能
-    - 冻结功能
-    - 手掌擦功能
+## 反馈圆
+
+- 外观：半透明白色填充加 2 DIP 深色描边，位于 `EraserOverlayCanvas`，不随画布缩放
+- 直径：普通擦除取 `InkCanvasNext.EraserDiameter`（默认 `EraserParameters.DiameterDefault`，75 视口 DIP）；掌擦按手掌簇计算，见 §尺寸
+- 文本：`EraserLabel` 非空时在圆内显示，宿主用它写自动回退剩余次数
+- 隐藏：抬手、切换工具、翻页、窗口失活都立即隐藏并停止擦除
+
+## 激活
+
+面积擦跟随两个来源：
+
+| 来源 | 状态 |
+| --- | --- |
+| 橡皮工具（`EraseArea`） | `EvalDraw`、`Draw` 持续擦除，`EvalDraw` 下显示橡皮圈，落指即擦，不要求越过起笔位移阈值 |
+| 触点数量达到掌擦阈值 | `Eraser`，直径随触点包络或手掌簇变化 |
+
+`Eraser` 中面积周期由手掌集合驱动：落掌切到面积几何，抬掌即结束；本次用过手掌后剩余手指不续擦。没有手掌时按触点包络擦除。
+
+## 尺寸
+
+| 场景 | 直径 |
+| --- | --- |
+| 普通擦除 | `EraserDiameter` |
+| 手指数掌擦 | 触点包络直径 + `EraserParameters.PalmExtra` |
+| 面积掌擦 | 面积直径与包络直径取较大者，夹在 `PalmMinDiameter` 与 `DiameterMax` 之间 |
+
+面积直径取 `PalmBaseDiameter` 按手掌簇包围盒对角线分档放大；屏幕宽度超过 3000 时档位乘 0.8。直径在擦除开始后的 `PalmSizeAdjustDuration` 内随手掌调整，此后固定；手掌簇组成变化时在新中心重建命中测试器并重开调整窗口。
+
+直径按视口 DIP 记账，命中测试按内容 DIP（直径 ÷ 缩放），逻辑直径不低于 `MinLogicalDiameter`。逻辑直径变化超过 `RebuildThreshold` 时重建命中测试器。
+
+## 擦除与撤销
+
+- 一次触摸周期内的擦除记为一步撤销：第一次命中时开批次，周期结束封口
+- 手写笔原生擦除走同一条批次，一次落笔封口一次
+- 周期内的清空、粘贴等改动各自成项，次序与调用先后一致
+- 撤销与重做按笔画增删重放，不经过 `StrokeErasing`
+
+## 手掌
+
+- 触点尺寸在 20 ~ 2000 视口 DIP 内才参与判定；长边大于 `PalmMinWidth`、短边大于 `PalmMinHeight` 的触点记为手掌
+- 离已有手掌触点不超过 `PalmMergeDistance` 的触点同样记为手掌；碎片面积和超过 `PalmMinWidth × PalmMinHeight` 时一并记为手掌
+- 手掌触点不计入手指数、指距与多指书写，只参与擦除几何
+- 只读时不接管

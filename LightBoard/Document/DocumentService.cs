@@ -62,14 +62,22 @@ public sealed class DocumentService : IDisposable
         return new DocumentService(ImagePageSource.FromBitmap(page), null);
     }
 
+    /// <summary>
+    /// 路径是否为图片；其余扩展名按文档处理
+    /// </summary>
+    public static bool IsImage(string path)
+    {
+        return ImageExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+    }
+
     public static async Task<DocumentService> OpenAsync(string path)
     {
-        var ext = Path.GetExtension(path);
-
-        if (ImageExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase))
+        if (IsImage(path))
         {
             return new DocumentService(ImagePageSource.Open(path), null);
         }
+
+        var ext = Path.GetExtension(path);
 
         // XPS 即内部渲染格式，直接打开源文件；PDF 无需转换，走独立渲染源。
         if (ext.Equals(".xps", StringComparison.OrdinalIgnoreCase))

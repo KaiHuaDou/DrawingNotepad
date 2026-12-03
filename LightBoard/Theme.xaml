@@ -25,10 +25,6 @@
         </DrawingBrush.Drawing>
     </DrawingBrush>
 
-    <SolidColorBrush x:Key="HoverBrush" Color="#26FFFFFF" />
-    <SolidColorBrush x:Key="PressedBrush" Color="#3AFFFFFF" />
-    <SolidColorBrush x:Key="IconBrush" Color="#E3E3E3" />
-
     <LinearGradientBrush x:Key="ButtonFaceBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Offset="0" Color="#3E3E3E" />
         <GradientStop Offset="0.5" Color="#373737" />
@@ -342,7 +338,7 @@
         <Setter Property="Margin" Value="2,0" />
         <Setter Property="Padding" Value="8,5" />
         <Setter Property="FontSize" Value="19" />
-        <Setter Property="Foreground" Value="{StaticResource IconBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Template">
             <Setter.Value>
@@ -359,14 +355,14 @@
                                 <Condition Property="IsMouseOver" Value="True" />
                                 <Condition Property="IsEnabled" Value="True" />
                             </MultiTrigger.Conditions>
-                            <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource HoverBrush}" />
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeHoverBrush}" />
                         </MultiTrigger>
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="IsPressed" Value="True" />
                                 <Condition Property="IsEnabled" Value="True" />
                             </MultiTrigger.Conditions>
-                            <Setter TargetName="PART_Border" Property="Background" Value="{StaticResource PressedBrush}" />
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromePressedBrush}" />
                         </MultiTrigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="PART_Border" Property="Opacity" Value="0.5" />
@@ -375,6 +371,11 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <Style x:Key="PageButtonStyle" BasedOn="{StaticResource TextButtonStyle}" TargetType="{x:Type Button}">
+        <Setter Property="Margin" Value="6,0" />
+        <Setter Property="FontSize" Value="18" />
     </Style>
 
     <!--Content 为空时退化为 Tag 字形-->

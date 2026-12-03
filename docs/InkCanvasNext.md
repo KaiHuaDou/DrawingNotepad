@@ -92,6 +92,8 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | `Paste(Point)` | 把剪贴板墨迹粘贴到指定点，内容包围盒左上角与点重合，返回是否成功 |
 | `DeleteSelected()` | 删除选中的墨迹 |
 | `Select(StrokeCollection?)` | 选中指定笔画并切到选择模式；`null` 或空集合清空选区 |
+| `SetSelectedColor(Color)` | 设置选中笔画的颜色，一次调用记一步撤销；无选区或颜色未变时不记 |
+| `SetSelectedThickness(double)` | 设置选中笔画的宽与高，单位为 DIP；非正值或非有限值忽略，越界值夹到 `DrawingAttributes` 允许范围 |
 | `HitTestSelection(Point)` | 判断内容坐标点在选区的哪个部位；无选区或该部位被禁用时返回 `None` |
 | `StampCloneAt(Point)` | 以指定点为副本包围盒中心，克隆盖章当前选区 |
 | `StampPasteAt(Point)` | 以指定点为副本包围盒中心，粘贴剪贴板墨迹，返回是否成功 |
@@ -196,8 +198,37 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | `MinScale` | 0.1 | 最小缩放比例 |
 | `MaxScale` | 10 | 最大缩放比例 |
 | `WheelZoomFactor` | 1.1 | 滚轮与缩放命令每格使用的倍数 |
+| `WheelDelta` | 120 | 滚轮一格的事件增量 |
 | `ScrollStep` | 25 | 滚轮横滚一步的内容 DIP，乘缩放后为视口位移 |
+| `T` / `Q` / `S` | 0.2 / 0.5 / 1 | 平滑缩放曲线的死区、过渡终点与指数 |
+| `DefaultPressure` | 0.5 | 多指笔画触点的默认压感 |
 | `SelectionToolbarGap` | 8 | 选区工具栏与选区之间的间距，单位为视口 DIP |
+
+选区常量：
+
+| 字段 | 值 | 说明 |
+| --- | --- | --- |
+| `HandleHitRadius` | 24 | 手柄命中半径，视口 DIP |
+| `RotateHitScreenRadius` | 28 | 旋转手柄命中半径，视口 DIP |
+| `LassoPointDistance2` | 16 | 套索采样点间距的平方，视口 DIP 的平方 |
+| `LassoHitPercentage` | 50 | 笔画点落入套索的百分比阈值，0~100 |
+| `MinSelectionScale` | 0.05 | 手柄单轴缩放因子的绝对值下限 |
+| `SelectionMoveThreshold` | 6 | 拖动与缩放起点要越过的位移，视口 DIP |
+| `FlipHysteresis` | 8 | 跨锚点翻转的磁滞窗口，视口 DIP |
+| `SmallSelectionScreenSize` | 48 | 选框短边小于此值时内部归拖动，视口 DIP |
+| `HandleInnerGrab` | 12 | 大框内距边此值以内仍算手柄，视口 DIP |
+| `RotateSnapStep` / `RotateSnapTolerance` | 15 / 3 | 旋转吸附步长与容差，度 |
+| `SelectionArrowStep` / `SelectionArrowStepShift` | 1 / 10 | 方向键微调步长，视口 DIP |
+| `SelectionDuplicateOffset` | 10 | 复制副本相对原选区的偏移，视口 DIP |
+
+形状常量：
+
+| 字段 | 值 | 说明 |
+| --- | --- | --- |
+| `ShapeMinStrokeWidth` | 1.0 | 形状描边的最小宽度，内容 DIP |
+| `ShapeCommitMinDistance` | 4 | 落笔提交形状的最小位移，内容 DIP |
+| `CircleSegments` | 64 | 圆形近似的线段数 |
+| `CircleMinRadius` | 1 | 圆形的最小半径，内容 DIP |
 
 选项与设置使用的常量见各选项类型小节。
 
@@ -341,7 +372,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `PanZoomDisplaceThreshold` | `double` | 30 | 双指平移锁定阈值，单位为视口 DIP |
 | `PinchLockDistance` | `double` | 24 | 双指捏合锁定间距，单位为视口 DIP |
 | `SmoothZoom` | `bool` | `true` | 双指缩放按 T / Q / S 平滑曲线跟随；`false` 时按指距比例缩放 |
-| `TouchSpacingThreshold` | `double` | NaN | 触点间距阈值，单位为视口 DIP；NaN 时按主屏工作区宽度派生 |
+| `TouchSpacingThreshold` | `double` | 按主屏工作区派生 | 触点间距阈值，单位为视口 DIP；赋非正值或非有限值时同样取派生值 |
 | `EdgeScrollTopThreshold` 等四侧 | `double` | 64 / 192 / 64 / 96 | 四侧热区宽度，单位为视口 DIP；0 关闭该侧 |
 | `MaxHistoryCount` | `int` | 200 | 撤销历史容量；0 关闭历史 |
 | `WheelAction` | `MouseWheelAction` | `Scroll` | 滚轮行为 |
@@ -362,6 +393,9 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `TouchDisplacementThresholdDefault` | 20 | 单指起笔位移默认值 |
 | `PanZoomDisplaceThresholdDefault` | 30 | 双指平移锁定阈值默认值 |
 | `PinchLockDistanceDefault` | 24 | 双指捏合锁定间距默认值 |
+| `SmoothZoomDefault` | `true` | 双指缩放平滑曲线默认值 |
+| `SelectionDragModeDefault` | `Lasso` | 空白处拖动创建选区的默认方式 |
+| `DistanceThresholdFactor` | 0.9 / 0.3 | 触点间距阈值相对主屏工作区宽度的比例，DEBUG 与 RELEASE |
 | `EdgeScrollTopDefault` / `EdgeScrollBottomDefault` / `EdgeScrollLeftDefault` / `EdgeScrollRightDefault` | 64 / 192 / 64 / 96 | 四侧热区默认值，单位为视口 DIP |
 | `EdgeScrollThresholdMin` / `EdgeScrollThresholdMax` | 0 / 1000 | 热区宽度范围，单位为视口 DIP |
 | `MaxHistoryCountDefault` / `MaxHistoryCountMin` / `MaxHistoryCountMax` | 200 / 0 / 1000 | 撤销历史默认值与范围 |

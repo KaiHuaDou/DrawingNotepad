@@ -32,6 +32,20 @@ public partial class App : Application, ISingleInstance
         }
     }
 
+    protected override void OnExit(ExitEventArgs e)
+    {
+        try
+        {
+            ScreenAnnotation.Save( );
+        }
+        catch (Exception ex)
+        {
+            LogException(ex);
+        }
+
+        base.OnExit(e);
+    }
+
     public static void LogException(Exception e)
     {
         LogMessage($"{e.Message}\n{e.StackTrace}");

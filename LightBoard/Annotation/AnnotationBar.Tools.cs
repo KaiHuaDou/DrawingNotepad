@@ -8,7 +8,7 @@ using InkCanvasNext;
 
 namespace LightBoard;
 
-// 工具条与选区工具条的视图接线：点击翻译成 ToolSession 的调用，会话状态渲染回控件
+// 工具条与选区工具条的视图层：点击翻译成 ToolSession 的调用，会话状态渲染回控件
 public partial class AnnotationBar
 {
     private ToolSession Tools { get; }
@@ -17,29 +17,32 @@ public partial class AnnotationBar
     {
         var tool = Tools;
 
-        HighlighterToggle.IsChecked = tool.IsHighlighter;
-        CloneButton.IsChecked = tool.Stamp == StampAction.Clone;
-        PasteButton.IsChecked = tool.Stamp == StampAction.Paste;
-        EraseAreaRadio.IsChecked = tool.Mode == InkCanvasNextMode.EraseArea;
-        EraseStrokeRadio.IsChecked = tool.Mode == InkCanvasNextMode.EraseStroke;
-        SelectRadio.IsChecked = tool.Mode == InkCanvasNextMode.Select;
-        LineRadio.IsChecked = tool.Mode == InkCanvasNextMode.Line;
-        CircleRadio.IsChecked = tool.Mode == InkCanvasNextMode.Circle;
+        // 穿透时窗口不接输入，工具控件全部不勾
+        var active = !cursorMode;
+
+        HighlighterToggle.IsChecked = active && tool.IsHighlighter;
+        CloneButton.IsChecked = active && tool.Stamp == StampAction.Clone;
+        PasteButton.IsChecked = active && tool.Stamp == StampAction.Paste;
+        EraseAreaRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.EraseArea;
+        EraseStrokeRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.EraseStroke;
+        SelectRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Select;
+        LineRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Line;
+        CircleRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Circle;
 
         foreach (var radio in BarBody.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
         {
-            radio.IsChecked = tool.IsPen && ToolValue.Matches(radio, tool.Color);
+            radio.IsChecked = active && tool.IsPen && ToolValue.Matches(radio, tool.Color);
         }
 
         foreach (var radio in BarRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ThicknessGroup))
         {
-            radio.IsChecked = tool.IsPen && ToolValue.Matches(radio, tool.Thickness);
+            radio.IsChecked = active && tool.IsPen && ToolValue.Matches(radio, tool.Thickness);
         }
 
         RenderSelectionStyle( );
     }
 
-    // 勾选反映选中笔画的共同颜色与粗细；混色或没有对应档位时全不勾
+    // 勾选反映选中笔画的共同颜色与粗细；混色、没有对应档位或穿透时全不勾
     private void RenderSelectionStyle( )
     {
         var color = Tools.SelectedColor;
@@ -47,32 +50,21 @@ public partial class AnnotationBar
 
         foreach (var radio in SelectionStyleRow.Children.OfType<RadioButton>( ))
         {
-            radio.IsChecked = radio.GroupName == ToolValue.SelectionColorGroup
+            var match = radio.GroupName == ToolValue.SelectionColorGroup
                 ? color is { } value && ToolValue.Matches(radio, value)
                 : thickness is { } width && ToolValue.Matches(radio, width);
+            radio.IsChecked = !cursorMode && match;
         }
     }
 
     private void HighlighterBoxClicked(object o, RoutedEventArgs e)
     {
-        var on = HighlighterToggle.IsChecked == true;
-        if (on)
-        {
-            LeavePassThrough( );
-        }
-
-        Tools.SetHighlighter(on);
+        Tools.SetHighlighter(HighlighterToggle.IsChecked == true);
     }
 
     private void CloneClick(object o, RoutedEventArgs e)
     {
-        var on = CloneButton.IsChecked == true;
-        if (on)
-        {
-            LeavePassThrough( );
-        }
-
-        Tools.SetStamp(StampAction.Clone, on);
+        Tools.SetStamp(StampAction.Clone, CloneButton.IsChecked == true);
     }
 
     private void ColorRadioChecked(object o, RoutedEventArgs e)
@@ -82,7 +74,6 @@ public partial class AnnotationBar
             return;
         }
 
-        LeavePassThrough( );
         Tools.SetColor(brush.Color);
     }
 
@@ -100,19 +91,12 @@ public partial class AnnotationBar
             return;
         }
 
-        LeavePassThrough( );
         Tools.SetMode(ToolValue.GetMode(radio));
     }
 
     private void PasteClick(object o, RoutedEventArgs e)
     {
-        var on = PasteButton.IsChecked == true;
-        if (on)
-        {
-            LeavePassThrough( );
-        }
-
-        Tools.SetStamp(StampAction.Paste, on);
+        Tools.SetStamp(StampAction.Paste, PasteButton.IsChecked == true);
     }
 
     private void ThicknessRadioClick(object o, RoutedEventArgs e)
@@ -122,7 +106,6 @@ public partial class AnnotationBar
             return;
         }
 
-        LeavePassThrough( );
         Tools.SetThickness(ToolValue.GetThickness(radio));
     }
 
@@ -153,15 +136,6 @@ public partial class AnnotationBar
         if (o is RadioButton radio)
         {
             Tools.SetSelectedThickness(ToolValue.GetThickness(radio));
-        }
-    }
-
-    // 换工具即开始批注：穿透只在拨开关时打开
-    private void LeavePassThrough( )
-    {
-        if (cursorMode)
-        {
-            ApplyCursorMode(false);
         }
     }
 }
