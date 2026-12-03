@@ -1,4 +1,4 @@
-// 对应：LightBoard/MainWindow.SelectionStyle.cs。
+// 对应：LightBoard/MainWindow.Tools.cs。
 using System.Linq;
 using System.Windows;
 using System.Windows.Ink;

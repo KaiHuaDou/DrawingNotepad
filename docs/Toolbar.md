@@ -168,18 +168,18 @@ A3 的 `X` 由控件的 `Tag` 映射：
 | `DrawingAttributesNext`、`DrawingAttributes` 依赖属性、`CoerceDrawingAttributes`、`Normalize` | `LightBoard/InkCanvasNext/DrawingAttributesNext.cs` |
 | 内层笔触属性的观察 | `LightBoard/InkCanvasNext/TaperInkCanvas.cs`：`ObserveDefaultDrawingAttributes` |
 | 状态机的工具快照 | `LightBoard/InkCanvasNext/States.cs`：`Snapshot` |
-| A1 | `LightBoard/MainWindow.Handler.cs`：`ColorRadioChecked` |
-| A2 | 同上：`ThicknessRadioClick` |
-| A3、Tag 映射 | 同上：`ModeRadioChecked` |
-| A4 | `LightBoard/MainWindow.Toolbar.cs`：`HighlighterBoxClicked`、`CreateHighlighter` |
-| A5 | `LightBoard/MainWindow.Handler.cs`：`PasteClick` |
-| A6 | 同上：`CloneClick` |
-| A7 | 同上：`EraseAll` |
+| A1 | `LightBoard/MainWindow.Tools.cs`：`ColorRadioChecked`；行为在 `LightBoard/ToolSession.cs`：`SetColor` |
+| A2 | 同上：`ThicknessRadioClick`；行为在 `ToolSession.SetThickness` |
+| A3、工具值映射 | 同上：`ModeRadioChecked`；值取 `LightBoard/ToolValue.cs` 的 `Mode` 附加属性；行为在 `ToolSession.SetMode` |
+| A4 | `LightBoard/MainWindow.Tools.cs`：`HighlighterBoxClicked`；行为在 `ToolSession.SetHighlighter`、`CreateHighlighter` |
+| A5 | 同上：`PasteClick`；行为在 `ToolSession.SetStamp` |
+| A6 | 同上：`CloneClick`；行为同上 |
+| A7 | 同上：`EraseAll`；行为在 `ToolSession.Clear` |
 | A8 | `LightBoard/InkCanvasNext/Commands.cs`：`CancelExecuted`；窗口绑定在 `LightBoard/MainWindow.Commands.cs` |
 | A9 | `LightBoard/MainWindow.Commands.cs`：`MainWindowPreviewExecuted` |
 | A10 | `LightBoard/InkCanvasNext/InkCanvasNext.xaml.cs`：`ApplyStrokes`；翻页在 `LightBoard/MainWindow.Pages.cs` |
 | A11 | `LightBoard/MainWindow.xaml.cs`：`WindowDeactivated` |
-| 勾选刷新 | `LightBoard/MainWindow.Toolbar.cs`：`CanvasNextDrawingAttributesChanged`、`RefreshToolChecks` |
+| 勾选刷新 | `LightBoard/ToolSession.cs`：`Changed`；`LightBoard/MainWindow.Tools.cs`：`RenderTools` |
 
 ## 10. 核对顺序
 

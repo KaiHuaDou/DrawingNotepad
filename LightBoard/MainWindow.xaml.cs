@@ -49,10 +49,6 @@ public partial class MainWindow : Window
 
         ApplyToolbarScale( );
 
-        AutoRevert = SettingsStore.Current.EffectiveToolAutoRevert;
-        AutoRevertCount = SettingsStore.Current.EffectiveToolAutoRevertCount;
-        ShowRevertCount = SettingsStore.Current.EffectiveShowRevertCount;
-
         CanvasNext = new InkCanvasNext.InkCanvasNext(CanvasViewport.CanvasSize, CanvasViewport.InitialOffset, SettingsStore.Current.CreateCanvasOptions( ))
         {
             Background = MajorGridBrush
@@ -61,8 +57,6 @@ public partial class MainWindow : Window
         CanvasNext.SelectionChanged += CanvasNextSelectionChanged;
         CanvasNext.StrokesChanged += CanvasNextStrokesChanged;
         CanvasNext.ContentShifted += CanvasNextContentShifted;
-        CanvasNext.OperationCompleted += CanvasOperationCompleted;
-        CanvasNext.DrawingAttributesChanged += CanvasNextDrawingAttributesChanged;
         MainGrid.Children.Insert(0, CanvasNext);
         InitializeCommands( );
 
@@ -76,10 +70,10 @@ public partial class MainWindow : Window
         };
         UpdateEdgeHintMargin( );
 
-        colorRadio ??= DefaultColorRadio;
-        thicknessRadio ??= DefaultThicknessRadio;
-        pen = CanvasNext.DrawingAttributes.DrawingAttributes;
-        FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
+        Tools = new ToolSession(CanvasNext, CanvasNext.DrawingAttributes.DrawingAttributes);
+        Tools.Changed += (_, _) => RenderTools( );
+        Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
+
         BoardState.InitializePages( );
         BoardState.PageChanged += OnPageChanged;
 
@@ -93,9 +87,7 @@ public partial class MainWindow : Window
 
         ApplyAppearance( );
 
-        RefreshToolChecks( );
-        TrackToolIdentity( );
-        UpdateRevertLabel( );
+        RenderTools( );
 
         CanvasNext.ViewOrSelectionChanged += (_, _) => UpdateSelectionBorderPosition( );
         DebugLayer.Children.Add(new DebugVisual(CanvasNext));
@@ -135,9 +127,6 @@ public partial class MainWindow : Window
 
     private void CanvasNextSelectionChanged(object? o, EventArgs e)
     {
-        TrackSelectionSession( );
-        SyncSelectionStyle( );
-
         if (CanvasNext.DrawingAttributes.Mode != InkCanvasNextMode.Select || CanvasNext.SelectedCount == 0)
         {
             SelectionBorder.Visibility = Visibility.Collapsed;

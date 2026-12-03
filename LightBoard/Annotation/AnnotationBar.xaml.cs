@@ -58,8 +58,6 @@ public partial class AnnotationBar : Window
 
         Ink.SelectionChanged += CanvasNextSelectionChanged;
         Ink.StrokesChanged += CanvasNextStrokesChanged;
-        Ink.OperationCompleted += CanvasOperationCompleted;
-        Ink.DrawingAttributesChanged += CanvasNextDrawingAttributesChanged;
         Ink.ViewOrSelectionChanged += (_, _) => UpdateSelectionBorderPosition( );
         Ink.SizeChanged += (_, _) => SyncCanvasSize( );
 
@@ -67,7 +65,18 @@ public partial class AnnotationBar : Window
 
         InitializeCommands( );
         ApplyToolbarScale( );
-        InitializePen( );
+
+        Tools = new ToolSession(Ink, new DrawingAttributes
+        {
+            Color = Color.FromRgb(0xFF, 0x43, 0x45),
+            Width = 3,
+            Height = 3,
+            StylusTip = StylusTip.Ellipse,
+            FitToCurve = true
+        });
+        Tools.Changed += (_, _) => RenderTools( );
+        Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
+        RenderTools( );
 
         Loaded += (_, _) => PlaceBar( );
 

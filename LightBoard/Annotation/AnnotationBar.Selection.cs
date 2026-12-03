@@ -1,10 +1,7 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -12,11 +9,9 @@ using InkCanvasNext;
 
 namespace LightBoard;
 
-// 选区工具条：跟随定位、样式同步、命令与快捷键
+// 选区工具条：跟随定位、命令与快捷键
 public partial class AnnotationBar
 {
-    private const string SelectionColorGroup = "SelectionColorGroup";
-
     private Size? selectionBorderSize;
     private bool selectionBorderUpdating;
 
@@ -128,84 +123,12 @@ public partial class AnnotationBar
 
     private void CanvasNextSelectionChanged(object? o, EventArgs e)
     {
-        TrackSelectionSession( );
-        SyncSelectionStyle( );
         UpdateSelectionBorderVisibility( );
     }
 
     private void CanvasNextStrokesChanged(object? o, InkCanvasStrokesChangedEventArgs e)
     {
         UpdateSelectionBorderVisibility( );
-    }
-
-    private void SelectionStyleToggleClick(object o, RoutedEventArgs e)
-    {
-        var expanded = SelectionStyleToggle.IsChecked == true;
-        SelectionStyleToggle.Tag = expanded ? "\uE70D" : "\uE70E";
-        SelectionStyleRow.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-
-        // 尺寸参与定位：显隐后按新尺寸重新测量并贴合选区
-        selectionBorderSize = null;
-        SyncSelectionStyle( );
-        UpdateSelectionBorderPosition( );
-    }
-
-    private void SelectionColorClick(object o, RoutedEventArgs e)
-    {
-        if (o is not RadioButton { Background: SolidColorBrush brush })
-        {
-            return;
-        }
-
-        Ink.SetSelectedColor(brush.Color);
-    }
-
-    private void SelectionThicknessClick(object o, RoutedEventArgs e)
-    {
-        if (o is not RadioButton radio)
-        {
-            return;
-        }
-
-        Ink.SetSelectedThickness(radio.MinWidth);
-    }
-
-    /// <summary>
-    /// 勾选反映选中笔画的共同颜色与粗细；混色或没有对应档位时全不勾
-    /// </summary>
-    private void SyncSelectionStyle( )
-    {
-        var strokes = Ink.SelectedStrokes;
-        var hasColor = TryUniform(strokes, stroke => stroke.DrawingAttributes.Color, out var color);
-        var hasThickness = TryUniform(strokes, stroke => stroke.DrawingAttributes.Width, out var thickness);
-
-        foreach (var child in SelectionStyleRow.Children)
-        {
-            if (child is not RadioButton radio)
-            {
-                continue;
-            }
-
-            radio.IsChecked = radio.GroupName == SelectionColorGroup
-                ? hasColor && radio.Background is SolidColorBrush brush && brush.Color == color
-                : hasThickness && radio.MinWidth == thickness;
-        }
-    }
-
-    /// <summary>
-    /// 全部选中笔画的读取值一致时返回 true
-    /// </summary>
-    private static bool TryUniform<T>(IReadOnlyList<Stroke> strokes, Func<Stroke, T> read, out T value)
-    {
-        value = default!;
-        if (strokes.Count == 0)
-        {
-            return false;
-        }
-
-        var first = read(strokes[0]);
-        value = first;
-        return strokes.All(stroke => EqualityComparer<T>.Default.Equals(read(stroke), first));
     }
 
     // 快捷键挂在窗口上并指向画布：键盘输入不依赖画布是否拿到焦点
@@ -260,7 +183,7 @@ public partial class AnnotationBar
     {
         if (e.Command == InkCanvasNextCommands.Delete || e.Command == InkCanvasNextCommands.Cut)
         {
-            Ink.DrawingAttributes = Ink.DrawingAttributes with { Stamp = StampAction.None };
+            Tools.ClearStamp( );
         }
     }
 }

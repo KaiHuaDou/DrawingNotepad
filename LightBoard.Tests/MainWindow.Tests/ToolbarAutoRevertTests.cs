@@ -1,4 +1,4 @@
-// 对应：LightBoard/MainWindow.ToolAutoRevert.cs。
+// 对应：LightBoard/ToolSession.Revert.cs。
 using System.Windows.Ink;
 
 using InkCanvasNext;
@@ -14,8 +14,8 @@ public class ToolbarAutoRevertTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            host.Window.AutoRevert = true;
-            host.Window.AutoRevertCount = 1;
+            host.Window.Tools.AutoRevert = true;
+            host.Window.Tools.AutoRevertCount = 1;
             ToolDriver.Toggle(host.Window.HighlighterToggle, true);
             Assert.True(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
 
@@ -33,8 +33,8 @@ public class ToolbarAutoRevertTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            host.Window.AutoRevert = true;
-            host.Window.AutoRevertCount = 2;
+            host.Window.Tools.AutoRevert = true;
+            host.Window.Tools.AutoRevertCount = 2;
             ToolDriver.Toggle(host.Window.HighlighterToggle, true);
 
             host.Canvas.Strokes.Add(TestStrokes.MakeStroke( ));
@@ -50,8 +50,8 @@ public class ToolbarAutoRevertTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            host.Window.AutoRevert = true;
-            host.Window.AutoRevertCount = 2;
+            host.Window.Tools.AutoRevert = true;
+            host.Window.Tools.AutoRevertCount = 2;
             ToolDriver.Toggle(host.Window.HighlighterToggle, true);
 
             host.Canvas.Strokes.Add(TestStrokes.MakeStroke( ));
@@ -68,8 +68,8 @@ public class ToolbarAutoRevertTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            host.Window.AutoRevert = true;
-            host.Window.AutoRevertCount = 2;
+            host.Window.Tools.AutoRevert = true;
+            host.Window.Tools.AutoRevertCount = 2;
             ToolDriver.Toggle(host.Window.HighlighterToggle, true);
             host.Canvas.Strokes.Add(TestStrokes.MakeStroke( ));
 
@@ -87,7 +87,7 @@ public class ToolbarAutoRevertTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            host.Window.AutoRevert = false;
+            host.Window.Tools.AutoRevert = false;
             ToolDriver.Toggle(host.Window.HighlighterToggle, true);
 
             for (var i = 0; i < 3; i++)
@@ -106,8 +106,8 @@ public class ToolbarAutoRevertTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            host.Window.AutoRevert = true;
-            host.Window.AutoRevertCount = 1;
+            host.Window.Tools.AutoRevert = true;
+            host.Window.Tools.AutoRevertCount = 1;
             ToolEntry.Enter(host, InkCanvasNextMode.Select);
 
             var stroke = TestStrokes.MakeStroke( );
@@ -126,8 +126,8 @@ public class ToolbarAutoRevertTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            host.Window.AutoRevert = true;
-            host.Window.AutoRevertCount = 1;
+            host.Window.Tools.AutoRevert = true;
+            host.Window.Tools.AutoRevertCount = 1;
 
             ToolEntry.Enter(host, InkCanvasNextMode.Select);
             ToolEntry.Enter(host, InkCanvasNextMode.EraseArea);
@@ -144,21 +144,21 @@ public class ToolbarAutoRevertTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            host.Window.AutoRevert = true;
-            host.Window.AutoRevertCount = 3;
-            host.Window.ShowRevertCount = true;
+            host.Window.Tools.AutoRevert = true;
+            host.Window.Tools.AutoRevertCount = 3;
+            host.Window.Tools.ShowRevertCount = true;
 
             ToolEntry.Enter(host, InkCanvasNextMode.EraseArea);
 
             Assert.Equal("3", host.Canvas.EraserLabel);
 
-            host.Window.CountToolOperation( );
-            host.Window.CountToolOperation( );
+            host.Window.Tools.CountToolOperation( );
+            host.Window.Tools.CountToolOperation( );
 
             Assert.Equal("1", host.Canvas.EraserLabel);
             Assert.Equal(InkCanvasNextMode.EraseArea, host.Canvas.DrawingAttributes.Mode);
 
-            host.Window.CountToolOperation( );
+            host.Window.Tools.CountToolOperation( );
 
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
             Assert.Null(host.Canvas.EraserLabel);
@@ -171,9 +171,9 @@ public class ToolbarAutoRevertTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            host.Window.AutoRevert = true;
-            host.Window.AutoRevertCount = 3;
-            host.Window.ShowRevertCount = true;
+            host.Window.Tools.AutoRevert = true;
+            host.Window.Tools.AutoRevertCount = 3;
+            host.Window.Tools.ShowRevertCount = true;
 
             ToolEntry.Enter(host, InkCanvasNextMode.EraseArea);
             Assert.Equal("3", host.Canvas.EraserLabel);
@@ -190,16 +190,16 @@ public class ToolbarAutoRevertTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            host.Window.AutoRevert = true;
-            host.Window.AutoRevertCount = 2;
-            host.Window.ShowRevertCount = false;
+            host.Window.Tools.AutoRevert = true;
+            host.Window.Tools.AutoRevertCount = 2;
+            host.Window.Tools.ShowRevertCount = false;
 
             ToolEntry.Enter(host, InkCanvasNextMode.EraseArea);
 
             Assert.Null(host.Canvas.EraserLabel);
 
-            host.Window.CountToolOperation( );
-            host.Window.CountToolOperation( );
+            host.Window.Tools.CountToolOperation( );
+            host.Window.Tools.CountToolOperation( );
 
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
         });

@@ -57,7 +57,7 @@ public partial class MainWindow
         }
 
         settingsWindow = new SettingsWindow { Owner = this };
-        settingsWindow.Closed += (_, _) => FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
+        settingsWindow.Closed += (_, _) => Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
         settingsWindow.Show( );
     }
 
