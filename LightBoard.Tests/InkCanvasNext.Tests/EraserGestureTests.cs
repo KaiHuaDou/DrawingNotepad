@@ -369,6 +369,6 @@ public class EraserGestureTests
             Assert.Equal(TouchState.Idle, host.Canvas.State);
             Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
         });
-      }
+    }
 }
 

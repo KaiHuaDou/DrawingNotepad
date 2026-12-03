@@ -136,6 +136,6 @@ public class PanZoomGestureTests
 
             Assert.Equal((spacing + 10) / spacing, host.Canvas.CurrentScale, 3);
         });
-      }
+    }
 }
 

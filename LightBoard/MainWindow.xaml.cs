@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -38,6 +37,10 @@ public partial class MainWindow : Window
 
         // 图标提取要枚举进程并调 Shell，放到窗口显示后再取
         Loaded += (_, _) => Dispatcher.InvokeAsync(RefreshSwitchOutIcon, DispatcherPriority.Background);
+
+        // 覆盖层要等主窗口成为 Application.MainWindow 之后再建
+        Loaded += (_, _) => PresentationAnnotation.SetEnabled(true);
+        Closed += (_, _) => PresentationAnnotation.SetEnabled(false);
 
         if (Resources["MajorGridBrush"] is DrawingBrush gridBrush)
         {
@@ -239,24 +242,8 @@ public partial class MainWindow : Window
         CanvasNext.ResetTouchState( );
     }
 
-    // 穿透期间鼠标点不到工具栏，窗口在前台时给一条键盘退路
-    private void WindowPreviewKeyDown(object o, KeyEventArgs e)
-    {
-        if (!passThrough || e.Key != Key.Escape)
-        {
-            return;
-        }
-
-        ScreenAnnotationToggle.IsChecked = false;
-        ApplyAppearance( );
-        e.Handled = true;
-    }
-
     private void WindowSourceInitialized(object o, EventArgs e)
     {
-        // 工具栏动画、折叠与展开都会改位置，穿透时形状要跟着刷新
-        LayoutUpdated += (_, _) => UpdateWindowRegion( );
-
         if (PresentationSource.FromVisual(this) is HwndSource source)
         {
             source.AddHook(WindowMessageHook);
@@ -269,17 +256,11 @@ public partial class MainWindow : Window
     {
         const int SC_KEYMENU = 0xF100;
         const int SC_MOVE = 0xF010;
-        const int WM_HOTKEY = 0x0312;
         const int WM_MOVING = 0x0216;
         const int WM_SYS_COMMAND = 0x0112;
 
         switch (message)
         {
-            case WM_HOTKEY when wParam.ToInt64( ) == PassThroughHotkeyId:
-                ScreenAnnotationToggle.IsChecked = false;
-                ApplyAppearance( );
-                handled = true;
-                break;
             case WM_SYS_COMMAND:
                 var sc = wParam.ToInt64( ) & 0xFFF0;
                 if (sc == SC_KEYMENU && lParam == nint.Zero)

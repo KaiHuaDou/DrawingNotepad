@@ -33,23 +33,6 @@ public class ChromePaletteTests
     }
 
     [Fact]
-    public void WhiteUnderlay_WhileAnnotating_KeepsDarkChrome( )
-    {
-        UiThread.Run(( ) =>
-        {
-            using var host = new MainWindowHost( );
-            var darkForeground = ColorOf((Brush) host.Window.FindResource("ChromeForegroundBrush"));
-
-            ClickUnderlay(host, "纯白");
-            ClickMenuItem(host.Window.ScreenAnnotationMenuItem, true);
-            host.Window.UpdateLayout( );
-
-            Assert.Equal(darkForeground, ForegroundOf(host));
-            Assert.DoesNotContain(host.Window.Resources.MergedDictionaries, d => d.Contains("ChromeForegroundBrush"));
-        });
-    }
-
-    [Fact]
     public void WhiteUnderlay_AppliesToPopup( )
     {
         UiThread.Run(( ) =>
@@ -95,11 +78,5 @@ public class ChromePaletteTests
 
         radio.IsChecked = true;
         radio.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, radio));
-    }
-
-    private static void ClickMenuItem(MenuItem item, bool isChecked)
-    {
-        item.IsChecked = isChecked;
-        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
     }
 }

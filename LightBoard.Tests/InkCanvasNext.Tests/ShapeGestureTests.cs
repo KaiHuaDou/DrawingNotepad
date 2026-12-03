@@ -68,6 +68,6 @@ public class ShapeGestureTests
             a.Up(host.Target, P1);
             Assert.Empty(host.Canvas.Strokes);
         });
-      }
+    }
 }
 

@@ -10,7 +10,6 @@
         Background="Transparent"
         Closing="WindowClosing"
         Deactivated="WindowDeactivated"
-        PreviewKeyDown="WindowPreviewKeyDown"
         ResizeMode="NoResize"
         SourceInitialized="WindowSourceInitialized"
         WindowStartupLocation="CenterScreen"
@@ -252,11 +251,6 @@
                     <ToggleButton x:Name="MoreToggle"
                                   Style="{StaticResource ChevronToggleStyle}"
                                   Click="MoreToggleClick" Tag="&#xE70E;" />
-                    <ToggleButton x:Name="ScreenAnnotationToggle"
-                                  Visibility="Collapsed"
-                                  Style="{StaticResource ToggleStyle}"
-                                  Click="ScreenAnnotationToggleClick"
-                                  Tag="&#xE8B0;" />
                     <RadioButton x:Name="SelectRadio"
                                  Style="{StaticResource RadioStyle}"
                                  Click="ModeRadioChecked" GroupName="EditGroup" Tag="&#xEF20;" />
@@ -462,9 +456,17 @@
                     <Separator Style="{StaticResource MenuSeparatorStyle}" />
                     <MenuItem x:Name="ScreenAnnotationMenuItem" Header="屏幕批注"
                               Style="{StaticResource MenuItemStyle}"
-                              Click="ScreenAnnotationMenuItemClick" IsCheckable="True">
+                              Click="ScreenAnnotationClick" IsCheckable="True">
                         <MenuItem.Icon>
                             <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE7A1;" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="PresentationAnnotationMenuItem" Header="放映批注"
+                              IsChecked="True"
+                              Style="{StaticResource MenuItemStyle}"
+                              Click="PresentationAnnotationClick" IsCheckable="True">
+                        <MenuItem.Icon>
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE7C3;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem x:Name="VideoMenuItem" Header="视频展台"

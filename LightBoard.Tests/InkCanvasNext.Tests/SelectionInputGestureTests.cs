@@ -256,6 +256,6 @@ public class SelectionInputGestureTests
             Assert.Equal(TouchState.Idle, host.Canvas.State);
             Assert.Null(host.Canvas.GetSelectionScreenBounds(host.Canvas));
         });
-      }
+    }
 }
 

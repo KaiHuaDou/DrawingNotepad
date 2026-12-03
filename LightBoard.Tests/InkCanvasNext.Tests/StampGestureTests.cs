@@ -37,6 +37,6 @@ public class StampGestureTests
             Assert.Equal(TouchState.Idle, host.Canvas.State);
             Assert.Empty(host.Canvas.Strokes);
         });
-      }
+    }
 }
 

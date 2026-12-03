@@ -163,5 +163,5 @@ public class SelectionHandleGestureTests
             AssertPoint(points[0], 230, 100);
             AssertPoint(points[1], 250, 103);
         });
-      }
+    }
 }

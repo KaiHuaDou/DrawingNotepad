@@ -34,9 +34,17 @@ public partial class App : Application, ISingleInstance
 
     public static void LogException(Exception e)
     {
+        LogMessage($"{e.Message}\n{e.StackTrace}");
+    }
+
+    /// <summary>
+    /// 追加一条诊断记录；写盘失败忽略
+    /// </summary>
+    public static void LogMessage(string message)
+    {
         try
         {
-            File.AppendAllText(Path.Join(AppPath, "error.log"), $"\nTime:{DateTime.Now:yyyy-MM-dd HH:mm:ss}\n{e.Message}\n{e.StackTrace}\n");
+            File.AppendAllText(Path.Join(AppPath, "error.log"), $"\nTime:{DateTime.Now:yyyy-MM-dd HH:mm:ss}\n{message}\n");
         }
         catch { }
     }

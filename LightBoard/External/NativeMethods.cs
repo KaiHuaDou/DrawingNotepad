@@ -6,7 +6,9 @@ using System.Windows;
 
 using Windows.Win32;
 using Windows.Win32.Foundation;
+using Windows.Win32.Graphics.Dwm;
 using Windows.Win32.Graphics.Gdi;
+using Windows.Win32.System.Com;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
 using Windows.Win32.UI.WindowsAndMessaging;
 
@@ -14,7 +16,255 @@ namespace LightBoard.External;
 
 internal static class NativeMethods
 {
-    private const uint VirtualKeyF9 = 0x70;
+    private const string SlideShowWindowClass = "screenClass";
+
+    private const string PowerPointProcess = "POWERPNT";
+
+    /// <summary>
+    /// 找 PowerPoint 全屏放映窗口的句柄；没有放映时返回 0。
+    /// 放映窗口的类名固定为 screenClass，COM 的 SlideShowWindow.HWND 在晚绑定时读不到
+    /// </summary>
+    public static IntPtr FindSlideShowWindow( )
+    {
+        var found = IntPtr.Zero;
+
+        _ = PInvoke.EnumWindows((hWnd, _) =>
+        {
+            if (!PInvoke.IsWindowVisible(hWnd))
+            {
+                return true;
+            }
+
+            Span<char> name = stackalloc char[64];
+            var length = PInvoke.GetClassName(hWnd, name);
+            if (length <= 0 || !name[..length].SequenceEqual(SlideShowWindowClass))
+            {
+                return true;
+            }
+
+            PInvoke.GetWindowThreadProcessId(hWnd, out var processId);
+
+            try
+            {
+                using var process = Process.GetProcessById((int) processId);
+                if (!process.ProcessName.Equals(PowerPointProcess, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            catch (ArgumentException)
+            {
+                return true;
+            }
+
+            found = hWnd;
+            return false;
+        }, 0);
+
+        return found;
+    }
+
+    /// <summary>
+    /// DWM 合成是否开启；关闭时窗口无法透出下层内容
+    /// </summary>
+    public static bool IsCompositionEnabled( )
+    {
+        return PInvoke.DwmIsCompositionEnabled(out var enabled).Succeeded && enabled;
+    }
+
+    /// <summary>
+    /// 取窗口的物理像素矩形
+    /// </summary>
+    public static bool TryGetWindowBounds(IntPtr hWnd, out (int Left, int Top, int Width, int Height) bounds)
+    {
+        bounds = default;
+
+        if (hWnd == IntPtr.Zero || !PInvoke.GetWindowRect((HWND) hWnd, out var rect))
+        {
+            return false;
+        }
+
+        bounds = (rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
+        return true;
+    }
+
+    /// <summary>
+    /// 把窗口按物理像素钉在指定矩形上并置顶，不激活它
+    /// </summary>
+    public static void PinTopmost(IntPtr hWnd, (int Left, int Top, int Width, int Height) bounds)
+    {
+        if (hWnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        PInvoke.SetWindowPos(
+            (HWND) hWnd,
+            new HWND(-1), // HWND_TOPMOST
+            bounds.Left,
+            bounds.Top,
+            bounds.Width,
+            bounds.Height,
+            SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
+    }
+
+    /// <summary>
+    /// 取运行对象表中以程序标识的类名字象注册的 COM 对象，没有时返回 null
+    /// </summary>
+    /// <param name="progId">程序标识，如 PowerPoint.Application</param>
+    public static object? GetRunningObject(string progId)
+    {
+        if (PInvoke.CLSIDFromProgID(progId, out var clsid).Failed)
+        {
+            return null;
+        }
+
+        var target = "!" + clsid.ToString("B").ToUpperInvariant( );
+        var found = GetRunningObjects(name => string.Equals(name, target, StringComparison.OrdinalIgnoreCase));
+
+        var value = found.Count > 0 ? found[0] : null;
+
+        for (var i = 1; i < found.Count; i++)
+        {
+            _ = Marshal.ReleaseComObject(found[i]);
+        }
+
+        return value;
+    }
+
+    /// <summary>
+    /// 枚举运行对象表，返回名字满足 <paramref name="match"/> 的 COM 对象；返回的对象由调用方接管
+    /// </summary>
+    public static unsafe List<object> GetRunningObjects(Func<string, bool> match)
+    {
+        var found = new List<object>( );
+
+        if (PInvoke.GetRunningObjectTable(0, out var table).Failed || table is null)
+        {
+            return found;
+        }
+
+        IBindCtx? context = null;
+        IEnumMoniker? monikers = null;
+        try
+        {
+            table.EnumRunning(out monikers);
+
+            _ = PInvoke.CreateBindCtx(0, out context);
+
+            var items = new IMoniker[1];
+
+            // 一次只取一个，S_FALSE 即枚举到底
+            while (monikers.Next(1, items, null) == 0)
+            {
+                var moniker = items[0];
+                try
+                {
+                    var name = GetMonikerName(moniker, context);
+                    if (name is null || !match(name))
+                    {
+                        continue;
+                    }
+
+                    object? value = null;
+                    try
+                    {
+                        table.GetObject(moniker, out value);
+                    }
+                    catch (Exception e) when (e is COMException or InvalidCastException)
+                    {
+                        continue;
+                    }
+
+                    if (value is not null)
+                    {
+                        found.Add(value);
+                    }
+                }
+                finally
+                {
+                    _ = Marshal.ReleaseComObject(moniker);
+                }
+            }
+        }
+        finally
+        {
+            if (monikers is not null)
+            {
+                _ = Marshal.ReleaseComObject(monikers);
+            }
+
+            if (context is not null)
+            {
+                _ = Marshal.ReleaseComObject(context);
+            }
+
+            _ = Marshal.ReleaseComObject(table);
+        }
+
+        return found;
+    }
+
+    private static unsafe string? GetMonikerName(IMoniker moniker, IBindCtx? context)
+    {
+        PWSTR raw;
+        moniker.GetDisplayName(context, null, &raw);
+        if (raw.Value is null)
+        {
+            return null;
+        }
+
+        var name = raw.ToString( );
+        Marshal.FreeCoTaskMem((IntPtr) raw.Value);
+        return name;
+    }
+
+    /// <summary>
+    /// 分层窗口样式；DWM 合成下 WPF 画面按像素的 alpha 透出下层
+    /// </summary>
+    public static void SetLayered(IntPtr hWnd, bool layered)
+    {
+        if (hWnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var style = (long) PInvoke.GetWindowLong((HWND) hWnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+        var target = layered ? style | 0x00080000L : style & ~0x00080000L;
+        if (target != style)
+        {
+            _ = PInvoke.SetWindowLong((HWND) hWnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, (int) target);
+        }
+    }
+
+    /// <summary>
+    /// 取窗口所在显示器的物理像素矩形
+    /// </summary>
+    public static bool TryGetMonitorBounds(IntPtr hWnd, out (int Left, int Top, int Width, int Height) bounds)
+    {
+        bounds = default;
+
+        if (hWnd == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        var monitor = PInvoke.MonitorFromWindow((HWND) hWnd, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
+        if (monitor.IsNull)
+        {
+            return false;
+        }
+
+        var info = new MONITORINFO { cbSize = (uint) Marshal.SizeOf<MONITORINFO>( ) };
+        if (!PInvoke.GetMonitorInfo(monitor, ref info))
+        {
+            return false;
+        }
+
+        var rect = info.rcMonitor;
+        bounds = (rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
+        return true;
+    }
 
     /// <summary>
     /// 窗口形状：只保留给定矩形，其余不属窗口，鼠标与笔直接落到后方
@@ -55,26 +305,6 @@ internal static class NativeMethods
         }
 
         _ = PInvoke.SetWindowRgn((HWND) hWnd, default, true);
-    }
-
-    /// <summary>
-    /// 穿透期的全局恢复键：穿透后前台可能落在别的应用，窗口键盘收不到，只有系统级热键还能用
-    /// </summary>
-    public static void SetPassThroughHotkey(IntPtr hWnd, int id, bool enabled)
-    {
-        if (hWnd == IntPtr.Zero)
-        {
-            return;
-        }
-
-        if (enabled)
-        {
-            _ = PInvoke.RegisterHotKey((HWND) hWnd, id, HOT_KEY_MODIFIERS.MOD_NOREPEAT, VirtualKeyF9);
-        }
-        else
-        {
-            _ = PInvoke.UnregisterHotKey((HWND) hWnd, id);
-        }
     }
 
     public static void SwitchTo(string processName)

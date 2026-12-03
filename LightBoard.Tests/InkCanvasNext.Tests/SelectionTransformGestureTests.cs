@@ -311,6 +311,6 @@ public class SelectionTransformGestureTests
             c.Up(host.Target, cPoint);
             Assert.NotNull(host.Canvas.GetSelectionScreenBounds(host.Canvas));
         });
-      }
+    }
 }
 

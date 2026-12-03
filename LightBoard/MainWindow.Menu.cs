@@ -38,6 +38,16 @@ public partial class MainWindow
         DebugLayer.Visibility = isChecked ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void PresentationAnnotationClick(object o, RoutedEventArgs e)
+    {
+        PresentationAnnotation.SetEnabled(PresentationAnnotationMenuItem.IsChecked);
+    }
+
+    private void ScreenAnnotationClick(object o, RoutedEventArgs e)
+    {
+        ScreenAnnotation.SetEnabled(this, ScreenAnnotationMenuItem.IsChecked);
+    }
+
     private void SettingsClick(object o, RoutedEventArgs e)
     {
         if (settingsWindow?.IsLoaded == true)
