@@ -16,6 +16,8 @@ public partial class MainWindow
         var underlay = CurrentUnderlay( );
         BoardState.Underlay = underlay;
 
+        MatchPenToUnderlay(underlay);
+
         ApplyChromePalette(underlay == Underlay.White);
 
         CanvasNext.Background = UnderlayBrush(underlay);

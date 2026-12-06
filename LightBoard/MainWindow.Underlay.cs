@@ -65,6 +65,28 @@ public partial class MainWindow
         };
     }
 
+    /// <summary>
+    /// 笔色与底色同极时换成另一档：纯白底色不留在白笔上，纯黑与网格底色不留在黑笔上
+    /// </summary>
+    /// <param name="underlay">刚选定的底色</param>
+    private void MatchPenToUnderlay(Underlay underlay)
+    {
+        var light = underlay == Underlay.White;
+        var clash = light ? ColorOf(DefaultColorRadio) : ColorOf(BlackColorRadio);
+        var contrast = light ? ColorOf(BlackColorRadio) : ColorOf(DefaultColorRadio);
+
+        if (Tools.Color == clash)
+        {
+            Tools.SetColor(contrast);
+        }
+    }
+
+    // 色块的 Background 就是笔色来源，这里不另写一份色值
+    private static Color ColorOf(RadioButton radio)
+    {
+        return ((SolidColorBrush) radio.Background).Color;
+    }
+
     private void UnderlayRadioClick(object o, RoutedEventArgs e)
     {
         if (o is not RadioButton { IsChecked: true })

@@ -36,6 +36,62 @@ public class BackgroundSwitchTests
         });
     }
 
+    [Fact]
+    public void UnderlayWhite_OnWhitePen_SwitchesToBlackPen( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            var white = host.Window.DefaultColorRadio;
+            var black = host.Window.BlackColorRadio;
+            Assert.Equal(MainWindowHost.ColorOf(white), PenColor(host));
+
+            ClickRadio(host, UnderlayRadio(host, "纯白"));
+
+            Assert.Equal(MainWindowHost.ColorOf(black), PenColor(host));
+            ToolbarAssertions.AssertConsistent(host);
+        });
+    }
+
+    [Fact]
+    public void UnderlayBlack_OnBlackPen_SwitchesToWhitePen( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            ToolDriver.ClickRadio(host, host.Window.BlackColorRadio);
+            Assert.Equal(MainWindowHost.ColorOf(host.Window.BlackColorRadio), PenColor(host));
+
+            ClickRadio(host, UnderlayRadio(host, "纯黑"));
+
+            Assert.Equal(MainWindowHost.ColorOf(host.Window.DefaultColorRadio), PenColor(host));
+            ToolbarAssertions.AssertConsistent(host);
+        });
+    }
+
+    [Fact]
+    public void UnderlayWhite_OnOtherPen_KeepsColor( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            var color = host.ColorRadios.First(r => r.IsChecked != true
+                && !ReferenceEquals(r, host.Window.DefaultColorRadio)
+                && !ReferenceEquals(r, host.Window.BlackColorRadio));
+            ToolDriver.ClickRadio(host, color);
+
+            ClickRadio(host, UnderlayRadio(host, "纯白"));
+
+            Assert.Equal(MainWindowHost.ColorOf(color), PenColor(host));
+            ToolbarAssertions.AssertConsistent(host);
+        });
+    }
+
+    private static Color PenColor(MainWindowHost host)
+    {
+        return host.Canvas.DrawingAttributes.DrawingAttributes.Color;
+    }
+
     private static RadioButton UnderlayRadio(MainWindowHost host, string content)
     {
         return host.RadiosInGroup("UnderlayGroup").Single(r => (r.Content as string)?.Trim( ) == content);

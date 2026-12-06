@@ -232,15 +232,6 @@
                                              local:ToolValue.Thickness="15" Click="ThicknessRadioClick"
                                              GroupName="ThicknessGroup" />
                             </StackPanel>
-                            <Border Style="{StaticResource ToolSeparatorStyle}" />
-                            <ToggleButton x:Name="HighlighterToggle"
-                                          Style="{StaticResource ToggleStyle}"
-                                          Click="HighlighterBoxClicked" Content="荧光笔" Tag="&#xE7E6;" />
-                            <Border Style="{StaticResource ToolSeparatorStyle}" />
-                            <ToggleButton x:Name="LaserPenToggle"
-                                          IsEnabled="False"
-                                          Style="{StaticResource ToggleStyle}"
-                                          Content="激光笔" Tag="&#xED64;" />
                         </StackPanel>
                     </Border>
                     <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
@@ -276,6 +267,15 @@
                     </Border>
                     <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
                         <StackPanel Orientation="Horizontal">
+                            <ToggleButton x:Name="HighlighterToggle"
+                                          Style="{StaticResource ToggleStyle}"
+                                          Click="HighlighterBoxClicked" Content="荧光笔" Tag="&#xE7E6;" />
+                            <Border Style="{StaticResource ToolSeparatorStyle}" />
+                            <ToggleButton x:Name="LaserPenToggle"
+                                          IsEnabled="False"
+                                          Style="{StaticResource ToggleStyle}"
+                                          Content="激光笔" Tag="&#xED64;" />
+                            <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <ToggleButton x:Name="PasteButton"
                                           Style="{StaticResource ToggleStyle}"
                                           Click="PasteClick" Content="粘贴" Tag="&#xE77F;" />
@@ -300,7 +300,8 @@
                     </Border>
                     <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
                         <StackPanel x:Name="ColorRow" Orientation="Horizontal">
-                            <RadioButton Style="{StaticResource ColorRadioStyle}"
+                            <RadioButton x:Name="BlackColorRadio"
+                                         Style="{StaticResource ColorRadioStyle}"
                                          Background="#1E1E1E"
                                          Click="ColorRadioChecked" GroupName="ColorGroup" />
                             <RadioButton x:Name="DefaultColorRadio"
@@ -482,15 +483,13 @@
                                                 <Border x:Name="ViewportSurface"
                                                         Margin="-12"
                                                         Background="Transparent"
-                                                        Cursor="SizeAll"
-                                                        LostMouseCapture="PageViewportLostMouseCapture"
+                                                        Cursor="SizeAll" LostMouseCapture="PageViewportLostMouseCapture"
                                                         LostTouchCapture="PageViewportLostTouchCapture"
                                                         PreviewMouseLeftButtonDown="PageViewportMouseDown"
                                                         PreviewMouseLeftButtonUp="PageViewportMouseUp"
                                                         PreviewMouseMove="PageViewportMouseMove"
                                                         PreviewTouchDown="PageViewportTouchDown"
-                                                        PreviewTouchMove="PageViewportTouchMove"
-                                                        PreviewTouchUp="PageViewportTouchUp" />
+                                                        PreviewTouchMove="PageViewportTouchMove" PreviewTouchUp="PageViewportTouchUp" />
                                             </Grid>
                                             <TextBlock Margin="7,5,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                                                        Foreground="{DynamicResource ChromeForegroundBrush}"
