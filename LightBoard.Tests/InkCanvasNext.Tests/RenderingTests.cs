@@ -14,9 +14,9 @@ public class RenderingTests
     {
         StaTest.Run(( ) =>
         {
-            var bitmap = StrokeCollectionExtension.PreviewEmpty(Colors.Red);
+            var empty = StrokeCollectionExtension.PreviewEmpty(Colors.Red);
 
-            AssertPixel(bitmap, 0, 0, Colors.Red);
+            AssertPixel(empty.Bitmap, 0, 0, Colors.Red);
         });
     }
 
@@ -25,9 +25,32 @@ public class RenderingTests
     {
         StaTest.Run(( ) =>
         {
-            var bitmap = new StrokeCollection( ).Preview(canvas: Colors.Red);
+            var preview = new StrokeCollection( ).Preview(canvas: Colors.Red);
 
-            AssertPixel(bitmap, 10, 10, Colors.Red);
+            AssertPixel(preview.Bitmap, 10, 10, Colors.Red);
+        });
+    }
+
+    [Fact]
+    public void Preview_NonEmptyContent_PutsBoundsCenterAtBitmapCenter( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var strokes = new StrokeCollection
+            {
+                new Stroke(
+                [new StylusPoint(100, 40), new StylusPoint(900, 640)],
+                new DrawingAttributes { Color = Colors.Black, Width = 8, Height = 8 })
+            };
+            var bounds = strokes.GetBounds( );
+
+            var preview = strokes.Preview( );
+
+            Assert.NotNull(preview.Fit);
+            var center = preview.Fit!.Value.ToPreview(
+                new Point(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2));
+            Assert.Equal(StrokeCollectionExtension.PreviewWidth / 2.0, center.X, 6);
+            Assert.Equal(StrokeCollectionExtension.PreviewHeight / 2.0, center.Y, 6);
         });
     }
 

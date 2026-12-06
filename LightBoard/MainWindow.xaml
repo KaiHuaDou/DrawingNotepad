@@ -446,8 +446,52 @@
                             <GridViewColumn>
                                 <GridViewColumn.CellTemplate>
                                     <DataTemplate DataType="local:Page">
-                                        <Grid Margin="0,5">
-                                            <Image Source="{Binding Preview}" />
+                                        <Grid Margin="0,5" ClipToBounds="True">
+                                            <Image Source="{Binding Preview.Bitmap}" />
+                                            <Grid x:Name="ViewportFrame"
+                                                  Width="{Binding ViewportWidth}"
+                                                  Height="{Binding ViewportHeight}"
+                                                  HorizontalAlignment="Left" VerticalAlignment="Top">
+                                                <Grid.RenderTransform>
+                                                    <TranslateTransform X="{Binding ViewportLeft}" Y="{Binding ViewportTop}" />
+                                                </Grid.RenderTransform>
+                                                <Grid.Style>
+                                                    <Style TargetType="Grid">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListViewItem}}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Grid.Style>
+                                                <Border x:Name="ViewportBox"
+                                                        Background="{DynamicResource PageViewportFillBrush}"
+                                                        BorderBrush="{DynamicResource PageViewportBorderBrush}"
+                                                        BorderThickness="2">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HasViewportRect}" Value="False">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
+                                                <Border x:Name="ViewportSurface"
+                                                        Margin="-12"
+                                                        Background="Transparent"
+                                                        Cursor="SizeAll"
+                                                        LostMouseCapture="PageViewportLostMouseCapture"
+                                                        LostTouchCapture="PageViewportLostTouchCapture"
+                                                        PreviewMouseLeftButtonDown="PageViewportMouseDown"
+                                                        PreviewMouseLeftButtonUp="PageViewportMouseUp"
+                                                        PreviewMouseMove="PageViewportMouseMove"
+                                                        PreviewTouchDown="PageViewportTouchDown"
+                                                        PreviewTouchMove="PageViewportTouchMove"
+                                                        PreviewTouchUp="PageViewportTouchUp" />
+                                            </Grid>
                                             <TextBlock Margin="7,5,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"
                                                        Foreground="{DynamicResource ChromeForegroundBrush}"
                                                        FontSize="20"

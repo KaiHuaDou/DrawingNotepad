@@ -90,7 +90,12 @@ public partial class MainWindow : Window
 
         RenderTools( );
 
-        CanvasNext.ViewOrSelectionChanged += (_, _) => UpdateSelectionBorderPosition( );
+        CanvasNext.ViewOrSelectionChanged += (_, _) =>
+        {
+            UpdateSelectionBorderPosition( );
+            SyncCurrentPageViewport( );
+        };
+        CanvasNext.SizeChanged += (_, _) => SyncCurrentPageViewport( );
         DebugLayer.Children.Add(new DebugVisual(CanvasNext));
         HelpLayer.Children.Add(CreateHelpVisual( ));
 

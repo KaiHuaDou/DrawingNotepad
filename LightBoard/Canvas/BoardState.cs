@@ -178,10 +178,7 @@ public static class BoardState
             Background = p.Background,
         };
 
-        if (p.Background is not null)
-        {
-            page.InvalidatePreview( );
-        }
+        page.InvalidatePreview( );
 
         Pages.Add(page);
         MarkChanged( );

@@ -1,4 +1,5 @@
 using System;
+using System.Windows;
 using System.Windows.Media;
 
 namespace InkCanvasNext;
@@ -23,6 +24,14 @@ public partial class InkCanvasNext
         return double.IsFinite(value.Scale)
             && double.IsFinite(value.OffsetX)
             && double.IsFinite(value.OffsetY);
+    }
+
+    /// <summary>
+    /// 按视口位移平移视图，不做画布预取；一次写入完成缩放与两个偏移的夹紧与通知
+    /// </summary>
+    public void PanViewport(Vector viewportDelta)
+    {
+        ApplyView(CurrentView.Pan(viewportDelta), prefetchRightBottom: false, prefetchLeftTop: false);
     }
 
     /// <summary>

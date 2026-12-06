@@ -86,9 +86,9 @@ public static class StrokeCollectionExtension
     }
 
     /// <summary>
-    /// 生成空缩略图；canvas 为底色
+    /// 生成空缩略图；canvas 为底色，Fit 为 null
     /// </summary>
-    public static RenderTargetBitmap PreviewEmpty(Color? canvas = null)
+    public static PreviewResult PreviewEmpty(Color? canvas = null)
     {
         var visual = new DrawingVisual( );
         using (var context = visual.RenderOpen( ))
@@ -99,13 +99,14 @@ public static class StrokeCollectionExtension
         var bitmap = new RenderTargetBitmap(PreviewWidth, PreviewHeight, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(visual);
         bitmap.Freeze( );
-        return bitmap;
+        return new PreviewResult(bitmap, null);
     }
 
     /// <summary>
     /// 生成页面缩略图；canvas 为底色。可在后台线程调用，background 须已冻结
+    /// 内容边界退化时位图仍有底色，Fit 为 null
     /// </summary>
-    public static RenderTargetBitmap Preview(
+    public static PreviewResult Preview(
         this StrokeCollection strokes,
         ImageSource? background = null,
         Rect? box = null,
@@ -114,6 +115,7 @@ public static class StrokeCollectionExtension
         var bounds = strokes.NaturalBounds(background, box);
 
         var matrix = Matrix.Identity;
+        PreviewFit? fit = null;
 
         if (!bounds.IsEmpty)
         {
@@ -121,11 +123,15 @@ public static class StrokeCollectionExtension
             var scaleY = PreviewHeight / bounds.Height;
             var scale = Math.Min(scaleX, scaleY);
 
-            var centerX = bounds.Left + bounds.Width / 2;
-            var centerY = bounds.Top + bounds.Height / 2;
-            matrix = new Matrix(scale, 0, 0, scale,
-                PreviewWidth / 2 - centerX * scale,
-                PreviewHeight / 2 - centerY * scale);
+            if (double.IsFinite(scale) && scale > 0)
+            {
+                var centerX = bounds.Left + bounds.Width / 2;
+                var centerY = bounds.Top + bounds.Height / 2;
+                var offsetX = PreviewWidth / 2 - centerX * scale;
+                var offsetY = PreviewHeight / 2 - centerY * scale;
+                matrix = new Matrix(scale, 0, 0, scale, offsetX, offsetY);
+                fit = new PreviewFit(scale, offsetX, offsetY);
+            }
         }
 
         var visual = strokes.CreateVisual(
@@ -134,7 +140,7 @@ public static class StrokeCollectionExtension
         var render = new RenderTargetBitmap(PreviewWidth, PreviewHeight, 96, 96, PixelFormats.Pbgra32);
         render.Render(visual);
         render.Freeze( );
-        return render;
+        return new PreviewResult(render, fit);
     }
 
     private static SolidColorBrush CreateBrush(Color color)

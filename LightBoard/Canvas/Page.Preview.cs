@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Ink;
-using System.Windows.Media;
 using System.Windows.Threading;
 
 using InkCanvasNext;
@@ -15,12 +14,13 @@ public partial class Page
 {
     private bool previewRendering;
     private int previewVersion;
+    private Vector contentShift;
 
     /// <summary>
-    /// 页面缩略图；尚未生成时为占位图
+    /// 页面缩略图与内容变换；尚未生成时为占位图
     /// 过期时在后台重建，完成后触发绑定刷新
     /// </summary>
-    public ImageSource Preview
+    public PreviewResult Preview
     {
         get
         {
@@ -28,7 +28,12 @@ public partial class Page
             return field;
         }
 
-        private set;
+        internal set
+        {
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Preview)));
+            RaiseViewportChanged( );
+        }
     } = StrokeCollectionExtension.PreviewEmpty( );
 
     internal bool PreviewStale { get; private set; }
@@ -71,10 +76,11 @@ public partial class Page
         var image = background is null ? null : DocumentRegistry.Image(background);
         var box = background?.Box;
         var canvas = BoardState.Underlay.ToColor( );
+        var shiftAtStart = contentShift;
 
         Task.Run(( ) =>
         {
-            ImageSource? rendered = null;
+            PreviewResult? rendered = null;
             try
             {
                 // 笔画在 UI 线程仍可能被变换，深拷贝读到的是那一刻的内容
@@ -92,10 +98,11 @@ public partial class Page
             {
                 try
                 {
-                    if (rendered is not null)
+                    if (rendered is { } result)
                     {
-                        Preview = rendered;
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Preview)));
+                        // 渲染期间内容又整体平移过：位图逐像素不变，只有变换原点要跟上
+                        var shift = contentShift - shiftAtStart;
+                        Preview = shift == default ? result : result with { Fit = result.Fit?.Rebase(shift) };
                     }
                 }
                 finally
@@ -105,5 +112,16 @@ public partial class Page
                 }
             });
         });
+    }
+
+    private void ShiftPreviewFit(Vector shift)
+    {
+        var current = Preview;
+        if (current.Fit is not { } fit)
+        {
+            return;
+        }
+
+        Preview = current with { Fit = fit.Rebase(shift) };
     }
 }

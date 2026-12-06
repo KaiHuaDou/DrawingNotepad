@@ -14,6 +14,8 @@
     <SolidColorBrush x:Key="ChromeDangerBrush" Color="#FF5767" />
     <SolidColorBrush x:Key="ChromeTextBrush" Color="#AAFFFFFF" />
     <SolidColorBrush x:Key="ChromeEdgeBrush" Color="#EEEEEEEE" />
+    <SolidColorBrush x:Key="PageViewportBorderBrush" Color="#FFFCFCFC" />
+    <SolidColorBrush x:Key="PageViewportFillBrush" Color="#22FFFFFF" />
     <SolidColorBrush x:Key="PopupSurfaceBrush" Color="#FB0F0F16" />
     <SolidColorBrush x:Key="PopupBorderBrush" Color="#33FFFFFF" />
     <SolidColorBrush x:Key="PopupSeparatorBrush" Color="#33FFFFFF" />

@@ -24,7 +24,7 @@ public class PagePreviewTests
             page.RefreshPreview( );
 
             Assert.Single(page.Strokes);
-            Assert.NotNull(page.Preview);
+            Assert.NotNull(page.Preview.Bitmap);
         });
     }
 }

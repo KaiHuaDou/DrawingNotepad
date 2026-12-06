@@ -105,6 +105,9 @@ public partial class MainWindow
     // 供测试宿主退订静态 PageChanged 事件，避免跨用例持有窗口引用
     internal void OnPageChanged(object? sender, EventArgs e)
     {
+        // 翻页可能由快捷键或删除页触发，指针还按在旧页的框上
+        EndViewportDrag( );
+
         var target = BoardState.PageIndex;
 
         UpdatePageUI( );
@@ -121,6 +124,10 @@ public partial class MainWindow
         CanvasNext.Strokes = page.Strokes;
         CanvasNext.SetDocumentPage(DocumentRegistry.Image(page.Background), page.Background?.Box);
         CanvasNext.CurrentView = new View(page.Scale, page.OffsetX, page.OffsetY);
+
+        // 构造期的首发早于事件订阅；新旧页视图相同时 CurrentView 也不发通知
+        SyncCurrentPageViewport( );
+
         CanvasNext.SwapHistory(out _, page.History);
 
         // 视频层显隐随页面走
@@ -137,6 +144,13 @@ public partial class MainWindow
     // 列表是像素滚动,偏移与可滚高度都以 DIP 计;滚轮与触控板的小增量都按 delta 直接跟手,不做缓动
     private void PagePreviewsBoxMouseWheel(object o, MouseWheelEventArgs e)
     {
+        // 拖动期间列表偏移必须固定：框的位移按列表坐标系累计
+        if (viewportDragging)
+        {
+            e.Handled = true;
+            return;
+        }
+
         var scroll = pageScroll ??= FindScrollViewer(PagePreviewsBox);
         if (scroll is null)
         {
