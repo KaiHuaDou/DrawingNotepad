@@ -15,7 +15,7 @@ public class MultiTouchFrameTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { MultiDrawFromDrawOnly = false });
             var finger1 = host.Device( );
             var finger2 = host.Device( );
 
@@ -39,7 +39,7 @@ public class MultiTouchFrameTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { MultiDrawFromDrawOnly = false });
             var finger1 = host.Device( );
             var finger2 = host.Device( );
             var farPoint = TestPoints.FarFrom(host, P1);

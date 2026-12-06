@@ -14,6 +14,7 @@
 - `p`: 掌擦触点数，设置中二选一（4 或 5，默认 5），构造期由 `InkCanvasNextOptions.PalmEraseFingers` 设定。
 - `a`: 面积通道的手掌触点数（`touches` 中 `Kind == Palm` 的数量），运行期可变；手掌触点不计入 `count`。
 - 多指书写与手势接管都要求非只读；下文图里的 `not IsErase` 指 `AllowsMultiDraw`（非只读且非擦除）。
+- `k`: 多指书写是否只从 `Draw` 迁入（`MultiDrawFromDrawOnly`，默认开）；为开时只有 `State == Draw` 可迁 `MultiDraw`。
 - 比较均用**平方距离**（免 `sqrt`）：`d2 <= l2`、`x2 > c2`；每次重评 `d2`/`x2` 只计算一次。
 
 ## 状态
@@ -29,14 +30,14 @@
 - 触点集合按插入序保存，`TouchContact.Kind` 区分手指与手掌：手掌触点不参与 `count`、`d`、`x` 与多指书写，只在面积通道与调试快照中读取。
 - `d > l` 若无新手指落下则不会发生：
     - 状态机面向足够大的屏幕设计；
-    - `d > l` 进入 `MultiDraw`，供两人在大屏两侧各落一指同时书写。
+    - `d > l` 且 `k` 允许时进入 `MultiDraw`，供两人在大屏两侧各落一指同时书写；`k` 为开时第二指须在第一指已进入 `Draw` 后落下。
 - 选区入口（`Snapshot.IsSelectionEntry`：非只读、`Mode = Select`、无印章）：无选区时只有单指进入，其余按一般手势；有选区时单指、双指全在选区内、以及任何横跨选区边界的组合进入，`count >= 3` 且全在选区内不进入。触点与选区的位置关系由 `ClassifyTouchesAgainstSelection` 判定（经 `InnerCanvas` 把根可视坐标换算为内容坐标）；横跨边界时由在内的第一根手指拖动（`FindSelectionDriver`，压在手柄上按在内计）。
-- 优先级（自上而下，即 switch 臂顺序）：面积掌擦在 `UpdateState` 入口统一判定（`IsPalmTakeover`），先于下表的全部迁移；`Idle` 与 `EvalDraw` 中选区、单指先于手势态（例：`Idle` 下 `count == 1` 且选区候选成立 → `Selection`；`count == 2` 全在内或横跨边界 → `Selection`，全在外则落到 `PanZoom`/`MultiDraw`）；手指数掌擦臂先于平移臂；`MultiDraw` 由 `d > l` 把关，排在其后。
+- 优先级（自上而下，即 switch 臂顺序）：面积掌擦在 `UpdateState` 入口统一判定（`IsPalmTakeover`），先于下表的全部迁移；`Idle` 与 `EvalDraw` 中选区、单指先于手势态（例：`Idle` 下 `count == 1` 且选区候选成立 → `Selection`；`count == 2` 全在内或横跨边界 → `Selection`，全在外则落到 `PanZoom`/`MultiDraw`）；手指数掌擦臂先于平移臂；`MultiDraw` 由 `d > l` 与 `k` 把关，排在其后。
     - 掌擦与平移的触点区间随 `p` 重叠（`p = 4` 时四指两者都满足），顺序决定结果。
-- `EvalPan` 是多指平移的评估态（3 指及以上并拢进入，与 `EvalDraw` 对单指的角色相同）：平移随 Move 实时生效；位移超过 `c` 提交为 `Pan`；提交前可迁 `Eraser`（掌擦判定与 `EvalDraw` 同款：`count >= p and (d <= l or IsErase)`）与 `MultiDraw`（张开且非擦除工具）；无回 `PanZoom` 的迁移，减为单指/双指仍停留并继续平移。
+- `EvalPan` 是多指平移的评估态（3 指及以上并拢进入，与 `EvalDraw` 对单指的角色相同）：平移随 Move 实时生效；位移超过 `c` 提交为 `Pan`；提交前可迁 `Eraser`（掌擦判定与 `EvalDraw` 同款：`count >= p and (d <= l or IsErase)`）与 `MultiDraw`（张开、非擦除工具且 `k` 允许）；无回 `PanZoom` 的迁移，减为单指/双指仍停留并继续平移。
 - `Pan` 是已提交的平移态：无论触点如何增减、间距如何变化，仅 `count == 0` 回 `Idle`（掌擦与多指书写都只在评估期可达）；`count == 0` 且 `a > 0` 时迁 `Eraser`。
 - `PanZoom` 的手势执行只用前两指（`GetMajorTouches`）：并拢的附加指迁 `EvalPan`；张开的附加指不参与迁移（不迁 `MultiDraw`）；减为单指迁 `EvalPan`，此后落下第二指不回 `PanZoom`，需全部抬起重新开始双指手势；`count == 0` 且 `a > 0` 时迁 `Eraser`。
-- `Selection` 内部按触点与选区包围盒的位置关系分派；`count == 0` 回 `Idle`。全部在选区内 → 保持选区手势，`RefreshSelectionGesture` 把 3+ 指的双指变换降为只平移（两指全在选区内才升级为双指相似变换）；横跨边界 → 保持选区手势，由在内的第一根手指驱动，驱动指抬起后由剩余手指中仍在选区内的第一根接手（段基线归零，选区不跳变）；全部在选区外 → 按一般手势处理（套索在途且双指并拢 → `PanZoom`；`count >= p` 且 `d <= l` → `Eraser`；其余 `count >= 3` 且 `d <= l` → `EvalPan`；`d > l` 且非擦除工具 → `MultiDraw`）。套索或框选被多指手势接管时放弃本次路径、清空套索图层，不结算成选型；起手套索不清原有选型，路径真正拉开时才清。
+- `Selection` 内部按触点与选区包围盒的位置关系分派；`count == 0` 回 `Idle`。全部在选区内 → 保持选区手势，`RefreshSelectionGesture` 把 3+ 指的双指变换降为只平移（两指全在选区内才升级为双指相似变换）；横跨边界 → 保持选区手势，由在内的第一根手指驱动，驱动指抬起后由剩余手指中仍在选区内的第一根接手（段基线归零，选区不跳变）；全部在选区外 → 按一般手势处理（套索在途且双指并拢 → `PanZoom`；`count >= p` 且 `d <= l` → `Eraser`；其余 `count >= 3` 且 `d <= l` → `EvalPan`；`d > l`、非擦除工具且 `k` 允许 → `MultiDraw`）。套索或框选被多指手势接管时放弃本次路径、清空套索图层，不结算成选型；起手套索不清原有选型，路径真正拉开时才清。
 - 擦除工具（`Mode in {EraseArea, EraseStroke}`，`Snapshot.IsErase`）的多指手势与普通模式同款（并拢判定：2 指 → `PanZoom`、3 指及以上（不足 `p`）→ `EvalPan`），差异：`count >= p` 无论间距均迁 `Eraser`（手掌压屏常呈张开）；多指张开（`d > l`）不迁 `MultiDraw` 起笔画，保持当前擦除上下文。
 - `Draw` 绘制期间不迁 `Eraser`（掌擦只在评估期可达，擦除工具下多指保持原地擦除上下文）；手指抬起、`count == 0` 且 `a > 0` 时迁 `Eraser`，避免手掌滞留在 `Idle`。
 - `Eraser` 保持到 `count == 0 and a == 0`；面积周期是否生效由 `UpdateAreaEraser` 按手掌集合增减重启，五指通道期间落掌会切到面积几何。
@@ -48,7 +49,7 @@
 - 进入 `Idle`：`ReleaseAll` + `ApplyModeToEditing(Mode)` + `ApplyView`（结算手势平移并补一屏）+ `UpdateEdgeHints`（手势期间跳过的补余量与提示刷新在这里补做）。
 - 离开 `MultiDraw`：`EndMultiTouch`。
 - 离开 `Selection`：`EndSelectionTouch`。
-- 离开 `EvalDraw`/`Draw` 进入手势接管态（`EvalPan`/`PanZoom`/`MultiDraw`/`Eraser`/`Selection`，或异常回 `Idle`）：若形状在途（`shapeActive`），迁入 `MultiDraw` 时按当前预览 `CommitShape`，迁入其余状态则 `CancelShape`。形状只允许在单指绘制上下文（`EvalDraw`/`Draw`）存活；`EvalDraw` 中落第二指按距离迁入 `PanZoom`（捏合优先）或 `MultiDraw`；`Draw` 中落第二指迁入 `MultiDraw`（擦除工具被 `AllowsMultiDraw` 拒绝，保持原地擦除上下文，见假设）。
+- 离开 `EvalDraw`/`Draw` 进入手势接管态（`EvalPan`/`PanZoom`/`MultiDraw`/`Eraser`/`Selection`，或异常回 `Idle`）：若形状在途（`shapeActive`），迁入 `MultiDraw` 时按当前预览 `CommitShape`，迁入其余状态则 `CancelShape`。形状只允许在单指绘制上下文（`EvalDraw`/`Draw`）存活；`EvalDraw` 中落第二指按距离迁入 `PanZoom`（捏合优先）或 `MultiDraw`（`k` 为开时改迁 `EvalPan`，在绘湿墨随 `EditingMode` 关闭丢弃）；`Draw` 中落第二指迁入 `MultiDraw`（擦除工具被 `AllowsMultiDraw` 拒绝，保持原地擦除上下文，见假设）。
 - 离开"覆盖编辑模式"的状态（`PanZoom`/`Pan`/`MultiDraw`/`Eraser`）进入非覆盖状态 → `ApplyModeToEditing(Mode)`（如 `MultiDraw --> Draw` 需恢复 `EditingMode`）。
 - 进入 `EvalDraw`，或 `EvalDraw --> Draw`：若 `WantsPreemptiveCapture` → `CaptureAll`。
 - 进入 `Selection`：`CaptureAll` + `BeginSelectionTouch`。
@@ -92,14 +93,15 @@ stateDiagram-v2
     Idle --> PanZoom: count == 2 and d <= l
     Idle --> Eraser: a > 0 or (count >= p and d <= l)
     Idle --> EvalPan: count >= 3 and d <= l
-    Idle --> MultiDraw: count >= 2 and d > l and not IsErase
+    Idle --> MultiDraw: count >= 2 and d > l and not IsErase and not k
 
     EvalDraw --> Idle: count == 0
     EvalDraw --> Draw: count == 1 and x > c
     EvalDraw --> Eraser: a > 0 or (count >= p and (d <= l or IsErase))
     EvalDraw --> PanZoom: count == 2 and d <= l
     EvalDraw --> EvalPan: count >= 3 and d <= l
-    EvalDraw --> MultiDraw: count >= 2 and d > l and not IsErase
+    EvalDraw --> MultiDraw: count >= 2 and d > l and not IsErase and not k
+    EvalDraw --> EvalPan: count >= 2 and d > l and not IsErase and k
 
     Draw --> Idle: count == 0 and a == 0
     Draw --> Eraser: count == 0 and a > 0
@@ -107,7 +109,7 @@ stateDiagram-v2
 
     EvalPan --> Idle: count == 0 and a == 0
     EvalPan --> Eraser: a > 0 or (count >= p and (d <= l or IsErase))
-    EvalPan --> MultiDraw: count >= 2 and d > l and not IsErase
+    EvalPan --> MultiDraw: count >= 2 and d > l and not IsErase and not k
     EvalPan --> Pan: x > c
 
     MultiDraw --> Idle: count == 0 and a == 0
@@ -126,5 +128,5 @@ stateDiagram-v2
     Selection --> PanZoom: lasso in progress, all touches outside, count == 2 and d <= l
     Selection --> Eraser: all touches outside and (a > 0 or (count >= p and d <= l))
     Selection --> EvalPan: all touches outside, count >= 3 and d <= l
-    Selection --> MultiDraw: all touches outside, count >= 2 and d > l and not IsErase
+    Selection --> MultiDraw: all touches outside, count >= 2 and d > l and not IsErase and not k
 ```

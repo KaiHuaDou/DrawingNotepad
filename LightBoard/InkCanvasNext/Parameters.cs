@@ -38,11 +38,6 @@ public partial class InkCanvasNext
 
     // 手势
 
-    // Smooth 缩放曲线：|k - 1| ≤ T 时输出 1，≥ Q 时原样输出，S 为过渡段指数
-    public const double T = 0.2;
-    public const double Q = 0.5;
-    public const double S = 1;
-
     /// <summary>
     /// 多指笔画触点的默认压感
     /// </summary>

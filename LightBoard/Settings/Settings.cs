@@ -17,6 +17,7 @@ public record LightBoardSettings(
     double? PanZoomDisplaceThreshold = null,
     double? PinchLockDistance = null,
     bool? SmoothZoom = null,
+    bool? MultiDrawFromDrawOnly = null,
     bool? FitToCurve = null,
     bool? Taper = null,
     int? TaperPoints = null,
@@ -56,6 +57,7 @@ public record LightBoardSettings(
             PanZoomDisplaceThreshold = EffectivePanZoomDisplaceThreshold,
             PinchLockDistance = EffectivePinchLockDistance,
             SmoothZoom = EffectiveSmoothZoom,
+            MultiDrawFromDrawOnly = EffectiveMultiDrawFromDrawOnly,
             Taper = new( ) { Enabled = EffectiveTaper, Points = EffectiveTaperPoints },
             EdgeScrollTopThreshold = EffectiveEdgeScrollHint ? EffectiveEdgeScrollTopThreshold : 0,
             EdgeScrollBottomThreshold = EffectiveEdgeScrollHint ? EffectiveEdgeScrollBottomThreshold : 0,
@@ -96,6 +98,8 @@ public record LightBoardSettings(
     internal double EffectivePinchLockDistance => PinchLockDistance ?? InkCanvasNextOptions.PinchLockDistanceDefault;
 
     internal bool EffectiveSmoothZoom => SmoothZoom ?? InkCanvasNextOptions.SmoothZoomDefault;
+
+    internal bool EffectiveMultiDrawFromDrawOnly => MultiDrawFromDrawOnly ?? InkCanvasNextOptions.MultiDrawFromDrawOnlyDefault;
 
     internal bool EffectiveFitToCurve => FitToCurve ?? SettingsLimits.FitToCurveDefault;
 

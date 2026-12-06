@@ -27,6 +27,8 @@ public class OptionsTests
         var options = new InkCanvasNextOptions( );
 
         Assert.True(options.SmoothZoom);
+        Assert.Equal(InkCanvasNextOptions.SmoothLagDefault, options.SmoothLag);
+        Assert.True(options.MultiDrawFromDrawOnly);
 
         var pen = options.Pen;
         Assert.True(pen.UseDevicePressure);
@@ -35,6 +37,14 @@ public class OptionsTests
 
         Assert.Equal(150, options.PalmMinWidth);
         Assert.Equal(100, options.PalmMinHeight);
+    }
+
+    [Fact]
+    public void SmoothLag_OutOfRange_ClampedToBounds( )
+    {
+        Assert.Equal(InkCanvasNextOptions.SmoothLagMin, new InkCanvasNextOptions { SmoothLag = -1 }.SmoothLag);
+        Assert.Equal(InkCanvasNextOptions.SmoothLagMax, new InkCanvasNextOptions { SmoothLag = 2 }.SmoothLag);
+        Assert.Equal(InkCanvasNextOptions.SmoothLagDefault, new InkCanvasNextOptions { SmoothLag = double.NaN }.SmoothLag);
     }
 
     [Fact]

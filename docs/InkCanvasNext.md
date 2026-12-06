@@ -372,6 +372,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `PanZoomDisplaceThreshold` | `double` | 30 | 双指平移锁定阈值，单位为视口 DIP |
 | `PinchLockDistance` | `double` | 24 | 双指捏合锁定间距，单位为视口 DIP |
 | `SmoothZoom` | `bool` | `true` | 双指缩放按 T / Q / S 平滑曲线跟随；`false` 时按指距比例缩放 |
+| `MultiDrawFromDrawOnly` | `bool` | `true` | 多指书写只允许从单指绘制迁入；`false` 时不限来源状态 |
 | `TouchSpacingThreshold` | `double` | 按主屏工作区派生 | 触点间距阈值，单位为视口 DIP；赋非正值或非有限值时同样取派生值 |
 | `EdgeScrollTopThreshold` 等四侧 | `double` | 64 / 192 / 64 / 96 | 四侧热区宽度，单位为视口 DIP；0 关闭该侧 |
 | `MaxHistoryCount` | `int` | 200 | 撤销历史容量；0 关闭历史 |
@@ -394,6 +395,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `PanZoomDisplaceThresholdDefault` | 30 | 双指平移锁定阈值默认值 |
 | `PinchLockDistanceDefault` | 24 | 双指捏合锁定间距默认值 |
 | `SmoothZoomDefault` | `true` | 双指缩放平滑曲线默认值 |
+| `MultiDrawFromDrawOnlyDefault` | `true` | 多指书写只从单指绘制迁入的默认值 |
 | `SelectionDragModeDefault` | `Lasso` | 空白处拖动创建选区的默认方式 |
 | `DistanceThresholdFactor` | 0.9 / 0.3 | 触点间距阈值相对主屏工作区宽度的比例，DEBUG 与 RELEASE |
 | `EdgeScrollTopDefault` / `EdgeScrollBottomDefault` / `EdgeScrollLeftDefault` / `EdgeScrollRightDefault` | 64 / 192 / 64 / 96 | 四侧热区默认值，单位为视口 DIP |

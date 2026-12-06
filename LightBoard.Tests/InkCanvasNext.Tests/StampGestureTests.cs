@@ -22,7 +22,7 @@ public class StampGestureTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { MultiDrawFromDrawOnly = false });
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Stamp = StampAction.Clone };
 
             var a = host.Device( );

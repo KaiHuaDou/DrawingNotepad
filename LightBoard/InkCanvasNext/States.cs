@@ -61,6 +61,7 @@ public partial class InkCanvasNext
         var c2 = options.TouchDisplacementThreshold2;
         var x2 = Get1stFingerDispl2(touches, touchStarts);
         var tool = Snapshot;
+        var canEnterMultiDraw = tool.AllowsMultiDraw && (!options.MultiDrawFromDrawOnly || State == TouchState.Draw);
         var palm = !tool.IsReadOnly && count >= options.PalmEraseFingers;
         var (selectionAllInside, selectionMixed) = tool.IsSelectionEntry && count >= 2
             ? ClassifyTouchesAgainstSelection( )
@@ -79,7 +80,7 @@ public partial class InkCanvasNext
                 2 when d2 <= l2 => TouchState.PanZoom,
                 >= 3 when palm && d2 <= l2 => TouchState.Eraser,
                 >= 3 when d2 <= l2 => TouchState.EvalPan,
-                >= 2 when d2 > l2 && tool.AllowsMultiDraw => TouchState.MultiDraw,
+                >= 2 when d2 > l2 && canEnterMultiDraw => TouchState.MultiDraw,
                 _ => State,
             },
 
@@ -91,7 +92,9 @@ public partial class InkCanvasNext
                 >= 3 when palm && (d2 <= l2 || tool.IsErase) => TouchState.Eraser,
                 2 when d2 <= l2 => TouchState.PanZoom,
                 >= 3 when d2 <= l2 => TouchState.EvalPan,
-                >= 2 when d2 > l2 && tool.AllowsMultiDraw => TouchState.MultiDraw,
+                >= 2 when d2 > l2 && canEnterMultiDraw => TouchState.MultiDraw,
+                // 多指书写被开关拒绝时按平移评估接管，原生在绘笔画随 EditingMode 关闭丢弃
+                >= 2 when d2 > l2 && options.MultiDrawFromDrawOnly && tool.AllowsMultiDraw => TouchState.EvalPan,
                 _ => State,
             },
 
@@ -106,7 +109,7 @@ public partial class InkCanvasNext
             {
                 0 => TouchState.Idle,
                 >= 3 when palm && (d2 <= l2 || tool.IsErase) => TouchState.Eraser,
-                >= 2 when d2 > l2 && tool.AllowsMultiDraw => TouchState.MultiDraw,
+                >= 2 when d2 > l2 && canEnterMultiDraw => TouchState.MultiDraw,
                 _ when x2 > c2 => TouchState.Pan,
                 _ => State,
             },
@@ -144,7 +147,7 @@ public partial class InkCanvasNext
                 >= 3 when selectionAllOutside && palm && d2 <= l2 => TouchState.Eraser,
                 >= 3 when selectionAllOutside && d2 <= l2 => TouchState.EvalPan,
                 2 when selectionAllOutside && d2 <= l2 && IsPathGesture => TouchState.PanZoom,
-                >= 2 when selectionAllOutside && d2 > l2 && tool.AllowsMultiDraw => TouchState.MultiDraw,
+                >= 2 when selectionAllOutside && d2 > l2 && canEnterMultiDraw => TouchState.MultiDraw,
                 _ => TouchState.Selection,
             },
 
