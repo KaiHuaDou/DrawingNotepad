@@ -13,14 +13,12 @@ namespace LightBoard.Tests.Toolbar;
 [Collection("Toolbar")]
 public class SelectionStyleRowTests
 {
-    private static readonly Color Red = Color.FromRgb(0xFF, 0x43, 0x45);
-
     [Fact]
     public void Toggle_OpensSecondRow( )
     {
         UiThread.Run(( ) =>
         {
-            using var host = CreateHost(Colors.Black, selectBoth: false, out _, out _);
+            using var host = CreateHost(selectBoth: false, out _, out _);
             var border = host.Window.SelectionBorder;
             var before = border.DesiredSize;
 
@@ -43,7 +41,7 @@ public class SelectionStyleRowTests
     {
         UiThread.Run(( ) =>
         {
-            using var host = CreateHost(Colors.Black, selectBoth: false, out _, out _);
+            using var host = CreateHost(selectBoth: false, out _, out _);
             var border = host.Window.SelectionBorder;
             var offset = Assert.IsType<TranslateTransform>(border.RenderTransform);
             var height = border.DesiredSize.Height;
@@ -67,17 +65,18 @@ public class SelectionStyleRowTests
     {
         UiThread.Run(( ) =>
         {
-            using var host = CreateHost(Colors.Black, selectBoth: false, out var selected, out var other);
-            var radio = host.SelectionColorRadios.Single(r => ((SolidColorBrush) r.Background).Color == Red);
+            using var host = CreateHost(selectBoth: false, out var selected, out var other);
+            var original = selected.DrawingAttributes.Color;
+            var radio = host.SelectionColorRadios[0];
 
             radio.IsChecked = true;
             ToolDriver.ClickRadio(host, radio);
 
-            Assert.Equal(Red, selected.DrawingAttributes.Color);
+            Assert.Equal(MainWindowHost.ColorOf(radio), selected.DrawingAttributes.Color);
             Assert.Equal(Colors.Black, other.DrawingAttributes.Color);
 
             host.Canvas.Undo( );
-            Assert.Equal(Colors.Black, selected.DrawingAttributes.Color);
+            Assert.Equal(original, selected.DrawingAttributes.Color);
         });
     }
 
@@ -86,15 +85,17 @@ public class SelectionStyleRowTests
     {
         UiThread.Run(( ) =>
         {
-            using var host = CreateHost(Colors.Black, selectBoth: false, out var selected, out var other);
-            var radio = host.SelectionThicknessRadios.Single(r => r.MinWidth == 10);
+            using var host = CreateHost(selectBoth: false, out var selected, out var other);
+            var original = selected.DrawingAttributes.Width;
+            var radio = host.SelectionThicknessRadios.First(r => ToolValue.GetThickness(r) != original);
 
             radio.IsChecked = true;
             ToolDriver.ClickRadio(host, radio);
 
-            Assert.Equal(10, selected.DrawingAttributes.Width);
-            Assert.Equal(10, selected.DrawingAttributes.Height);
-            Assert.Equal(3, other.DrawingAttributes.Width);
+            var width = ToolValue.GetThickness(radio);
+            Assert.Equal(width, selected.DrawingAttributes.Width);
+            Assert.Equal(width, selected.DrawingAttributes.Height);
+            Assert.Equal(original, other.DrawingAttributes.Width);
         });
     }
 
@@ -103,13 +104,13 @@ public class SelectionStyleRowTests
     {
         UiThread.Run(( ) =>
         {
-            using var host = CreateHost(Red, selectBoth: false, out _, out _);
+            using var host = CreateHost(selectBoth: false, out var selected, out _);
 
             var color = Assert.Single(host.SelectionColorRadios, r => r.IsChecked == true);
-            Assert.Equal(Red, ((SolidColorBrush) color.Background).Color);
+            Assert.Equal(selected.DrawingAttributes.Color, MainWindowHost.ColorOf(color));
 
             var thickness = Assert.Single(host.SelectionThicknessRadios, r => r.IsChecked == true);
-            Assert.Equal(3, thickness.MinWidth);
+            Assert.Equal(selected.DrawingAttributes.Width, ToolValue.GetThickness(thickness));
         });
     }
 
@@ -118,7 +119,7 @@ public class SelectionStyleRowTests
     {
         UiThread.Run(( ) =>
         {
-            using var host = CreateHost(Red, selectBoth: true, out _, out _);
+            using var host = CreateHost(selectBoth: true, out _, out _);
             Assert.Equal(2, host.Canvas.SelectedCount);
 
             Assert.All(host.SelectionColorRadios, r => Assert.False(r.IsChecked == true));
@@ -130,8 +131,8 @@ public class SelectionStyleRowTests
     {
         UiThread.Run(( ) =>
         {
-            using var host = CreateHost(Colors.Black, selectBoth: false, out _, out _);
-            var radio = host.SelectionColorRadios.Single(r => ((SolidColorBrush) r.Background).Color == Red);
+            using var host = CreateHost(selectBoth: false, out _, out _);
+            var radio = host.SelectionColorRadios[0];
 
             radio.IsChecked = true;
             ToolDriver.ClickRadio(host, radio);
@@ -144,7 +145,8 @@ public class SelectionStyleRowTests
         });
     }
 
-    private static MainWindowHost CreateHost(Color selectedColor, bool selectBoth, out Stroke selected, out Stroke other)
+    // 选区的目标颜色与粗细都取自工具条自身的档位：色值或档位调整不会让用例失效
+    private static MainWindowHost CreateHost(bool selectBoth, out Stroke selected, out Stroke other)
     {
         var host = new MainWindowHost( );
 
@@ -156,13 +158,16 @@ public class SelectionStyleRowTests
 
         ToolEntry.Enter(host, InkCanvasNextMode.Select);
 
+        var color = MainWindowHost.ColorOf(host.SelectionColorRadios[^1]);
+        var width = ToolValue.GetThickness(host.SelectionThicknessRadios.OrderByDescending(ToolValue.GetThickness).First( ));
+
         var origin = CanvasViewport.InitialOffset;
         selected = new Stroke(
             [new StylusPoint(origin.X + 100, origin.Y + 100), new StylusPoint(origin.X + 200, origin.Y + 160)],
-            new DrawingAttributes { Color = selectedColor, Width = 3, Height = 3 });
+            new DrawingAttributes { Color = color, Width = width, Height = width });
         other = new Stroke(
             [new StylusPoint(origin.X + 400, origin.Y + 400), new StylusPoint(origin.X + 460, origin.Y + 440)],
-            new DrawingAttributes { Color = Colors.Black, Width = 3, Height = 3 });
+            new DrawingAttributes { Color = Colors.Black, Width = width, Height = width });
 
         host.Canvas.Strokes.Add(selected);
         host.Canvas.Strokes.Add(other);

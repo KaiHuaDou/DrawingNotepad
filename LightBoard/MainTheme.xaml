@@ -1,0 +1,461 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                    xmlns:local="clr-namespace:LightBoard"
+                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                    mc:Ignorable="d">
+    <DrawingBrush x:Key="MajorGridBrush"
+                  TileMode="Tile" Viewport="0,0,100,100" ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup RenderOptions.EdgeMode="Aliased">
+                <GeometryDrawing Brush="#0F0F0F">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,100,100" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+
+                <GeometryDrawing>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#202020" Thickness="1" />
+                    </GeometryDrawing.Pen>
+                    <GeometryDrawing.Geometry>
+                        <GeometryGroup>
+                            <LineGeometry StartPoint="0,0" EndPoint="0,100" />
+                            <LineGeometry StartPoint="0,0" EndPoint="100,0" />
+                        </GeometryGroup>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!--工具栏按钮标签的显隐，运行期按设置覆盖本资源-->
+    <Visibility x:Key="ToolLabelVisibility">Visible</Visibility>
+
+    <Style x:Key="IconTextStyle" TargetType="TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="FontFamily" Value="pack://application:,,,/LightBoard;component/#Segoe Fluent Icons" />
+        <Setter Property="d:FontFamily" Value="Segoe Fluent Icons" />
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="LineHeight" Value="30" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+        <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
+        <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}" />
+    </Style>
+
+    <!--工具按钮：图标取 Tag，标签取 Content；标签隐藏时图标回到正中-->
+    <ControlTemplate x:Key="ToolButtonTemplate" TargetType="{x:Type ButtonBase}">
+        <Border Background="{TemplateBinding Background}" CornerRadius="7">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource IconTextStyle}"
+                           Foreground="{TemplateBinding Foreground}"
+                           FontSize="{TemplateBinding FontSize}"
+                           LineHeight="{TemplateBinding FontSize}"
+                           Text="{TemplateBinding Tag}" />
+                <ContentPresenter Margin="0,1,0,0" HorizontalAlignment="Center"
+                                  Visibility="{DynamicResource ToolLabelVisibility}"
+                                  TextElement.FontSize="12"
+                                  TextElement.Foreground="{TemplateBinding Foreground}" />
+            </StackPanel>
+        </Border>
+        <ControlTemplate.Triggers>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsMouseOver" Value="True" />
+                    <Condition Property="IsEnabled" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource ChromeHoverBrush}" />
+            </MultiTrigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsPressed" Value="True" />
+                    <Condition Property="IsEnabled" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource ChromePressedBrush}" />
+            </MultiTrigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.5" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <Style x:Key="ToolButtonStyle" TargetType="{x:Type ButtonBase}">
+        <Setter Property="Width" Value="52" />
+        <Setter Property="Height" Value="52" />
+        <Setter Property="FontSize" Value="22" />
+        <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template" Value="{StaticResource ToolButtonTemplate}" />
+    </Style>
+
+    <Style x:Key="RadioStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type RadioButton}">
+        <Style.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="ToggleStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type ToggleButton}">
+        <Style.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--箭头方向由宿主写 Tag 决定，勾选状态不改变底色-->
+    <Style x:Key="ChevronToggleStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type ToggleButton}" />
+
+    <Style x:Key="ButtonStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type Button}" />
+
+    <Style x:Key="SelectiveRadioStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type RadioButton}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="7">
+                        <Ellipse Width="{TemplateBinding MinWidth}" Height="{TemplateBinding MinWidth}" Fill="{DynamicResource ChromeForegroundBrush}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeHoverBrush}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsPressed" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromePressedBrush}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="PART_Border" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ColorRadioStyle" TargetType="{x:Type RadioButton}">
+        <Setter Property="Width" Value="52" />
+        <Setter Property="Height" Value="52" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid Width="36" Height="36"
+                          HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border x:Name="PART_Border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource ChromeEdgeBrush}"
+                                BorderThickness="1"
+                                CornerRadius="256">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock x:Name="PART_CheckMark"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Visibility="Collapsed"
+                                   Foreground="#DDEEEEEE"
+                                   FontFamily="pack://application:,,,/LightBoard;component/#Segoe Fluent Icons"
+                                   FontSize="24" FontWeight="Bold"
+                                   Text="&#xE73E;" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Width" Value="34" />
+                            <Setter TargetName="PART_Border" Property="Height" Value="34" />
+                        </MultiTrigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="PART_Border" Property="Width" Value="32" />
+                            <Setter TargetName="PART_Border" Property="Height" Value="32" />
+                            <Setter TargetName="PART_CheckMark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="MinWidth" Value="1">
+                            <Setter TargetName="PART_CheckMark" Property="Foreground" Value="#DD111111" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="PART_Border" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="PageTabStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type ToggleButton}">
+        <Setter Property="Width" Value="Auto" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="PART_Border"
+                            MinWidth="48"
+                            Padding="8,0"
+                            Background="Transparent"
+                            CornerRadius="7">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeHoverBrush}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsPressed" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromePressedBrush}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="PART_Border" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="TextButtonStyle" TargetType="{x:Type Button}">
+        <Setter Property="Margin" Value="2,0" />
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="PART_Border"
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="7">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeHoverBrush}" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsPressed" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromePressedBrush}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="PART_Border" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="PageButtonStyle" BasedOn="{StaticResource TextButtonStyle}" TargetType="{x:Type Button}" />
+
+    <Style x:Key="ImageButtonStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type Button}">
+        <Setter Property="Width" Value="Auto" />
+        <Setter Property="MinWidth" Value="48" />
+        <Setter Property="Padding" Value="10,0,10,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="7">
+                        <Grid>
+                            <TextBlock x:Name="PART_IconText"
+                                       Margin="5,0,5,0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="Collapsed"
+                                       Style="{StaticResource IconTextStyle}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       Text="{TemplateBinding Tag}" />
+                            <StackPanel x:Name="PART_Icon" Margin="{TemplateBinding Padding}" Orientation="Horizontal">
+                                <TextBlock Margin="0,0,5,0" VerticalAlignment="Center"
+                                           FontSize="18"
+                                           Text="切换到" />
+                                <Image Width="24" Height="24"
+                                       VerticalAlignment="Center"
+                                       Source="{TemplateBinding Content}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Content" Value="{x:Null}">
+                            <Setter TargetName="PART_IconText" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="PART_Icon" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeHoverBrush}" />
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsPressed" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromePressedBrush}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="PART_Border" Property="Opacity" Value="0.75" />
+                            <Setter TargetName="PART_IconText" Property="Foreground" Value="{DynamicResource ChromeDisabledBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ContainerStyle" TargetType="{x:Type Border}">
+        <Setter Property="Panel.ZIndex" Value="36" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Background" Value="{DynamicResource ContainerBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ChromeSurfaceBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!--同组按钮之间的分隔线，两端留白使线不顶到容器边框-->
+    <Style x:Key="ToolSeparatorStyle" TargetType="{x:Type Border}">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Margin" Value="0,10" />
+        <Setter Property="Background" Value="{DynamicResource ChromeDividerBrush}" />
+    </Style>
+
+    <Style x:Key="MenuItemStyle" TargetType="{x:Type MenuItem}">
+        <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}" />
+        <Setter Property="HeaderTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <TextBlock Margin="5" VerticalAlignment="Center"
+                               FontSize="18"
+                               Text="{Binding}" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="PART_Border"
+                            Margin="2" Padding="8,4"
+                            Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                            CornerRadius="10">
+                        <DockPanel>
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" ContentSource="Icon" />
+                            <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" ContentSource="Header" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="PART_Border" Property="Background" Value="Transparent" />
+                            <Setter TargetName="PART_Border" Property="Opacity" Value="0.35" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
+                            <Setter TargetName="PART_Border" Property="BorderBrush" Value="{DynamicResource ChromeSelectedBorderBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MenuSeparatorStyle" TargetType="{x:Type Separator}">
+        <Setter Property="Margin" Value="12,7" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator">
+                    <Border Height="1" Background="{DynamicResource PopupSeparatorBrush}" CornerRadius="1" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--弹出菜单里的横向条目：图标与文字并排；没有图标时文字居中-->
+    <Style x:Key="LabelledToggleStyle" BasedOn="{StaticResource ToggleStyle}" TargetType="{x:Type ToggleButton}">
+        <Setter Property="Width" Value="Auto" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="FontSize" Value="19" />
+        <Setter Property="Margin" Value="3,0,3,0" />
+        <Setter Property="Padding" Value="10,0,10,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="PART_Border"
+                            Padding="{TemplateBinding Padding}"
+                            Background="Transparent"
+                            CornerRadius="10">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="PART_Icon"
+                                       VerticalAlignment="Center"
+                                       Style="{StaticResource IconTextStyle}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       FontSize="24" LineHeight="24"
+                                       Text="{TemplateBinding Tag}" />
+                            <ContentPresenter x:Name="PART_Label"
+                                              Margin="6,0,0,0" VerticalAlignment="Center"
+                                              TextElement.FontSize="{TemplateBinding FontSize}"
+                                              TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="{x:Null}">
+                            <Setter TargetName="PART_Icon" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="PART_Label" Property="Margin" Value="0" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeHoverBrush}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsPressed" Value="True" />
+                                <Condition Property="IsEnabled" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromePressedBrush}" />
+                        </MultiTrigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="PART_Border" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--RadioButton 继承自 ToggleButton，模板与状态触发器全部取自 LabelledToggleStyle-->
+    <Style x:Key="LabelledRadioStyle" BasedOn="{StaticResource LabelledToggleStyle}" TargetType="{x:Type RadioButton}" />
+</ResourceDictionary>

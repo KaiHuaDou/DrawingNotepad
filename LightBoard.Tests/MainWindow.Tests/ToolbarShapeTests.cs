@@ -1,6 +1,4 @@
 // 对应：LightBoard/MainWindow.Toolbar.cs。
-using System.Windows.Media;
-
 using InkCanvasNext;
 
 namespace LightBoard.Tests.Toolbar;
@@ -94,16 +92,16 @@ public class ToolbarShapeTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            var purple = Color.FromRgb(0x91, 0x84, 0xEE);
+            var radio = host.OtherColor;
 
-            // 先点紫色建立"当前颜色"，再进形状模式
-            ToolDriver.ClickRadio(host, host.FindColor(purple));
+            // 先点这个色块建立"当前颜色"，再进形状模式
+            ToolDriver.ClickRadio(host, radio);
             ToolEntry.Enter(host, shape);
             Assert.Equal(shape, host.Canvas.DrawingAttributes.Mode);
 
-            ToolDriver.ClickRadio(host, host.FindColor(purple));
+            ToolDriver.ClickRadio(host, radio);
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
-            Assert.Equal(purple, host.Canvas.DrawingAttributes.DrawingAttributes.Color);
+            Assert.Equal(MainWindowHost.ColorOf(radio), host.Canvas.DrawingAttributes.DrawingAttributes.Color);
             ToolbarAssertions.AssertConsistent(host);
         });
     }
@@ -116,14 +114,15 @@ public class ToolbarShapeTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
+            var radio = host.CoarsestThickness;
 
-            ToolDriver.ClickRadio(host, host.FindThickness(5));
+            ToolDriver.ClickRadio(host, radio);
             ToolEntry.Enter(host, shape);
             Assert.Equal(shape, host.Canvas.DrawingAttributes.Mode);
 
-            ToolDriver.ClickRadio(host, host.FindThickness(5));
+            ToolDriver.ClickRadio(host, radio);
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
-            Assert.Equal(5, host.Canvas.DrawingAttributes.DrawingAttributes.Width);
+            Assert.Equal(ToolValue.GetThickness(radio), host.Canvas.DrawingAttributes.DrawingAttributes.Width);
             ToolbarAssertions.AssertConsistent(host);
         });
     }

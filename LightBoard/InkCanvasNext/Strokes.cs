@@ -71,7 +71,7 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 删除选中的笔画
+    /// 删除选中的笔画；处于盖章时同时退出盖章
     /// </summary>
     public void DeleteSelected( )
     {
@@ -87,10 +87,13 @@ public partial class InkCanvasNext
             return;
         }
 
-        if (RemoveStrokes(selected) > 0)
+        if (RemoveStrokes(selected) == 0)
         {
-            selection.Prune( );
+            return;
         }
+
+        // 盖章以选区为操作对象，选区删空后无事可做；清印章会走回 Ink 并清空选区
+        DrawingAttributes = DrawingAttributes with { Stamp = StampAction.None };
     }
 
     /// <summary>

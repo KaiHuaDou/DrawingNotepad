@@ -124,6 +124,15 @@ public partial class MainWindow
         selectionBorderSize = null;
     }
 
+    /// <summary>
+    /// 工具按钮文字显隐：覆盖应用级资源，主窗口与屏幕批注栏的按钮模板一起刷新
+    /// </summary>
+    private static void ApplyToolLabelVisibility( )
+    {
+        Application.Current.Resources["ToolLabelVisibility"] =
+            SettingsStore.Current.EffectiveShowToolLabel ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void CollapseExpandClick(object o, RoutedEventArgs e)
     {
         var flag = CollapseExpandButton.IsChecked == true;

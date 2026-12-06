@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -29,12 +28,12 @@ public partial class AnnotationBar
         LineRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Line;
         CircleRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Circle;
 
-        foreach (var radio in BarBody.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
+        foreach (var radio in ColorRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
         {
             radio.IsChecked = active && tool.IsPen && ToolValue.Matches(radio, tool.Color);
         }
 
-        foreach (var radio in BarRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ThicknessGroup))
+        foreach (var radio in ThicknessRadioRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ThicknessGroup))
         {
             radio.IsChecked = active && tool.IsPen && ToolValue.Matches(radio, tool.Thickness);
         }

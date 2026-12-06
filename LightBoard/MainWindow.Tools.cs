@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -24,12 +23,12 @@ public partial class MainWindow
         LineRadio.IsChecked = Tools.Mode == InkCanvasNextMode.Line;
         CircleRadio.IsChecked = Tools.Mode == InkCanvasNextMode.Circle;
 
-        foreach (var radio in ToolRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
+        foreach (var radio in ColorRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
         {
             radio.IsChecked = Tools.IsPen && ToolValue.Matches(radio, Tools.Color);
         }
 
-        foreach (var radio in ThicknessRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ThicknessGroup))
+        foreach (var radio in ThicknessRadioRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ThicknessGroup))
         {
             radio.IsChecked = Tools.IsPen && ToolValue.Matches(radio, Tools.Thickness);
         }

@@ -27,6 +27,7 @@ public record LightBoardSettings(
     double? EraserMinLogicalDiameter = null,
     double? EraserRebuildThreshold = null,
     double? ToolbarScale = null,
+    bool? ShowToolLabel = null,
     string? SwitchOutProcessName = null,
     SelectionDragMode? SelectionDragMode = null,
     bool? ToolAutoRevert = null,
@@ -117,6 +118,8 @@ public record LightBoardSettings(
 
     internal double EffectiveToolbarScale => Math.Clamp(ToolbarScale ?? SettingsLimits.ToolbarScaleDefault, SettingsLimits.ToolbarScaleMin, SettingsLimits.ToolbarScaleMax);
 
+    internal bool EffectiveShowToolLabel => ShowToolLabel ?? SettingsLimits.ShowToolLabelDefault;
+
     internal string EffectiveSwitchOutProcess
         => string.IsNullOrWhiteSpace(SwitchOutProcessName) ? SettingsLimits.SwitchOutProcessDefault : SwitchOutProcessName.Trim( );
 
@@ -162,6 +165,7 @@ internal static class SettingsLimits
     public const double ToolbarScaleDefault = 1;
     public const double ToolbarScaleMin = 0.75;
     public const double ToolbarScaleMax = 1.5;
+    public const bool ShowToolLabelDefault = true;
     public const bool ToolAutoRevertDefault = false;
     public const int ToolAutoRevertCountDefault = 1;
     public const int ToolAutoRevertCountMin = 1;

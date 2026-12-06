@@ -15,7 +15,7 @@ public partial class AnnotationBar
 {
     private const double BarGap = 20;
 
-    private const double BaseBarHeight = 55;
+    private const double BaseBarHeight = 54;
 
     private const double DragThreshold = 4;
 

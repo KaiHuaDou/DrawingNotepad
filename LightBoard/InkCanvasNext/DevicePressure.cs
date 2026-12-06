@@ -1,6 +1,4 @@
 using System;
-
-using System.Windows.Input;
 using System.Windows.Input.StylusPlugIns;
 
 namespace InkCanvasNext;

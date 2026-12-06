@@ -44,8 +44,6 @@ public partial class MainWindow
         BindCommand(RotateCounterClockwiseButton, InkCanvasNextCommands.RotateCounterClockwise);
         BindCommand(FlipHorizontalButton, InkCanvasNextCommands.FlipHorizontal);
         BindCommand(FlipVerticalButton, InkCanvasNextCommands.FlipVertical);
-
-        CommandManager.AddPreviewExecutedHandler(this, MainWindowPreviewExecuted);
     }
 
     private void AddKeyBinding(RoutedCommand command, Key key, ModifierKeys modifiers)
@@ -59,14 +57,5 @@ public partial class MainWindow
         // 先给目标再给命令：命令赋值时就会查一次 CanExecute，此时目标必须已就位
         button.CommandTarget = CanvasNext;
         button.Command = command;
-    }
-
-    // 删除与剪切只做画布动作，执行前由窗口退出盖章
-    private void MainWindowPreviewExecuted(object sender, ExecutedRoutedEventArgs e)
-    {
-        if (e.Command == InkCanvasNextCommands.Delete || e.Command == InkCanvasNextCommands.Cut)
-        {
-            Tools.ClearStamp( );
-        }
     }
 }

@@ -46,14 +46,15 @@ public sealed class MainWindowHost : IDisposable
             .Where(r => r.GroupName == group)];
     }
 
-    public RadioButton FindColor(Color color)
-    {
-        return ColorRadios.Single(r => ((SolidColorBrush) r.Background).Color == color);
-    }
+    // 最粗的档位:用例需要一个"非默认粗细"时用它,不写死具体宽度
+    public RadioButton CoarsestThickness => ThicknessRadios.OrderByDescending(ToolValue.GetThickness).First( );
 
-    public RadioButton FindThickness(double width)
+    // 与当前勾选色不同的一个色块
+    public RadioButton OtherColor => ColorRadios.First(r => r.IsChecked != true);
+
+    public static Color ColorOf(RadioButton radio)
     {
-        return ThicknessRadios.Single(r => r.MinWidth == width);
+        return ((SolidColorBrush) radio.Background).Color;
     }
 
     public Button FindButtonByTag(string tag)

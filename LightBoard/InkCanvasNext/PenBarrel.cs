@@ -1,4 +1,3 @@
-using System;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;

@@ -9,8 +9,8 @@ public partial class MainWindow
     private static readonly Brush MajorGridBrush = (Application.Current.FindResource("MajorGridBrush") as Brush)!;
 
     // 底色与单选的唯一映射：编码与解码都查这张表
-    private (Underlay Value, RadioButton Radio)[] UnderlayPairs =>
-    [
+    private (Underlay Value, RadioButton Radio)[] UnderlayPairs
+    => [
         (Underlay.Grid, DefaultUnderlayRadio),
         (Underlay.White, WhiteUnderlayRadio),
         (Underlay.Black, BlackUnderlayRadio),

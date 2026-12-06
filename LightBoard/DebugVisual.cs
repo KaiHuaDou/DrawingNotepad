@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
-using System.Windows.Ink;
 using System.Windows.Media;
 using System.Windows.Threading;
 

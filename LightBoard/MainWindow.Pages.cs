@@ -2,6 +2,8 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 
 using InkCanvasNext;
@@ -10,6 +12,8 @@ namespace LightBoard;
 
 public partial class MainWindow
 {
+    private ScrollViewer? pageScroll;
+
     private void AllPageToggleClick(object o, RoutedEventArgs e)
     {
         if (o is not ToggleButton { IsChecked: bool isChecked })
@@ -128,6 +132,40 @@ public partial class MainWindow
     private void PagePreviewsBoxSelectionChanged(object o, SelectionChangedEventArgs e)
     {
         BoardState.SwitchPage(PagePreviewsBox.SelectedIndex);
+    }
+
+    // 列表是像素滚动,偏移与可滚高度都以 DIP 计;滚轮与触控板的小增量都按 delta 直接跟手,不做缓动
+    private void PagePreviewsBoxMouseWheel(object o, MouseWheelEventArgs e)
+    {
+        var scroll = pageScroll ??= FindScrollViewer(PagePreviewsBox);
+        if (scroll is null)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        scroll.ScrollToVerticalOffset(Math.Clamp(scroll.VerticalOffset - e.Delta, 0, scroll.ScrollableHeight));
+    }
+
+    private static ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+
+            if (child is ScrollViewer scroll)
+            {
+                return scroll;
+            }
+
+            if (FindScrollViewer(child) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private void DeletePageClick(object o, RoutedEventArgs e)

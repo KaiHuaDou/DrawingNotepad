@@ -1,6 +1,5 @@
 using System;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -161,8 +160,6 @@ public partial class AnnotationBar
         BindCommand(RotateCounterClockwiseButton, InkCanvasNextCommands.RotateCounterClockwise);
         BindCommand(FlipHorizontalButton, InkCanvasNextCommands.FlipHorizontal);
         BindCommand(FlipVerticalButton, InkCanvasNextCommands.FlipVertical);
-
-        CommandManager.AddPreviewExecutedHandler(this, BarPreviewExecuted);
     }
 
     private void AddKeyBinding(RoutedCommand command, Key key, ModifierKeys modifiers)
@@ -176,14 +173,5 @@ public partial class AnnotationBar
         // 先给目标再给命令：命令赋值时就会查一次 CanExecute，此时目标必须已就位
         button.CommandTarget = Ink;
         button.Command = command;
-    }
-
-    // 删除与剪切只做画布动作，执行前由窗口退出盖章
-    private void BarPreviewExecuted(object sender, ExecutedRoutedEventArgs e)
-    {
-        if (e.Command == InkCanvasNextCommands.Delete || e.Command == InkCanvasNextCommands.Cut)
-        {
-            Tools.ClearStamp( );
-        }
     }
 }

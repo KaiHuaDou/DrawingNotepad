@@ -1,7 +1,6 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace LightBoard;
 
@@ -59,9 +58,8 @@ public partial class MainWindow
 
         TimeText.Visibility = panel ? Visibility.Collapsed : Visibility.Visible;
 
-        // 底色取资源引用而不是画刷实例，配色字典换下来时三块边框跟着变
+        // 底色取资源引用而不是画刷实例，配色字典换下来时边框跟着变；中栏底色在各分段容器上
         LeftBorder.SetResourceReference(Border.BackgroundProperty, "ContainerBrush");
-        CenterBorder.SetResourceReference(Border.BackgroundProperty, "ContainerBrush");
         RightBorder.SetResourceReference(Border.BackgroundProperty, panel ? "ContainerBrushSolid" : "ContainerBrush");
     }
 }

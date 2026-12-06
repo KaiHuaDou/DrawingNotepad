@@ -26,12 +26,9 @@ public enum AnnotationBarMode
 /// <summary>
 /// 批注层：玻璃透明、置顶，画布只承载本次批注；工具条与主窗口中栏一致
 /// </summary>
-public partial class AnnotationBar : Window
+public sealed partial class AnnotationBar : Window
 {
     private static readonly TimeSpan FollowInterval = TimeSpan.FromMilliseconds(500);
-
-    private static AnnotationBar? current;
-
     private readonly InkCanvasNext.InkCanvasNext Ink;
     private DispatcherTimer? follow;
     private bool cursorMode;
@@ -39,7 +36,7 @@ public partial class AnnotationBar : Window
     /// <summary>
     /// 当前打开的批注栏；同一时刻最多一个
     /// </summary>
-    public static AnnotationBar? Current => current;
+    public static AnnotationBar? Current { get; private set; }
 
     /// <summary>
     /// 批注栏的用途
@@ -117,19 +114,19 @@ public partial class AnnotationBar : Window
     /// </summary>
     public static AnnotationBar Open(AnnotationBarMode mode)
     {
-        current?.Close( );
+        Current?.Close( );
 
         var bar = new AnnotationBar(mode);
         bar.Closed += (_, _) =>
         {
-            if (ReferenceEquals(current, bar))
+            if (ReferenceEquals(Current, bar))
             {
-                current = null;
+                Current = null;
             }
         };
 
         bar.Show( );
-        current = bar;
+        Current = bar;
         return bar;
     }
 

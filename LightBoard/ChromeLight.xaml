@@ -8,6 +8,8 @@
     <SolidColorBrush x:Key="ChromePressedBrush" Color="#24000000" />
     <SolidColorBrush x:Key="ChromeSelectedBrush" Color="#FFCCE4F7" />
     <SolidColorBrush x:Key="ChromeSelectedBorderBrush" Color="#FF7EB3E0" />
+    <SolidColorBrush x:Key="ChromeSelectionTintBrush" Color="#337EB3E0" />
+    <SolidColorBrush x:Key="ChromeDividerBrush" Color="#1A000000" />
     <SolidColorBrush x:Key="ChromeDisabledBrush" Color="#FF9E9E9E" />
     <SolidColorBrush x:Key="ChromeDangerBrush" Color="#FFD13438" />
     <SolidColorBrush x:Key="ChromeTextBrush" Color="#CC595959" />

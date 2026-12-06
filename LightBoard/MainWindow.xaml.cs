@@ -48,6 +48,7 @@ public partial class MainWindow : Window
         }
 
         ApplyToolbarScale( );
+        ApplyToolLabelVisibility( );
 
         CanvasNext = new InkCanvasNext.InkCanvasNext(CanvasViewport.CanvasSize, CanvasViewport.InitialOffset, SettingsStore.Current.CreateCanvasOptions( ))
         {

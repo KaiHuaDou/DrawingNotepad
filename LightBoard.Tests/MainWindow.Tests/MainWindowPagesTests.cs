@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 
 using InkCanvasNext;
 
@@ -68,6 +69,44 @@ public class MainWindowPagesTests
             Settle(window);
             AssertSelectionVisible(window);
         });
+    }
+
+    [Fact]
+    public void PreviewItem_ShowsPageImage( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = CreateVisibleHost(out var window);
+            Outline(window.AllPageToggle);
+            Settle(window);
+
+            var box = window.PagePreviewsBox;
+            var container = box.ItemContainerGenerator.ContainerFromItem(box.SelectedItem) as ListViewItem;
+
+            Assert.NotNull(container);
+            Assert.True(FindImage(container) is { Source: not null }, "列表项里没有页面图像");
+        });
+    }
+
+    private static Image? FindImage(DependencyObject root)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+
+            if (child is Image image)
+            {
+                return image;
+            }
+
+            if (FindImage(child) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private static void ActivateClone(MainWindowHost host)

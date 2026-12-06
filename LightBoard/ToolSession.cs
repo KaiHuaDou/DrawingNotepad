@@ -14,6 +14,11 @@ namespace LightBoard;
 /// </summary>
 internal sealed partial class ToolSession
 {
+    // 荧光笔的外观档：进荧光笔时整体替换画笔预设
+    internal const double HighlighterWidth = 36;
+
+    internal static readonly Color HighlighterColor = Colors.Yellow;
+
     private readonly InkCanvasNext.InkCanvasNext canvas;
 
     private DrawingAttributes pen;
@@ -266,8 +271,8 @@ internal sealed partial class ToolSession
     private static DrawingAttributes CreateHighlighter(DrawingAttributes source)
     {
         var attributes = source.Clone( );
-        attributes.Color = Colors.Yellow;
-        attributes.Width = attributes.Height = 36;
+        attributes.Color = HighlighterColor;
+        attributes.Width = attributes.Height = HighlighterWidth;
         attributes.StylusTip = StylusTip.Ellipse;
         attributes.IgnorePressure = true;
         attributes.IsHighlighter = true;

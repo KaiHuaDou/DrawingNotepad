@@ -174,6 +174,10 @@ internal static class SettingsSchema
                     s => s.EffectiveToolbarScale,
                     s => s.ToolbarScale,
                     (s, v) => s with { ToolbarScale = v }),
+                new SettingsToggle("按钮显示文字", nameof(LightBoardSettings.ShowToolLabel),
+                    s => s.EffectiveShowToolLabel,
+                    s => s.ShowToolLabel,
+                    (s, v) => s with { ShowToolLabel = v }),
             ]),
 
             new("切换目标",

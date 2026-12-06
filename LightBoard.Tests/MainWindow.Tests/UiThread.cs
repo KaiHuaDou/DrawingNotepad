@@ -50,6 +50,10 @@ internal static class UiThread
                 });
                 resources.MergedDictionaries.Add(new ResourceDictionary
                 {
+                    Source = new Uri("pack://application:,,,/LightBoard;component/MainTheme.xaml", UriKind.Absolute)
+                });
+                resources.MergedDictionaries.Add(new ResourceDictionary
+                {
                     Source = new Uri("pack://application:,,,/LightBoard;component/ChromeDark.xaml", UriKind.Absolute)
                 });
                 Dispatcher = Dispatcher.CurrentDispatcher;

@@ -1,6 +1,4 @@
-using System.Windows.Controls;
 using System.Windows.Ink;
-using System.Windows.Media;
 
 using InkCanvasNext;
 
@@ -23,9 +21,9 @@ internal static class ToolbarAssertions
         {
             Assert.True(window.HighlighterToggle.IsChecked);
             Assert.Equal(InkCanvasNextMode.Ink, tool.Mode);
-            Assert.Equal(Colors.Yellow, attrs.Color);
-            Assert.Equal(36, attrs.Width);
-            Assert.Equal(36, attrs.Height);
+            Assert.Equal(ToolSession.HighlighterColor, attrs.Color);
+            Assert.Equal(ToolSession.HighlighterWidth, attrs.Width);
+            Assert.Equal(ToolSession.HighlighterWidth, attrs.Height);
             Assert.True(attrs.IsHighlighter);
             Assert.Equal(StylusTip.Ellipse, attrs.StylusTip);
             Assert.True(attrs.IgnorePressure);
@@ -50,9 +48,9 @@ internal static class ToolbarAssertions
                 var thicknessChecked = host.ThicknessRadios.Where(r => r.IsChecked == true).ToList( );
                 var colorRadio = Assert.Single(colorChecked);
                 var thicknessRadio = Assert.Single(thicknessChecked);
-                Assert.Equal(GetColor(colorRadio), attrs.Color);
-                Assert.Equal(thicknessRadio.MinWidth, attrs.Width);
-                Assert.Equal(thicknessRadio.MinWidth, attrs.Height);
+                Assert.Equal(MainWindowHost.ColorOf(colorRadio), attrs.Color);
+                Assert.Equal(ToolValue.GetThickness(thicknessRadio), attrs.Width);
+                Assert.Equal(ToolValue.GetThickness(thicknessRadio), attrs.Height);
             }
 
             Assert.Equal(tool.Mode == InkCanvasNextMode.Line, window.LineRadio.IsChecked == true);
@@ -84,10 +82,5 @@ internal static class ToolbarAssertions
         Assert.False(host.Window.SelectRadio.IsChecked);
         Assert.False(host.Window.LineRadio.IsChecked);
         Assert.False(host.Window.CircleRadio.IsChecked);
-    }
-
-    private static Color GetColor(RadioButton radio)
-    {
-        return ((SolidColorBrush) radio.Background).Color;
     }
 }
