@@ -48,11 +48,10 @@ public class PanZoomGestureTests
         {
             using var host = new TouchHost( );
 
-            // 逐指上报时中间帧只有一指到位：初始间距需保证中间帧跨度落在 Smooth 死区
-            // （不产生缩放）、中间帧中点位移低于平移锁死阈值，末帧中点位移才触发锁死
+            // 逐指上报时中间帧只有一指到位：中间帧中点位移低于平移锁死阈值，末帧才触发锁死
             var displace = host.Canvas.options.PanZoomDisplaceThreshold;
             var dy = displace * 1.05 + 1;
-            var spacing = Math.Max(TestPoints.PinchSpacing(host), dy * 1.7);
+            var spacing = TestPoints.PinchSpacing(host);
             var baseA = P1;
             var baseB = new Point(P1.X + spacing, P1.Y);
 
@@ -66,13 +65,14 @@ public class PanZoomGestureTests
             // 两指同向上移超过平移锁死阈值：视为纯平移，缩放锁死
             a.Move(host.Target, new Point(baseA.X, baseA.Y - dy));
             b.Move(host.Target, new Point(baseB.X, baseB.Y - dy));
-            Assert.Equal(1.0, host.Canvas.CurrentScale);
+            var frozen = host.Canvas.CurrentScale;
+            Assert.True(frozen > 1.0, "中间帧应产生缩放");
 
             // 大幅张开（远超初始间距）仍不更新缩放
             var spread = TestPoints.Spacing(host);
             a.Move(host.Target, new Point(baseA.X - spread, baseA.Y - dy));
             b.Move(host.Target, new Point(baseB.X + spread, baseB.Y - dy));
-            Assert.Equal(1.0, host.Canvas.CurrentScale);
+            Assert.Equal(frozen, host.Canvas.CurrentScale);
         });
     }
 

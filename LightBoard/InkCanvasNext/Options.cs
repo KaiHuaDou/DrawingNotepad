@@ -77,13 +77,33 @@ public sealed partial record InkCanvasNextOptions
     } = PinchLockDistanceDefault;
 
     /// <summary>
-    /// 双指缩放是否按 T/Q/S 平滑曲线跟随；关闭后按指距比例线性缩放
+    /// 双指缩放是否启用软死区；关闭后按指距比例线性缩放
     /// </summary>
     public bool SmoothZoom
     {
         get;
         init;
     } = SmoothZoomDefault;
+
+    /// <summary>
+    /// 双指缩放的最大乘性滞后；取值收进 [0.01, 0.5]，非有限值取默认值
+    /// </summary>
+    public double SmoothLag
+    {
+        get;
+        init => field = double.IsFinite(value)
+            ? Math.Clamp(value, SmoothLagMin, SmoothLagMax)
+            : SmoothLagDefault;
+    } = SmoothLagDefault;
+
+    /// <summary>
+    /// 多指书写是否只允许从单指绘制迁入
+    /// </summary>
+    public bool MultiDrawFromDrawOnly
+    {
+        get;
+        init;
+    } = MultiDrawFromDrawOnlyDefault;
 
     /// <summary>
     /// <see cref="PinchLockDistance"/> 的平方，逐事件判定的热点路径预计算
@@ -239,17 +259,37 @@ public sealed partial record InkCanvasNextOptions
     /// <summary>
     /// 双指平移锁定阈值默认值，视口 DIP
     /// </summary>
-    public const double PanZoomDisplaceThresholdDefault = 30;
+    public const double PanZoomDisplaceThresholdDefault = 36;
 
     /// <summary>
     /// 双指捏合锁定间距默认值，视口 DIP
     /// </summary>
-    public const double PinchLockDistanceDefault = 24;
+    public const double PinchLockDistanceDefault = 16;
 
     /// <summary>
     /// 双指缩放平滑曲线开关默认值
     /// </summary>
     public const bool SmoothZoomDefault = true;
+
+    /// <summary>
+    /// 双指缩放最大乘性滞后下限
+    /// </summary>
+    public const double SmoothLagMin = 0.01;
+
+    /// <summary>
+    /// 双指缩放最大乘性滞后上限
+    /// </summary>
+    public const double SmoothLagMax = 0.5;
+
+    /// <summary>
+    /// 双指缩放最大乘性滞后默认值
+    /// </summary>
+    public const double SmoothLagDefault = 0.05;
+
+    /// <summary>
+    /// 多指书写只从单指绘制迁入的默认值
+    /// </summary>
+    public const bool MultiDrawFromDrawOnlyDefault = true;
 
     /// <summary>
     /// 选区方式默认值

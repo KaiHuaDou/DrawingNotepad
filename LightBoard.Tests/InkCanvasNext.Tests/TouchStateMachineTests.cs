@@ -59,8 +59,9 @@ public class TouchStateMachineTests
         });
     }
 
+    /// <summary>多指书写须先起笔：两指张开落下按平移评估接管，不落笔</summary>
     [Fact]
-    public void Idle_TwoFarFingers_EntersMultiDraw( )
+    public void EvalDraw_TwoFarFingers_DrawOnly_EntersEvalPan( )
     {
         StaTest.Run(( ) =>
         {
@@ -68,6 +69,25 @@ public class TouchStateMachineTests
 
             host.Device( ).Down(host.Target, P1);
             host.Device( ).Down(host.Target, TestPoints.FarFrom(host, P1));
+            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+        });
+    }
+
+    /// <summary>多指书写须先起笔：已进入绘制后落第二指仍进多指书写</summary>
+    [Fact]
+    public void Draw_SecondFinger_DrawOnly_EntersMultiDraw( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+
+            var finger = host.Device( );
+            finger.Down(host.Target, P1);
+            finger.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
+            Assert.Equal(TouchState.Draw, host.Canvas.State);
+
+            host.Device( ).Down(host.Target, TestPoints.FarFrom(host, P1));
+
             Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
         });
     }
@@ -255,7 +275,7 @@ public class TouchStateMachineTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost(options: new( ) { PalmEraseFingers = 4 });
+            using var host = new TouchHost(options: new( ) { PalmEraseFingers = 4, MultiDrawFromDrawOnly = false });
             var step = TestPoints.Spacing(host) + 1;
 
             for (var i = 0; i < 4; i++)
@@ -505,7 +525,7 @@ public class TouchStateMachineTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { MultiDrawFromDrawOnly = false });
             var cluster = TestPoints.CloseCluster(host, P1, 3);
 
             var a = host.Device( );
@@ -519,6 +539,29 @@ public class TouchStateMachineTests
             c.Move(host.Target, TestPoints.FarFrom(host, cluster[2]));
 
             Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+        });
+    }
+
+    /// <summary>多指书写须先起笔：平移评估中张开手指仍留在评估，位移超过阈值才提交平移</summary>
+    [Fact]
+    public void EvalPan_SpreadFingers_DrawOnly_StaysEvalPan( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var cluster = TestPoints.CloseCluster(host, P1, 3);
+
+            var a = host.Device( );
+            var b = host.Device( );
+            var c = host.Device( );
+            a.Down(host.Target, cluster[0]);
+            b.Down(host.Target, cluster[1]);
+            c.Down(host.Target, cluster[2]);
+            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+
+            c.Move(host.Target, TestPoints.FarFrom(host, cluster[2]));
+
+            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
         });
     }
 
@@ -552,7 +595,7 @@ public class TouchStateMachineTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { MultiDrawFromDrawOnly = false });
 
             var a = host.Device( );
             var b = host.Device( );
@@ -580,7 +623,7 @@ public class TouchStateMachineTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { MultiDrawFromDrawOnly = false });
 
             var a = host.Device( );
             var b = host.Device( );
@@ -617,7 +660,7 @@ public class TouchStateMachineTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { MultiDrawFromDrawOnly = false });
 
             var a = host.Device( );
             var b = host.Device( );
@@ -644,7 +687,7 @@ public class TouchStateMachineTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { MultiDrawFromDrawOnly = false });
             var farPoint = TestPoints.FarFrom(host, P1);
 
             var a = host.Device( );

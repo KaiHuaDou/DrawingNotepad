@@ -80,7 +80,7 @@ public class StampTouchTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = CreateStampHost( );
+            using var host = CreateStampHost(new( ) { MultiDrawFromDrawOnly = false });
             var finger1 = host.Device( );
             var finger2 = host.Device( );
             var farPoint = TestPoints.FarFrom(host, P1);
@@ -146,9 +146,9 @@ public class StampTouchTests
         });
     }
 
-    private static TouchHost CreateStampHost( )
+    private static TouchHost CreateStampHost(InkCanvasNextOptions? options = null)
     {
-        var host = new TouchHost( );
+        var host = new TouchHost(options: options);
         host.Canvas.Strokes.Add(TestStrokes.MakeStroke( ));
         TestSelection.ForceSelection(host.Canvas, host.Canvas.Strokes);
         host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Stamp = StampAction.Clone };

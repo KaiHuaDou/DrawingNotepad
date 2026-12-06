@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.CompilerServices;
 using System.Windows;
 
 using static InkCanvasNext.Geometry;
@@ -79,9 +78,8 @@ public partial class InkCanvasNext
         else
         {
             var distance = Math.Sqrt(span2);
-            var k = PinchDistance0 > 0 && distance > 0
-                ? (options.SmoothZoom ? Smooth(distance / PinchDistance0) : distance / PinchDistance0)
-                : 1.0;
+            var ratio = PinchDistance0 > 0 && distance > 0 ? distance / PinchDistance0 : 1.0;
+            var k = options.SmoothZoom ? Smooth(ratio, options.SmoothLag) : ratio;
 
             targetScale = Math.Clamp(initialScale * k, MinScale, MaxScale);
         }
@@ -118,38 +116,19 @@ public partial class InkCanvasNext
         ApplyView(CurrentView.Pan(delta), prefetchRightBottom: false, prefetchLeftTop: false);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static double Smooth(double x)
+    /// <summary>
+    /// 双指缩放的指距比映射：微小变化被抑制，变化越大越接近原比例
+    /// </summary>
+    /// <param name="ratio">当前指距与基线指距之比，须大于 0</param>
+    /// <param name="lag">最大乘性滞后，大于 0；为 0 时按原比例输出</param>
+    internal static double Smooth(double ratio, double lag)
     {
-        var u = x - 1;
-        var d = Math.Abs(u);
-
-        if (d <= T)
+        if (lag <= 0)
         {
-            return 1;
+            return ratio;
         }
 
-        if (d >= Q)
-        {
-            return x;
-        }
-
-        var r = (d - T) / (Q - T);
-
-        return 1 + u * r switch
-        {
-            <= 0 => 0,
-            >= 1 => 1,
-            _ => SmoothStep(r, S)
-        };
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static double SmoothStep(double r, double s)
-    {
-        var rp = Math.Pow(r, s);
-        var np = Math.Pow(1.0 - r, s);
-
-        return rp / (rp + np);
+        var z = Math.Log(ratio);
+        return Math.Exp(z - lag * Math.Tanh(z / lag));
     }
 }
