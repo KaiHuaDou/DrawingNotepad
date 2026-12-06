@@ -20,6 +20,7 @@ public partial class AnnotationBar
         var active = !cursorMode;
 
         HighlighterToggle.IsChecked = active && tool.IsHighlighter;
+        LaserPenToggle.IsChecked = active && tool.Laser;
         CloneButton.IsChecked = active && tool.Stamp == StampAction.Clone;
         PasteButton.IsChecked = active && tool.Stamp == StampAction.Paste;
         EraseAreaRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.EraseArea;
@@ -59,6 +60,11 @@ public partial class AnnotationBar
     private void HighlighterBoxClicked(object o, RoutedEventArgs e)
     {
         Tools.SetHighlighter(HighlighterToggle.IsChecked == true);
+    }
+
+    private void LaserPenClick(object o, RoutedEventArgs e)
+    {
+        Tools.Laser = LaserPenToggle.IsChecked == true;
     }
 
     private void CloneClick(object o, RoutedEventArgs e)

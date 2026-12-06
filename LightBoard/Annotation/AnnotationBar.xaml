@@ -285,9 +285,8 @@
                                               Click="HighlighterBoxClicked" Content="荧光笔" Tag="&#xE7E6;" />
                                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                                 <ToggleButton x:Name="LaserPenToggle"
-                                              IsEnabled="False"
                                               Style="{StaticResource ToggleStyle}"
-                                              Content="激光笔" Tag="&#xED64;" />
+                                              Click="LaserPenClick" Content="激光笔" Tag="&#xED64;" />
                             </StackPanel>
                         </Border>
                         <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">

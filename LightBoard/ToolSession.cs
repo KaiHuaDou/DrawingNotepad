@@ -19,6 +19,8 @@ internal sealed partial class ToolSession
 
     internal static readonly Color HighlighterColor = Colors.Yellow;
 
+    internal static readonly Color LaserColor = Color.FromRgb(0xFF, 0x43, 0x45);
+
     private readonly InkCanvasNext.InkCanvasNext canvas;
 
     private DrawingAttributes pen;
@@ -57,6 +59,20 @@ internal sealed partial class ToolSession
     public InkCanvasNextMode Mode => canvas.DrawingAttributes.Mode;
 
     public StampAction Stamp => canvas.DrawingAttributes.Stamp;
+
+    /// <summary>
+    /// 激光笔开关；开启时回到普通笔预设，关闭回到画笔
+    /// </summary>
+    public bool Laser
+    {
+        get => canvas.DrawingAttributes.Mode == InkCanvasNextMode.Laser;
+        set => canvas.DrawingAttributes = canvas.DrawingAttributes with
+        {
+            Mode = value ? InkCanvasNextMode.Laser : InkCanvasNextMode.Ink,
+            Stamp = StampAction.None,
+            DrawingAttributes = value ? CreateLaser(pen) : pen
+        };
+    }
 
     public bool IsHighlighter => canvas.DrawingAttributes.DrawingAttributes.IsHighlighter;
 
@@ -118,8 +134,10 @@ internal sealed partial class ToolSession
             return;
         }
 
-        // 退出荧光笔时从普通笔预设起改，避免带上高亮的 36 DIP 与黄色
-        var attributes = tool.DrawingAttributes.IsHighlighter ? pen.Clone( ) : tool.DrawingAttributes;
+        // 退出荧光笔或激光笔时从普通笔预设起改，避免带上锁定预设的颜色与压感
+        var attributes = tool.DrawingAttributes.IsHighlighter || tool.Mode == InkCanvasNextMode.Laser
+            ? pen.Clone( )
+            : tool.DrawingAttributes;
         attributes.Color = color;
         attributes.IsHighlighter = false;
         attributes.IgnorePressure = false;
@@ -151,7 +169,9 @@ internal sealed partial class ToolSession
             return;
         }
 
-        var attributes = tool.DrawingAttributes.IsHighlighter ? pen.Clone( ) : tool.DrawingAttributes;
+        var attributes = tool.DrawingAttributes.IsHighlighter || tool.Mode == InkCanvasNextMode.Laser
+            ? pen.Clone( )
+            : tool.DrawingAttributes;
         attributes.Width = attributes.Height = thickness;
         attributes.IsHighlighter = false;
         attributes.IgnorePressure = false;
@@ -245,6 +265,7 @@ internal sealed partial class ToolSession
     {
         ClearStamp( );
         canvas.ClearMultiTouchVisuals( );
+        canvas.Laser.Clear( );
         canvas.Strokes.Clear( );
     }
 
@@ -260,7 +281,7 @@ internal sealed partial class ToolSession
 
     private static bool IsToolMode(InkCanvasNextMode mode)
     {
-        return mode is InkCanvasNextMode.EraseStroke or InkCanvasNextMode.EraseArea or InkCanvasNextMode.Select;
+        return mode is InkCanvasNextMode.EraseStroke or InkCanvasNextMode.EraseArea or InkCanvasNextMode.Select or InkCanvasNextMode.Laser;
     }
 
     private static bool IsShapeMode(InkCanvasNextMode mode)
@@ -276,6 +297,17 @@ internal sealed partial class ToolSession
         attributes.StylusTip = StylusTip.Ellipse;
         attributes.IgnorePressure = true;
         attributes.IsHighlighter = true;
+        return attributes;
+    }
+
+    private static DrawingAttributes CreateLaser(DrawingAttributes source)
+    {
+        var attributes = source.Clone( );
+        attributes.Color = LaserColor;
+        attributes.StylusTip = StylusTip.Ellipse;
+        attributes.IgnorePressure = true;
+        attributes.IsHighlighter = false;
+        attributes.FitToCurve = false;
         return attributes;
     }
 

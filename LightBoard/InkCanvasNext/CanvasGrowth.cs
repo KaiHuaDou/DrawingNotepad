@@ -216,6 +216,7 @@ public partial class InkCanvasNext
     {
         var matrix = new Matrix(1, 0, 0, 1, shift.X, shift.Y);
         InnerCanvas.Strokes.Transform(matrix, false);
+        Laser.Shift(shift);
 
         if (DocumentHost.Child is not null)
         {

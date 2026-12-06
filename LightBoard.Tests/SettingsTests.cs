@@ -61,6 +61,7 @@ public class SettingsTests
         Assert.Equal(SettingsLimits.FitToCurveDefault, data.EffectiveFitToCurve);
         Assert.True(data.EffectiveTaper);
         Assert.Equal(InkCanvasNext.TaperParameters.PointsDefault, data.EffectiveTaperPoints);
+        Assert.Equal(InkCanvasNext.InkCanvasNextOptions.LaserLifetimeDefault, data.EffectiveLaserLifetime);
         Assert.Equal(InkCanvasNext.InkCanvasNextOptions.EdgeScrollTopDefault, data.EffectiveEdgeScrollTopThreshold);
         Assert.Equal(InkCanvasNext.InkCanvasNextOptions.EdgeScrollBottomDefault, data.EffectiveEdgeScrollBottomThreshold);
         Assert.Equal(InkCanvasNext.InkCanvasNextOptions.EdgeScrollLeftDefault, data.EffectiveEdgeScrollLeftThreshold);
@@ -99,6 +100,7 @@ public class SettingsTests
             MultiDrawFromDrawOnly = false,
             Taper = false,
             TaperPoints = 9,
+            LaserLifetime = 4,
             MaxHistoryCount = 201,
             PalmEraseFingers = 4,
             EraserDiameter = 80,
@@ -120,6 +122,7 @@ public class SettingsTests
         Assert.False(options.MultiDrawFromDrawOnly);
         Assert.False(options.Taper.Enabled);
         Assert.Equal(9, options.Taper.Points);
+        Assert.Equal(4, options.LaserLifetime);
         Assert.Equal(0, options.EdgeScrollTopThreshold);
         Assert.Equal(0, options.EdgeScrollBottomThreshold);
         Assert.Equal(0, options.EdgeScrollLeftThreshold);
@@ -200,6 +203,14 @@ public class SettingsTests
         Assert.Equal(TimeSpan.FromMinutes(SettingsLimits.RecoveryIntervalMax), new LightBoardSettings { RecoveryIntervalMinutes = 99 }.EffectiveRecoveryInterval);
         Assert.Equal(TimeSpan.FromMinutes(SettingsLimits.RecoveryIntervalMin), new LightBoardSettings { RecoveryIntervalMinutes = 0 }.EffectiveRecoveryInterval);
         Assert.Equal(TimeSpan.FromMinutes(SettingsLimits.RecoveryIntervalDefault), new LightBoardSettings( ).EffectiveRecoveryInterval);
+    }
+
+    [Fact]
+    public void LaserLifetime_OutOfRange_Clamped( )
+    {
+        Assert.Equal(InkCanvasNext.InkCanvasNextOptions.LaserLifetimeDefault, new LightBoardSettings( ).EffectiveLaserLifetime);
+        Assert.Equal(InkCanvasNext.InkCanvasNextOptions.LaserLifetimeMin, new LightBoardSettings { LaserLifetime = 0.1 }.EffectiveLaserLifetime);
+        Assert.Equal(InkCanvasNext.InkCanvasNextOptions.LaserLifetimeMax, new LightBoardSettings { LaserLifetime = 100 }.EffectiveLaserLifetime);
     }
 
     [Fact]

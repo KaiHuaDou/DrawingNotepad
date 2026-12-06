@@ -62,7 +62,7 @@ public partial class InkCanvasNext
         var x2 = Get1stFingerDispl2(touches, touchStarts);
         var tool = Snapshot;
         var canEnterMultiDraw = tool.AllowsMultiDraw && (!options.MultiDrawFromDrawOnly || State == TouchState.Draw);
-        var palm = !tool.IsReadOnly && count >= options.PalmEraseFingers;
+        var palm = tool.EraseByPalm && count >= options.PalmEraseFingers;
         var (selectionAllInside, selectionMixed) = tool.IsSelectionEntry && count >= 2
             ? ClassifyTouchesAgainstSelection( )
             : (false, false);
@@ -77,6 +77,7 @@ public partial class InkCanvasNext
                 >= 2 when tool.IsSelectionEntry && selectionMixed => TouchState.Selection,
                 2 when tool.IsSelectionEntry && selectionAllInside => TouchState.Selection,
                 1 => TouchState.EvalDraw,
+                >= 2 when tool.IsLaser => d2 <= l2 ? TouchState.PanZoom : TouchState.EvalPan,
                 2 when d2 <= l2 => TouchState.PanZoom,
                 >= 3 when palm && d2 <= l2 => TouchState.Eraser,
                 >= 3 when d2 <= l2 => TouchState.EvalPan,
@@ -88,6 +89,7 @@ public partial class InkCanvasNext
             {
                 0 => TouchState.Idle,
                 1 when x2 > c2 => TouchState.Draw,
+                >= 2 when tool.IsLaser => d2 <= l2 ? TouchState.PanZoom : TouchState.EvalPan,
                 // 手掌压屏常呈张开，掌擦不要求并拢；擦除工具下多指一律掌擦
                 >= 3 when palm && (d2 <= l2 || tool.IsErase) => TouchState.Eraser,
                 2 when d2 <= l2 => TouchState.PanZoom,
@@ -101,6 +103,7 @@ public partial class InkCanvasNext
             TouchState.Draw => count switch
             {
                 0 => TouchState.Idle,
+                >= 2 when tool.IsLaser => d2 <= l2 ? TouchState.PanZoom : TouchState.EvalPan,
                 >= 2 when tool.AllowsMultiDraw => TouchState.MultiDraw,
                 _ => State,
             },
@@ -231,6 +234,20 @@ public partial class InkCanvasNext
             else
             {
                 CancelShape( );
+            }
+        }
+
+        // 第二指在起笔阈值内落下时放弃本次激光；已经进入 Draw 的轨迹保留并继续消失
+        if (from is TouchState.EvalDraw or TouchState.Draw
+            && to is not (TouchState.EvalDraw or TouchState.Draw))
+        {
+            if (from == TouchState.EvalDraw && to != TouchState.Idle)
+            {
+                Laser.CancelCurrent( );
+            }
+            else
+            {
+                Laser.End( );
             }
         }
 

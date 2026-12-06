@@ -227,6 +227,17 @@ public sealed partial record InkCanvasNextOptions
     } = new( );
 
     /// <summary>
+    /// 激光笔轨迹中每个采样点的存活时间，秒
+    /// </summary>
+    public double LaserLifetime
+    {
+        get;
+        init => field = double.IsFinite(value)
+            ? Math.Clamp(value, LaserLifetimeMin, LaserLifetimeMax)
+            : LaserLifetimeDefault;
+    } = LaserLifetimeDefault;
+
+    /// <summary>
     /// 掌擦触点数下限
     /// </summary>
     public const int PalmEraseFingersMin = 4;
@@ -334,6 +345,21 @@ public sealed partial record InkCanvasNextOptions
     /// 右侧热区宽度默认值，视口 DIP
     /// </summary>
     public const double EdgeScrollRightDefault = 96;
+
+    /// <summary>
+    /// 激光笔轨迹存活时间下限，秒
+    /// </summary>
+    public const double LaserLifetimeMin = 0.5;
+
+    /// <summary>
+    /// 激光笔轨迹存活时间上限，秒
+    /// </summary>
+    public const double LaserLifetimeMax = 10;
+
+    /// <summary>
+    /// 激光笔轨迹存活时间默认值，秒
+    /// </summary>
+    public const double LaserLifetimeDefault = 3;
 
     /// <summary>
     /// 撤销历史容量默认值

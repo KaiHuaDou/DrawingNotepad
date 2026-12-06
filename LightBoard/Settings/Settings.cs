@@ -21,6 +21,7 @@ public record LightBoardSettings(
     bool? FitToCurve = null,
     bool? Taper = null,
     int? TaperPoints = null,
+    double? LaserLifetime = null,
     int? MaxHistoryCount = null,
     int? PalmEraseFingers = null,
     double? EraserDiameter = null,
@@ -58,6 +59,7 @@ public record LightBoardSettings(
             PinchLockDistance = EffectivePinchLockDistance,
             SmoothZoom = EffectiveSmoothZoom,
             MultiDrawFromDrawOnly = EffectiveMultiDrawFromDrawOnly,
+            LaserLifetime = EffectiveLaserLifetime,
             Taper = new( ) { Enabled = EffectiveTaper, Points = EffectiveTaperPoints },
             EdgeScrollTopThreshold = EffectiveEdgeScrollHint ? EffectiveEdgeScrollTopThreshold : 0,
             EdgeScrollBottomThreshold = EffectiveEdgeScrollHint ? EffectiveEdgeScrollBottomThreshold : 0,
@@ -106,6 +108,10 @@ public record LightBoardSettings(
     internal bool EffectiveTaper => Taper ?? TaperParameters.EnabledDefault;
 
     internal int EffectiveTaperPoints => TaperPoints ?? TaperParameters.PointsDefault;
+
+    internal double EffectiveLaserLifetime => LaserLifetime is { } value && double.IsFinite(value)
+        ? Math.Clamp(value, InkCanvasNextOptions.LaserLifetimeMin, InkCanvasNextOptions.LaserLifetimeMax)
+        : InkCanvasNextOptions.LaserLifetimeDefault;
 
     internal int EffectiveMaxHistoryCount => MaxHistoryCount ?? InkCanvasNextOptions.MaxHistoryCountDefault;
 

@@ -25,6 +25,9 @@ internal static class ToolEntry
             case InkCanvasNextMode.Circle:
                 ToolDriver.ClickRadio(host, host.Window.CircleRadio);
                 break;
+            case InkCanvasNextMode.Laser:
+                ToolDriver.Toggle(host.Window.LaserPenToggle, true);
+                break;
         }
     }
 }

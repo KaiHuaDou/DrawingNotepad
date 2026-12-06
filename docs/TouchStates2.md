@@ -13,7 +13,8 @@
 - `x`: 首指相对按下点的位移（`Get1stFingerDispl2`）。
 - `p`: 掌擦触点数，设置中二选一（4 或 5，默认 5），构造期由 `InkCanvasNextOptions.PalmEraseFingers` 设定。
 - `a`: 面积通道的手掌触点数（`touches` 中 `Kind == Palm` 的数量），运行期可变；手掌触点不计入 `count`。
-- 多指书写与手势接管都要求非只读；下文图里的 `not IsErase` 指 `AllowsMultiDraw`（非只读且非擦除）。
+- 激光笔（`Snapshot.IsLaser`）：单指进入 `EvalDraw`/`Draw` 时播放轨迹；`Idle`、`EvalDraw`、`Draw` 中 `count >= 2` 一律转 `PanZoom`（并拢）或 `EvalPan`（张开），不进入 `MultiDraw`；掌擦两道门都关闭。
+- 多指书写与手势接管都要求非只读；下文图里的 `not IsErase` 指 `AllowsMultiDraw`（非只读、非擦除且非激光）。
 - `k`: 多指书写是否只从 `Draw` 迁入（`MultiDrawFromDrawOnly`，默认开）；为开时只有 `State == Draw` 可迁 `MultiDraw`。
 - 比较均用**平方距离**（免 `sqrt`）：`d2 <= l2`、`x2 > c2`；每次重评 `d2`/`x2` 只计算一次。
 
@@ -21,7 +22,7 @@
 
 `Idle`、`EvalDraw`、`Draw`、`EvalPan`（新增）、`PanZoom`、`Pan`、`Eraser`、`MultiDraw`、`Selection`。
 
-手写笔与鼠标在自定义工具下经 `SyntheticTouchDevice`（`PenPointer` / `MousePointer`）以单点触摸进入本状态机；`Ink` 与 `EraseStroke` 仍走原生收笔，不经过状态机。三类输入谁可以进入由 `InputArbiter` 决定（触摸 > 鼠标 > 手写笔）。
+手写笔与鼠标在自定义工具下经 `SyntheticTouchDevice`（`PenPointer` / `MousePointer`）以单点触摸进入本状态机；`Ink` 与 `EraseStroke` 仍走原生收笔，不经过状态机；`Laser` 也经合成触点进入。三类输入谁可以进入由 `InputArbiter` 决定（触摸 > 鼠标 > 手写笔）。
 
 ## 假设
 
@@ -41,7 +42,7 @@
 - 擦除工具（`Mode in {EraseArea, EraseStroke}`，`Snapshot.IsErase`）的多指手势与普通模式同款（并拢判定：2 指 → `PanZoom`、3 指及以上（不足 `p`）→ `EvalPan`），差异：`count >= p` 无论间距均迁 `Eraser`（手掌压屏常呈张开）；多指张开（`d > l`）不迁 `MultiDraw` 起笔画，保持当前擦除上下文。
 - `Draw` 绘制期间不迁 `Eraser`（掌擦只在评估期可达，擦除工具下多指保持原地擦除上下文）；手指抬起、`count == 0` 且 `a > 0` 时迁 `Eraser`，避免手掌滞留在 `Idle`。
 - `Eraser` 保持到 `count == 0 and a == 0`；面积周期是否生效由 `UpdateAreaEraser` 按手掌集合增减重启，五指通道期间落掌会切到面积几何。
-- 面积通道：`a > 0` 时 `Idle`/`EvalDraw`/`EvalPan` 立即迁 `Eraser`；`PanZoom`/`Pan`/`MultiDraw` 仅在 `count == 0` 时迁；`Selection` 要求全部普通触点与手掌触点都在选区外；`Draw` 见上条。
+- 面积通道：`a > 0` 时 `Idle`/`EvalDraw`/`EvalPan` 立即迁 `Eraser`；`PanZoom`/`Pan`/`MultiDraw` 仅在 `count == 0` 时迁；`Selection` 要求全部普通触点与手掌触点都在选区外；`Draw` 见上条。激光笔不进入面积通道。
 - `MultiDraw` 中抬到单指仍保持 `MultiDraw`，剩下的人继续画；`count == 0` 才回 `Idle`。
 
 ## 要求（副作用）
@@ -50,6 +51,7 @@
 - 离开 `MultiDraw`：`EndMultiTouch`。
 - 离开 `Selection`：`EndSelectionTouch`。
 - 离开 `EvalDraw`/`Draw` 进入手势接管态（`EvalPan`/`PanZoom`/`MultiDraw`/`Eraser`/`Selection`，或异常回 `Idle`）：若形状在途（`shapeActive`），迁入 `MultiDraw` 时按当前预览 `CommitShape`，迁入其余状态则 `CancelShape`。形状只允许在单指绘制上下文（`EvalDraw`/`Draw`）存活；`EvalDraw` 中落第二指按距离迁入 `PanZoom`（捏合优先）或 `MultiDraw`（`k` 为开时改迁 `EvalPan`，在绘湿墨随 `EditingMode` 关闭丢弃）；`Draw` 中落第二指迁入 `MultiDraw`（擦除工具被 `AllowsMultiDraw` 拒绝，保持原地擦除上下文，见假设）。
+- 激光笔离开 `EvalDraw`/`Draw`：`EvalDraw` 迁入非 `Idle` 状态时 `CancelCurrent`，丢弃尚未起笔的轨迹；`Draw` 迁出或迁入 `Idle` 时 `End`，已画轨迹按时间继续消失。
 - 离开"覆盖编辑模式"的状态（`PanZoom`/`Pan`/`MultiDraw`/`Eraser`）进入非覆盖状态 → `ApplyModeToEditing(Mode)`（如 `MultiDraw --> Draw` 需恢复 `EditingMode`）。
 - 进入 `EvalDraw`，或 `EvalDraw --> Draw`：若 `WantsPreemptiveCapture` → `CaptureAll`。
 - 进入 `Selection`：`CaptureAll` + `BeginSelectionTouch`。

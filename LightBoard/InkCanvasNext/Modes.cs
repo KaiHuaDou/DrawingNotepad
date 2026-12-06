@@ -28,7 +28,11 @@ public enum InkCanvasNextMode
     /// <summary>
     /// 绘制圆形
     /// </summary>
-    Circle
+    Circle,
+    /// <summary>
+    /// 播放激光笔轨迹，不写入墨迹集合
+    /// </summary>
+    Laser
 }
 
 /// <summary>

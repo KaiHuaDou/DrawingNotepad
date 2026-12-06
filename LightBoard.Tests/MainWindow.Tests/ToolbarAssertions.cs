@@ -28,13 +28,14 @@ internal static class ToolbarAssertions
             Assert.Equal(StylusTip.Ellipse, attrs.StylusTip);
             Assert.True(attrs.IgnorePressure);
             AssertToolbarRadiosUnchecked(host);
+            Assert.False(window.LaserPenToggle.IsChecked);
         }
         else
         {
             Assert.False(window.HighlighterToggle.IsChecked);
             Assert.False(attrs.IsHighlighter);
             Assert.Equal(StylusTip.Ellipse, attrs.StylusTip);
-            Assert.False(attrs.IgnorePressure);
+            Assert.Equal(tool.Mode == InkCanvasNextMode.Laser, attrs.IgnorePressure);
 
             // 印章激活期间画笔单选与工具模式同样不勾选
             if (IsToolMode(tool.Mode) || stamp is not null and not StampAction.None)
@@ -58,6 +59,7 @@ internal static class ToolbarAssertions
             Assert.Equal(tool.Mode == InkCanvasNextMode.EraseStroke, window.EraseStrokeRadio.IsChecked == true);
             Assert.Equal(tool.Mode == InkCanvasNextMode.EraseArea, window.EraseAreaRadio.IsChecked == true);
             Assert.Equal(tool.Mode == InkCanvasNextMode.Select, window.SelectRadio.IsChecked == true);
+            Assert.Equal(tool.Mode == InkCanvasNextMode.Laser, window.LaserPenToggle.IsChecked == true);
         }
 
         if (stamp is null)
@@ -70,7 +72,7 @@ internal static class ToolbarAssertions
 
     private static bool IsToolMode(InkCanvasNextMode mode)
     {
-        return mode is InkCanvasNextMode.EraseStroke or InkCanvasNextMode.EraseArea or InkCanvasNextMode.Select;
+        return mode is InkCanvasNextMode.EraseStroke or InkCanvasNextMode.EraseArea or InkCanvasNextMode.Select or InkCanvasNextMode.Laser;
     }
 
     private static void AssertToolbarRadiosUnchecked(MainWindowHost host)

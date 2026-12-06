@@ -168,6 +168,12 @@ public partial class InkCanvasNext
 
     private void ApplyDrawingAttributes(DrawingAttributesNext value)
     {
+        // 切离激光即清空轨迹；属性相同时 ApplyDrawingAttributes 会提前返回，清空必须在其之前
+        if (value.Mode != InkCanvasNextMode.Laser)
+        {
+            Laser.Clear( );
+        }
+
         ApplyEditingMode(value.Mode);
 
         var attributes = value.DrawingAttributes;

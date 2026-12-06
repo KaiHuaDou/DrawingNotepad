@@ -68,6 +68,15 @@ internal static class SettingsSchema
                     (s, v) => s with { TaperPoints = v is null ? null : (int) v.Value }),
             ]),
 
+            new("激光笔",
+            [
+                new SettingsField("轨迹消失时间", nameof(LightBoardSettings.LaserLifetime), "秒",
+                    InkCanvasNextOptions.LaserLifetimeMin, InkCanvasNextOptions.LaserLifetimeMax, 0.5, false,
+                    s => s.EffectiveLaserLifetime,
+                    s => s.LaserLifetime,
+                    (s, v) => s with { LaserLifetime = v }),
+            ]),
+
             new("手写笔",
             [
                 new SettingsToggle("手写笔按压力改变粗细", nameof(LightBoardSettings.PenUseDevicePressure),

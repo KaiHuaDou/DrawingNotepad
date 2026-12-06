@@ -1,6 +1,6 @@
 # `InkCanvasNext` 类
 
-封装 WPF `InkCanvas`，提供墨迹书写、擦除、选择、形状绘制、撤销与重做、多指书写、手写笔输入及边缘滚动提示。
+封装 WPF `InkCanvas`，提供墨迹书写、擦除、选择、形状绘制、激光笔、撤销与重做、多指书写、手写笔输入及边缘滚动提示。
 
 命名空间：`InkCanvasNext`  
 程序集：`LightBoard`
@@ -241,7 +241,7 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 ```csharp
 public enum InkCanvasNextMode
 {
-    Ink, EraseStroke, EraseArea, Select, Line, Circle
+    Ink, EraseStroke, EraseArea, Select, Line, Circle, Laser
 }
 ```
 
@@ -253,6 +253,7 @@ public enum InkCanvasNextMode
 | `Select` | 选择墨迹笔画 |
 | `Line` | 绘制直线 |
 | `Circle` | 绘制圆形 |
+| `Laser` | 播放激光笔轨迹，不写入墨迹集合 |
 
 ### `StampAction` 枚举
 
@@ -376,6 +377,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `TouchSpacingThreshold` | `double` | 按主屏工作区派生 | 触点间距阈值，单位为视口 DIP；赋非正值或非有限值时同样取派生值 |
 | `EdgeScrollTopThreshold` 等四侧 | `double` | 64 / 192 / 64 / 96 | 四侧热区宽度，单位为视口 DIP；0 关闭该侧 |
 | `MaxHistoryCount` | `int` | 200 | 撤销历史容量；0 关闭历史 |
+| `LaserLifetime` | `double` | 3 | 激光笔每个采样点的存活时间，单位秒；取值收进 0.5 ~ 10 |
 | `WheelAction` | `MouseWheelAction` | `Scroll` | 滚轮行为 |
 | `SelectionDragMode` | `SelectionDragMode` | `Lasso` | 空白处拖动创建选区的方式 |
 | `Eraser` | `EraserParameters` | — | 橡皮参数 |
@@ -401,6 +403,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `EdgeScrollTopDefault` / `EdgeScrollBottomDefault` / `EdgeScrollLeftDefault` / `EdgeScrollRightDefault` | 64 / 192 / 64 / 96 | 四侧热区默认值，单位为视口 DIP |
 | `EdgeScrollThresholdMin` / `EdgeScrollThresholdMax` | 0 / 1000 | 热区宽度范围，单位为视口 DIP |
 | `MaxHistoryCountDefault` / `MaxHistoryCountMin` / `MaxHistoryCountMax` | 200 / 0 / 1000 | 撤销历史默认值与范围 |
+| `LaserLifetimeMin` / `LaserLifetimeMax` / `LaserLifetimeDefault` | 0.5 / 10 / 3 | 激光笔轨迹存活时间范围与默认值，单位秒 |
 
 ### `EraserParameters` 类
 
@@ -620,17 +623,17 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 
 ### 工具设置
 
-荧光笔是笔触属性，不是编辑模式。`DrawingAttributes` 的子项在写入与读取时都克隆，外部持有或修改实例不影响画布。切换编辑模式并清除印章时须显式设置 `Mode` 与 `Stamp`。手势中更改 `DrawingAttributes` 会放弃在途形状并按新工具刷新橡皮反馈；离开选择模式时选区清空。
+荧光笔是笔触属性，不是编辑模式。`DrawingAttributes` 的子项在写入与读取时都克隆，外部持有或修改实例不影响画布。切换编辑模式并清除印章时须显式设置 `Mode` 与 `Stamp`。手势中更改 `DrawingAttributes` 会放弃在途形状并按新工具刷新橡皮反馈；离开选择模式时选区清空。激光笔轨迹由画布自绘，不进入 `Strokes`，不参与导出、缩略图、撤销与保存。
 
 ### 手写笔
 
 触摸、鼠标与手写笔按“触摸 > 鼠标 > 手写笔”仲裁：高优先级按下时低优先级不落墨，在途笔迹放弃；高优先级抬起后，低优先级须重新按下。
 
-- `Ink` 与 `EraseStroke` 使用原生收笔；`Line`、`Circle`、`Select`、`EraseArea` 与盖章经合成触点进入触摸状态机。
+- `Ink` 与 `EraseStroke` 使用原生收笔；`Line`、`Circle`、`Select`、`EraseArea`、`Laser` 与盖章经合成触点进入触摸状态机。
 - 手写笔宽度等于 `笔宽 × 设备压力`，压力低于 0.25 时按 25% 宽度计算；触摸与鼠标宽度固定为笔宽。
 - 手写笔不应用末端笔锋；触摸与鼠标按 `TaperParameters` 渐细。
 - 绘制中迁入多指书写时，被提交的原生笔画末端不渐细，由续接的多指笔画连接。
-- 反转笔按 `InvertedMode` 落墨、按笔擦或按面积擦；`EraseArea` 工具下始终按面积擦；只读时不改动墨迹。
+- 反转笔按 `InvertedMode` 落墨、按笔擦或按面积擦；`EraseArea` 工具下始终按面积擦；`Laser` 下反转笔同样播放激光；只读时不改动墨迹。
 - 悬停圆环直径跟随当前笔宽与缩放，按下、离开范围、触摸或鼠标驱动、窗口失活时隐藏。
 - 设备压力只对确认属于手写笔的平板设备改写。
 
@@ -640,8 +643,8 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 
 - 尺寸在 20~2000 视口 DIP 内才参与判定；长边大于 `PalmMinWidth` 且短边大于 `PalmMinHeight` 的触点记为手掌。
 - 离已有手掌触点不超过 `PalmMergeDistance` 的触点同样记为手掌；相邻碎片的面积和超过 `PalmMinWidth × PalmMinHeight` 时，候选触点一并记为手掌。
-- 手掌触点不计入手指数、指距与多指书写，只参与擦除几何。
-- 空闲、单指评估与平移评估下立即接管；绘制、多指、平移与缩放已提交时等手指全部抬起；选区手势要求全部触点都在选区外。只读时不接管。
+- 手掌触点不计入手指数、指距与多指书写，只参与擦除几何；激光笔下不参与擦除。
+- 空闲、单指评估与平移评估下立即接管；绘制、多指、平移与缩放已提交时等手指全部抬起；选区手势要求全部触点都在选区外。只读或激光笔时不接管。
 - 直径取面积直径与包络直径的较大者：面积直径按手掌簇包围盒对角线分档放大 `PalmBaseDiameter`，包络直径取簇质心到最远触点的距离乘二加 `PalmExtra`；结果限制在 `PalmMinDiameter` 与 `EraserParameters.DiameterMax` 之间。
 - 直径在擦除开始后的 `PalmSizeAdjustDuration` 内随手掌调整，此后固定；手掌簇成员变化时在新中心重建命中测试器并重开调整窗口。
 - 本次擦除用过手掌后，手掌抬起即结束擦除，剩余手指不续擦；没有手掌时仍按 `PalmEraseFingers` 的触点包络擦除。

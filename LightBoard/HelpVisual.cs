@@ -268,6 +268,7 @@ public partial class MainWindow
                     new(PasteButton, "粘贴"),
                     new(DefaultColorRadio, "颜色（点选即绘图）"),
                     new(HighlighterToggle, "荧光笔（仅黄色）"),
+                    new(LaserPenToggle, "激光笔（仅红色）"),
                     new(EraseAreaRadio, "橡皮"),
                     new(EraseAllButton, "清屏"),
                     new(UndoButton, "撤销"),

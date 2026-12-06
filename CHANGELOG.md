@@ -6,6 +6,8 @@
 
 本文件的内容基于对代码实际差异的比对（而非提交信息），以准确反映用户可见的行为变化。
 
+## [v1.8.0]
+
 ## [v1.7.0]
 
 ### 新增
@@ -384,6 +386,7 @@
 
 - 删除内部设计文档 `docs/EraserReference.md`、`docs/MultiTouchReference.md`。
 
+[v1.8.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.7.0...v1.8.0
 [v1.7.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.6.0...v1.7.0
 [v1.6.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.5.0...v1.6.0
 [v1.5.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.4.0...v1.5.0

@@ -131,6 +131,12 @@ public partial class InkCanvasNext
                 e.TouchDevice.Capture(InnerCanvas);
                 e.Handled = true;
             }
+            else if (Snapshot.IsLaser && State == TouchState.EvalDraw)
+            {
+                Laser.Start(InnerCanvas.DefaultDrawingAttributes, e.GetTouchPoint(InnerCanvas).Position);
+                e.TouchDevice.Capture(InnerCanvas);
+                e.Handled = true;
+            }
         }
 
         UpdateAreaEraser( );
@@ -174,11 +180,13 @@ public partial class InkCanvasNext
         {
             case TouchState.EvalDraw:
                 UpdateShapeIfActive(e);
+                UpdateLaserIfActive(e);
                 UpdateState( );
                 break;
 
             case TouchState.Draw:
                 UpdateShapeIfActive(e);
+                UpdateLaserIfActive(e);
                 break;
 
             case TouchState.EvalPan:
@@ -215,6 +223,20 @@ public partial class InkCanvasNext
         e.Handled = true;
     }
 
+    /// <summary>
+    /// 激光模式下的 EvalDraw/Draw 路由：仅第一指追加轨迹点
+    /// </summary>
+    private void UpdateLaserIfActive(TouchEventArgs e)
+    {
+        if (!Snapshot.IsLaser || !IsFirstTouch(touches, e.TouchDevice.Id))
+        {
+            return;
+        }
+
+        Laser.Append(e.GetTouchPoint(InnerCanvas).Position);
+        e.Handled = true;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void CanvasPreviewTouchUp(object? o, TouchEventArgs e)
     {
@@ -243,6 +265,14 @@ public partial class InkCanvasNext
         if (!isPalm && stampArmed && State is TouchState.EvalDraw or TouchState.Draw
             && TryStamp(e.GetTouchPoint(InnerCanvas).Position))
         {
+            e.Handled = true;
+        }
+
+        // 激光笔收笔位置也作为最后一个采样点，单击即留下一个圆点
+        if (!isPalm && Snapshot.IsLaser && State is TouchState.EvalDraw or TouchState.Draw
+            && IsFirstTouch(touches, e.TouchDevice.Id))
+        {
+            Laser.Append(e.GetTouchPoint(InnerCanvas).Position);
             e.Handled = true;
         }
 

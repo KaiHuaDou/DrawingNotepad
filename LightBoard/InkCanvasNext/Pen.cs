@@ -95,7 +95,8 @@ public partial class InkCanvasNext
     internal bool UsesPenTouch(bool inverted)
     {
         return !IsReadOnly
-            && (Snapshot.IsAreaErase
+            && (Snapshot.IsLaser
+                || Snapshot.IsAreaErase
                 || (!inverted && Snapshot.IsCustomTool)
                 || (inverted && DrawingAttributes.InvertedMode == InkCanvasNextMode.EraseArea));
     }

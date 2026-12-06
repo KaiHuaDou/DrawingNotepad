@@ -15,6 +15,7 @@ public partial class MainWindow
     private void RenderTools( )
     {
         HighlighterToggle.IsChecked = Tools.IsHighlighter;
+        LaserPenToggle.IsChecked = Tools.Laser;
         CloneButton.IsChecked = Tools.Stamp == StampAction.Clone;
         PasteButton.IsChecked = Tools.Stamp == StampAction.Paste;
         EraseAreaRadio.IsChecked = Tools.Mode == InkCanvasNextMode.EraseArea;
@@ -53,6 +54,11 @@ public partial class MainWindow
     private void HighlighterBoxClicked(object o, RoutedEventArgs e)
     {
         Tools.SetHighlighter(HighlighterToggle.IsChecked == true);
+    }
+
+    private void LaserPenClick(object o, RoutedEventArgs e)
+    {
+        Tools.Laser = LaserPenToggle.IsChecked == true;
     }
 
     private void CloneClick(object o, RoutedEventArgs e)

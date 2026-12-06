@@ -58,4 +58,18 @@ public class OptionsTests
 
         Assert.True(options.PalmMinWidth >= options.PalmMinHeight);
     }
+
+    [Fact]
+    public void LaserLifetime_OutOfRange_Clamps( )
+    {
+        Assert.Equal(InkCanvasNextOptions.LaserLifetimeMin, new InkCanvasNextOptions { LaserLifetime = 0.1 }.LaserLifetime);
+        Assert.Equal(InkCanvasNextOptions.LaserLifetimeMax, new InkCanvasNextOptions { LaserLifetime = 100 }.LaserLifetime);
+        Assert.Equal(InkCanvasNextOptions.LaserLifetimeDefault, new InkCanvasNextOptions { LaserLifetime = double.NaN }.LaserLifetime);
+    }
+
+    [Fact]
+    public void LaserLifetime_DefaultsToThreeSeconds( )
+    {
+        Assert.Equal(3, new InkCanvasNextOptions( ).LaserLifetime);
+    }
 }

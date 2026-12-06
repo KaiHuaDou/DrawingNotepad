@@ -165,7 +165,7 @@ public partial class InkCanvasNext
     /// </summary>
     private bool IsPalmTakeover(TouchState state, int fingerCount, int palmCount)
     {
-        if (palmCount == 0 || Snapshot.IsReadOnly)
+        if (palmCount == 0 || !Snapshot.EraseByPalm)
         {
             return false;
         }

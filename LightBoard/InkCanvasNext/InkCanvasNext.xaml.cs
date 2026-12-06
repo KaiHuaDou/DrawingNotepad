@@ -17,6 +17,8 @@ public partial class InkCanvasNext : UserControl
 
     internal TaperInkCanvas InnerCanvas { get; private set; } = null!;
 
+    internal LaserPen Laser { get; private set; }
+
     /// <summary>
     /// 供 XAML 创建控件；画布尺寸与初始视图取主屏派生默认值，可用 CanvasSize、OffsetX 与 OffsetY 覆盖
     /// </summary>
@@ -57,6 +59,7 @@ public partial class InkCanvasNext : UserControl
 
         selectionVisual = new SelectionVisual(SelectionLayer, canvasSize);
         selection = new SelectionController(this, selectionVisual);
+        Laser = new LaserPen(CanvasGrid, this.options.LaserLifetime);
 
         DrawingAttributes = new DrawingAttributesNext { DrawingAttributes = InnerCanvas.DefaultDrawingAttributes };
 
@@ -83,6 +86,7 @@ public partial class InkCanvasNext : UserControl
     {
         UnhookPenCursorWindow( );
         ResetTouchState( );
+        Laser.Clear( );
         UnhookMultiTouchFrame( );
         UnhookViewChangedFrame( );
     }
@@ -200,6 +204,7 @@ public partial class InkCanvasNext : UserControl
     partial void OnIsReadOnlyChanged(bool oldValue, bool newValue)
     {
         ResetTouchState( );
+        Laser.Clear( );
         ApplyEditingMode(DrawingAttributes.Mode);
     }
 
@@ -263,6 +268,7 @@ public partial class InkCanvasNext : UserControl
             case InkCanvasNextMode.Line:
             case InkCanvasNextMode.Circle:
             case InkCanvasNextMode.Select:
+            case InkCanvasNextMode.Laser:
                 InnerCanvas.EditingMode = InkCanvasEditingMode.None;
                 ConfigureSelectMode(mode == InkCanvasNextMode.Select);
                 break;
@@ -289,6 +295,7 @@ public partial class InkCanvasNext : UserControl
 
         // 命中测试器挂在旧集合上，手势先在旧集合上结束
         ResetTouchState( );
+        Laser.Clear( );
 
         InnerCanvas.Strokes.StrokesChanged -= OnStrokesChanged;
         InnerCanvas.Strokes = strokes;

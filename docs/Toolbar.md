@@ -8,7 +8,7 @@
 
 | 字段 | 取值 | 初值 |
 | --- | --- | --- |
-| `Mode` | `Ink`、`Line`、`Circle`、`EraseArea`、`EraseStroke`、`Select` | `Ink` |
+| `Mode` | `Ink`、`Line`、`Circle`、`EraseArea`、`EraseStroke`、`Select`、`Laser` | `Ink` |
 | `Stamp` | `None`、`Clone`、`Paste` | `None` |
 | `DrawingAttributes` | 颜色、宽高、笔尖、`FitToCurve`、`IgnorePressure`、`IsHighlighter` | `#E6E6E6`、3、椭圆、曲线拟合开 |
 
@@ -34,16 +34,18 @@ private static DrawingAttributes CreateHighlighter(DrawingAttributes source)
 }
 ```
 
+激光预设由 `pen` 派生：固定 `LaserColor`，宽高沿用 `pen`，`IsHighlighter = false`、`IgnorePressure = true`、`FitToCurve = false`；半透明由 `LaserPen` 的图层透明度实现。
+
 ## 2. 不变式
 
 | ID | 条件 |
 | --- | --- |
 | I1 | `Stamp ≠ None` ⇒ `Mode ∈ { Ink, Select }` |
-| I2 | 静止且非只读时，每次写 `DrawingAttributes` 之后画布编辑模式等于 `DrawingAttributes.Mode`，内层笔触属性等于 `DrawingAttributes.DrawingAttributes`；手势进行中编辑模式在迁出 `Idle` 时应用 |
+| I2 | 静止且非只读时，每次写 `DrawingAttributes` 之后画布编辑模式按 `DrawingAttributes.Mode` 映射（`Ink` / `EraseStroke` 取原生模式，其余取 `None`；盖章时一律 `None`），内层笔触属性等于 `DrawingAttributes.DrawingAttributes`；手势进行中编辑模式在迁出 `Idle` 时应用 |
 | I3 | 勾选态与 `DrawingAttributes` 一致，满足 §6 的公式 |
 | I4 | 前置条件不成立的点击不改 `DrawingAttributes`，由 `ToolSession.Changed` 让宿主写回勾选 |
 
-高亮与模式互不约束：`IsHighlighter` 只是笔触属性，切高亮由 A4 同时写 `Mode = Ink`。
+高亮与模式互不约束：`IsHighlighter` 只是笔触属性，切高亮由 A4 同时写 `Mode = Ink`。激光笔与荧光笔同属锁定预设：激光固定红色（半透明由 `LaserPen` 图层透明度实现），颜色与粗细点击会退出预设并改写普通画笔。
 
 ## 3. 状态图
 
@@ -53,16 +55,23 @@ stateDiagram-v2
     state "Ink" as Ink
     state "工具：EraseArea / EraseStroke / Select" as Tool
     state "形状：Line / Circle" as Shape
+    state "激光：Laser" as Laser
 
     [*] --> Ink
     Ink --> Tool: A3
     Ink --> Shape: A3
+    Ink --> Laser: A14
     Tool --> Ink: A3 再点当前项 / A1 A2 / A4 / A5
     Shape --> Ink: A3 再点当前项 / A1 A2 点当前颜色或粗细 / A4 / A5
     Tool --> Tool: A3 换另一种工具
     Tool --> Shape: A3
+    Tool --> Laser: A14
     Shape --> Tool: A3
     Shape --> Shape: A3 换另一种形状 / A1 A2 换色或换宽
+    Shape --> Laser: A14
+    Laser --> Ink: A14 / A1 A2 / A4 / A5 / A6
+    Laser --> Tool: A3
+    Laser --> Shape: A3
     Ink --> Ink: A4
 ```
 
@@ -80,7 +89,8 @@ stateDiagram-v2
 | A4 | 荧光笔 `ToggleButton` `Click` | — | 勾选：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = CreateHighlighter(pen), Mode = Ink, Stamp = None }`；取消：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Mode = Ink, Stamp = None }` |
 | A5 | 粘贴 `ToggleButton` `Click` | 勾选时剪贴板含 `InkSerializedFormat` | 勾选且前置成立：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Stamp = Paste, Mode = Ink }`；勾选但前置不成立：不改状态，`Changed` 让宿主写回勾选；取消勾选且 `Stamp = Paste`：`DrawingAttributes = DrawingAttributes with { Stamp = None }` |
 | A6 | 克隆 `ToggleButton` `Click` | 勾选时 `HasSelection` | 勾选且前置成立：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Stamp = Clone, Mode = Ink }`；勾选但前置不成立：不改状态，`Changed` 让宿主写回勾选；取消勾选且 `Stamp = Clone`：`DrawingAttributes = DrawingAttributes with { Stamp = None }` |
-| A7 | 清屏 `Click` | — | `Stamp = None`，收回在途多指预览，随后清空当前页墨迹 |
+| A7 | 清屏 `Click` | — | `Stamp = None`，收回在途多指预览，清空激光轨迹，随后清空当前页墨迹 |
+| A14 | 激光笔 `ToggleButton` `Click` | — | 勾选：`DrawingAttributes = DrawingAttributes with { Mode = Laser, Stamp = None, DrawingAttributes = CreateLaser(pen) }`；取消：`DrawingAttributes = DrawingAttributes with { Mode = Ink, Stamp = None, DrawingAttributes = pen }` |
 
 A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 
@@ -92,7 +102,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 | 笔迹擦除（`Collapsed`，无可见入口） | `EraseStroke` |
 | 选择 | `Select` |
 
-未设 `ToolValue.Mode` 的控件取默认值 `Ink`；虚线、矢量线、矩形与激光笔按钮为占位，`IsEnabled = false`。
+未设 `ToolValue.Mode` 的控件取默认值 `Ink`；虚线、矢量线与矩形按钮为占位，`IsEnabled = false`。激光笔是 `ToggleButton`（A14），不参与 A3 的单选矩阵。
 
 ## 5. 颜色与粗细的效果
 
@@ -104,15 +114,16 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 | 形状模式 ∧ 点击项不同 | 不变 | `None` | `pen` 换色或换宽 |
 | 擦除、选择 | `Ink` | `None` | `pen` 换色或换宽 |
 | 印章激活 | `Ink` | `None` | `pen` 换色或换宽 |
+| 激光 | `Ink` | `None` | `pen` 换色或换宽 |
 | 画笔、荧光笔 | 不变 | `None` | `pen` 换色或换宽 |
 
-高亮期间点颜色或粗细时，以 `pen` 为基准改写，不带上高亮的黄色、36 DIP 与忽略压感。
+高亮期间点颜色或粗细时，以 `pen` 为基准改写，不带上高亮的黄色、36 DIP 与忽略压感。激光期间同理：固定红色预设被放弃，写回普通画笔。
 
 勾选只在 `ToolSession.Changed` 时刷新；外部直接改内层 `DrawingAttributes` 实例不会触发刷新，下一次工具写入会覆盖。需要调整画笔时写外层 `DrawingAttributes`。
 
 ## 6. 勾选态
 
-`IsToolMode(Mode)` ⇔ `Mode ∈ { EraseArea, EraseStroke, Select }`。
+`IsToolMode(Mode)` ⇔ `Mode ∈ { EraseArea, EraseStroke, Select, Laser }`。
 
 | 控件 | 勾选 ⇔ |
 | --- | --- |
@@ -123,6 +134,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 | 笔迹擦除 | `Mode = EraseStroke` |
 | 选择 | `Mode = Select` |
 | 荧光笔 | `DrawingAttributes.IsHighlighter` |
+| 激光笔 | `Mode = Laser` |
 | 克隆 | `Stamp = Clone` |
 | 粘贴 | `Stamp = Paste` |
 
@@ -143,6 +155,8 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 | `EraseStroke` | `Line` | `Circle` | `EraseArea` | `Ink` | `Select` |
 | `Select` | `Line` | `Circle` | `EraseArea` | `EraseStroke` | `Ink` |
 
+激光笔不在本矩阵：A14 在 `Laser` 与 `Ink` 之间切换；激光期间点颜色或粗细退出到 `Ink` 并改写 `pen`（§5）。
+
 ## 8. 清理与命令入口
 
 | ID | 入口 | 结果 |
@@ -150,8 +164,8 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 | N1 | `DrawingAttributes` 的 Coerce | 非法组合按 §1 表改回合法值；同值写入返回当前值，不触发事件 |
 | A8 | `Esc` | 窗口 `InputBindings` 把 `Cancel` 命令送到画布；`CancelExecuted` 有选区时先清空选区，再 `ResetTouchState`，最后 `Stamp = None`。批注栏的 `Esc` 不经过命令，由窗口关闭批注栏 |
 | A9 | `Delete`、`Ctrl+X` | 命令可执行（有选区且非只读）时，窗口在 `PreviewExecuted` 中先 `ClearStamp`，再执行画布命令 |
-| A10 | 翻页 | `Strokes` 替换触发 `ApplyStrokes`：清空选区、`Stamp = None`、复位触点与历史 |
-| A11 | 主窗口失活 | 只重置触点 |
+| A10 | 翻页 | `Strokes` 替换触发 `ApplyStrokes`：清空选区、`Stamp = None`、清空激光轨迹、复位触点与历史 |
+| A11 | 主窗口失活 | 只重置触点；激光轨迹按时间继续消失 |
 | A12 | 自动回退 | 达到设定次数后写入 `Mode = Ink`、`Stamp = None`、`DrawingAttributes = pen`，见 §3 |
 | A13 | 选区变换 | 旋转 90°、水平/垂直翻转、方向键微调与 `Ctrl+D` 只改选区笔画，不读写 `DrawingAttributes` |
 
@@ -161,7 +175,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 | --- | --- |
 | 左工具栏 | 关闭、最小化、文件菜单、背景、切换窗口 |
 | 右工具栏 | 收起与展开、菜单、上一页、页码、下一页 |
-| 主工具栏 | 展开开关（只改高度）、撤销、重做、虚线 / 矢量线 / 矩形 / 激光笔（`IsEnabled = false`） |
+| 主工具栏 | 展开开关（只改高度）、撤销、重做、虚线 / 矢量线 / 矩形（`IsEnabled = false`） |
 | 选区工具条 | 复制、旋转、翻转、方向键与复制副本 |
 | 背景弹窗 | 底色单选：网格、纯白、纯黑 |
 | 更多菜单 | 屏幕批注、放映批注、视频展台（可勾选）；计时、抽选、帮助、设置、关于、调试与文件菜单项 |
@@ -182,6 +196,8 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 | A4 | `LightBoard/MainWindow.Tools.cs`：`HighlighterBoxClicked`；行为在 `ToolSession.SetHighlighter`、`CreateHighlighter` |
 | A5 | 同上：`PasteClick`；行为在 `ToolSession.SetStamp` |
 | A6 | 同上：`CloneClick`；行为同上 |
+| A14 | `LightBoard/MainWindow.Tools.cs`：`LaserPenClick`；行为在 `LightBoard/ToolSession.cs`：`Laser` 属性 |
+| 激光轨迹 | `LightBoard/InkCanvasNext/LaserPen.cs`、`LaserStroke.cs` |
 | A7 | 同上：`EraseAll`；行为在 `ToolSession.Clear` |
 | A8 | `LightBoard/InkCanvasNext/Commands.cs`：`CancelExecuted`；窗口绑定在 `LightBoard/MainWindow.Commands.cs`；批注栏的 `Esc` 在 `AnnotationBar.xaml.cs`：`WindowPreviewKeyDown` |
 | A9 | `LightBoard/MainWindow.Commands.cs`：`MainWindowPreviewExecuted`；批注栏在 `AnnotationBar.Selection.cs`：`BarPreviewExecuted` |

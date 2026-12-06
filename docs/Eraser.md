@@ -44,4 +44,4 @@
 - 触点尺寸在 20 ~ 2000 视口 DIP 内才参与判定；长边大于 `PalmMinWidth`、短边大于 `PalmMinHeight` 的触点记为手掌
 - 离已有手掌触点不超过 `PalmMergeDistance` 的触点同样记为手掌；碎片面积和超过 `PalmMinWidth × PalmMinHeight` 时一并记为手掌
 - 手掌触点不计入手指数、指距与多指书写，只参与擦除几何
-- 只读时不接管
+- 只读或激光笔时不接管

@@ -18,12 +18,19 @@ internal readonly record struct ToolSnapshot(InkCanvasNextMode Mode, StampAction
 
     internal bool IsErase => !IsReadOnly && Mode is InkCanvasNextMode.EraseArea or InkCanvasNextMode.EraseStroke;
 
-    internal bool AllowsMultiDraw => !IsReadOnly && !IsErase;
+    internal bool IsLaser => !IsReadOnly && Mode == InkCanvasNextMode.Laser;
+
+    /// <summary>
+    /// 手掌擦除是否可用；激光笔与只读模式关闭
+    /// </summary>
+    internal bool EraseByPalm => !IsReadOnly && !IsLaser;
+
+    internal bool AllowsMultiDraw => !IsReadOnly && !IsErase && !IsLaser;
 
     /// <summary>
     /// 自定义工具：鼠标经合成触点进入状态机；原生工具（墨迹/按笔擦）维持原生鼠标路径
     /// </summary>
-    internal bool IsCustomTool => IsStamp || IsShape || IsSelect || IsAreaErase;
+    internal bool IsCustomTool => IsStamp || IsShape || IsSelect || IsAreaErase || IsLaser;
 
     internal bool WantsPreemptiveCapture => IsAreaErase || IsStamp;
 
