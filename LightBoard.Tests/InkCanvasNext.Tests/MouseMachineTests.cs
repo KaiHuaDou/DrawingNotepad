@@ -23,7 +23,7 @@ public class MouseMachineTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Line };
+            host.Shape = ShapeKind.Line;
 
             host.Target.RaiseEvent(LeftButton(Mouse.PreviewMouseDownEvent));
             Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
@@ -54,7 +54,7 @@ public class MouseMachineTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Line };
+            host.Shape = ShapeKind.Line;
             var pointer = host.Canvas.MousePointer;
             var moved = TestPoints.BeyondDisplacement(host, P1);
 
@@ -144,7 +144,7 @@ public class MouseMachineTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Line };
+            host.Shape = ShapeKind.Line;
             var start = new Point(100, 100);
 
             host.Canvas.MousePointer.Down(start);
@@ -165,7 +165,7 @@ public class MouseMachineTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Line };
+            host.Shape = ShapeKind.Line;
             var pointer = host.Canvas.MousePointer;
             var start = new Point(100, 100);
 

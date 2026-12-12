@@ -61,6 +61,27 @@ internal sealed partial class ToolSession
     public StampAction Stamp => canvas.DrawingAttributes.Stamp;
 
     /// <summary>
+    /// 当前形状；点选已激活的形状回画笔
+    /// </summary>
+    public ShapeKind Shape
+    {
+        get => canvas.DrawingAttributes.ShapeKind;
+        set
+        {
+            var tool = canvas.DrawingAttributes;
+            var active = tool.Mode == InkCanvasNextMode.Shape && tool.ShapeKind == value;
+
+            canvas.DrawingAttributes = tool with
+            {
+                Mode = active ? InkCanvasNextMode.Ink : InkCanvasNextMode.Shape,
+                ShapeKind = value,
+                Stamp = StampAction.None,
+                DrawingAttributes = pen
+            };
+        }
+    }
+
+    /// <summary>
     /// 激光笔开关；开启时回到普通笔预设，关闭回到画笔
     /// </summary>
     public bool Laser
@@ -286,7 +307,7 @@ internal sealed partial class ToolSession
 
     private static bool IsShapeMode(InkCanvasNextMode mode)
     {
-        return mode is InkCanvasNextMode.Line or InkCanvasNextMode.Circle;
+        return mode == InkCanvasNextMode.Shape;
     }
 
     private static DrawingAttributes CreateHighlighter(DrawingAttributes source)

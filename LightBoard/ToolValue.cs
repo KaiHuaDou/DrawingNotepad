@@ -11,6 +11,7 @@ namespace LightBoard;
 // 工具按钮的视图元数据：图标留在 Tag，工具值走附加属性，分组名与比对都集中在这里
 [AttachedDependencyProperty<InkCanvasNextMode, DependencyObject>("Mode", DefaultValue = InkCanvasNextMode.Ink)]
 [AttachedDependencyProperty<double, DependencyObject>("Thickness", DefaultValue = 3.0)]
+[AttachedDependencyProperty<ShapeKind?, DependencyObject>("ShapeKind")]
 public static partial class ToolValue
 {
     public const string ColorGroup = "ColorGroup";

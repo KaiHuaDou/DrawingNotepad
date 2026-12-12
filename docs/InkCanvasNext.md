@@ -228,7 +228,6 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | `ShapeMinStrokeWidth` | 1.0 | 形状描边的最小宽度，内容 DIP |
 | `ShapeCommitMinDistance` | 4 | 落笔提交形状的最小位移，内容 DIP |
 | `CircleSegments` | 64 | 圆形近似的线段数 |
-| `CircleMinRadius` | 1 | 圆形的最小半径，内容 DIP |
 
 选项与设置使用的常量见各选项类型小节。
 
@@ -241,7 +240,7 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 ```csharp
 public enum InkCanvasNextMode
 {
-    Ink, EraseStroke, EraseArea, Select, Line, Circle, Laser
+    Ink, EraseStroke, EraseArea, Select, Shape, Laser
 }
 ```
 
@@ -251,9 +250,27 @@ public enum InkCanvasNextMode
 | `EraseStroke` | 按笔画擦除墨迹 |
 | `EraseArea` | 按区域擦除墨迹 |
 | `Select` | 选择墨迹笔画 |
-| `Line` | 绘制直线 |
-| `Circle` | 绘制圆形 |
+| `Shape` | 绘制形状，种类由 `ShapeKind` 决定 |
 | `Laser` | 播放激光笔轨迹，不写入墨迹集合 |
+
+### `ShapeKind` 枚举
+
+表示形状工具的种类。
+
+```csharp
+public enum ShapeKind
+{
+    Line, Rectangle, Circle
+}
+```
+
+| 成员 | 说明 |
+| --- | --- |
+| `Line` | 绘制直线，起点到终点；Shift 吸附到 45° |
+| `Rectangle` | 绘制矩形，起点与终点为对角点；Shift 约束为正方形 |
+| `Circle` | 绘制圆形，起点为圆心、终点决定半径 |
+
+形状提交为普通 `Stroke`：直线 2 点，矩形 5 点闭合，圆 `CircleSegments + 1` 点闭合；点压力取 `DefaultPressure`，`FitToCurve` 与 `IsHighlighter` 均为 `false`。
 
 ### `StampAction` 枚举
 
@@ -326,6 +343,7 @@ public enum InkCanvasNextMode
 public sealed record DrawingAttributesNext
 {
     public InkCanvasNextMode Mode { get; init; }
+    public ShapeKind ShapeKind { get; init; }
     public StampAction Stamp { get; init; }
     public DrawingAttributes DrawingAttributes { get; init; }
 }
@@ -335,10 +353,11 @@ public sealed record DrawingAttributesNext
 | --- | --- | --- |
 | `Mode` | `InkCanvasNextMode` | 获取或设置编辑模式，默认 `Ink` |
 | `InvertedMode` | `InkCanvasNextMode?` | 获取或设置反转笔模式；`null` 表示不改墨迹，默认 `EraseStroke`；仅支持 `Ink`、`EraseStroke`、`EraseArea`，其他值取 `EraseStroke` |
+| `ShapeKind` | `ShapeKind` | 获取或设置形状种类，默认 `Line`；非形状模式保留上次选择 |
 | `Stamp` | `StampAction` | 获取或设置盖章动作，默认 `None` |
 | `DrawingAttributes` | `DrawingAttributes` | 获取或设置笔触属性；写入时克隆 |
 
-`Mode` 或 `Stamp` 取未定义枚举值时分别取 `Ink` 与 `None`；`Mode` 非 `Ink` / `Select` 时 `Stamp` 取 `None`。荧光笔是笔触属性：`DrawingAttributes.IsHighlighter` 为 `true` 时外观由调用方提供的 `DrawingAttributes` 决定，控件不内置颜色与宽度。
+`Mode`、`ShapeKind` 或 `Stamp` 取未定义枚举值时分别取 `Ink`、`Line` 与 `None`；`Mode` 非 `Ink` / `Select` 时 `Stamp` 取 `None`。荧光笔是笔触属性：`DrawingAttributes.IsHighlighter` 为 `true` 时外观由调用方提供的 `DrawingAttributes` 决定，控件不内置颜色与宽度。
 
 ### `View` 结构
 
@@ -629,7 +648,7 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 
 触摸、鼠标与手写笔按“触摸 > 鼠标 > 手写笔”仲裁：高优先级按下时低优先级不落墨，在途笔迹放弃；高优先级抬起后，低优先级须重新按下。
 
-- `Ink` 与 `EraseStroke` 使用原生收笔；`Line`、`Circle`、`Select`、`EraseArea`、`Laser` 与盖章经合成触点进入触摸状态机。
+- `Ink` 与 `EraseStroke` 使用原生收笔；`Shape`、`Select`、`EraseArea`、`Laser` 与盖章经合成触点进入触摸状态机。
 - 手写笔宽度等于 `笔宽 × 设备压力`，压力低于 0.25 时按 25% 宽度计算；触摸与鼠标宽度固定为笔宽。
 - 手写笔不应用末端笔锋；触摸与鼠标按 `TaperParameters` 渐细。
 - 绘制中迁入多指书写时，被提交的原生笔画末端不渐细，由续接的多指笔画连接。

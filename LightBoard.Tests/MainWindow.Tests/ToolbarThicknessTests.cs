@@ -49,9 +49,10 @@ public class ToolbarThicknessTests
     }
 
     [Theory]
-    [InlineData(InkCanvasNextMode.Line)]
-    [InlineData(InkCanvasNextMode.Circle)]
-    public void Shape_PickThickness_KeepsShapeAndUpdatesPen(InkCanvasNextMode shape)
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Rectangle)]
+    [InlineData(ShapeKind.Circle)]
+    public void Shape_PickThickness_KeepsShapeAndUpdatesPen(ShapeKind shape)
     {
         UiThread.Run(( ) =>
         {
@@ -61,7 +62,8 @@ public class ToolbarThicknessTests
             var width = host.CoarsestThickness;
             ToolDriver.PickThickness(host, width);
 
-            Assert.Equal(shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
             Assert.Equal(width, host.Canvas.DrawingAttributes.DrawingAttributes.Width);
             ToolbarAssertions.AssertConsistent(host);
         });

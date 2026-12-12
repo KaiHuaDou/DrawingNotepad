@@ -48,9 +48,10 @@ public class ToolbarColorTests
     }
 
     [Theory]
-    [InlineData(InkCanvasNextMode.Line)]
-    [InlineData(InkCanvasNextMode.Circle)]
-    public void Shape_ClickColor_KeepsShapeAndUpdatesPen(InkCanvasNextMode shape)
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Rectangle)]
+    [InlineData(ShapeKind.Circle)]
+    public void Shape_ClickColor_KeepsShapeAndUpdatesPen(ShapeKind shape)
     {
         UiThread.Run(( ) =>
         {
@@ -60,7 +61,8 @@ public class ToolbarColorTests
             var radio = host.OtherColor;
             ToolDriver.ClickRadio(host, radio);
 
-            Assert.Equal(shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
             Assert.Equal(MainWindowHost.ColorOf(radio), host.Canvas.DrawingAttributes.DrawingAttributes.Color);
             ToolbarAssertions.AssertConsistent(host);
         });

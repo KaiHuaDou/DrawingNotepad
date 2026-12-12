@@ -7,7 +7,7 @@ using DependencyPropertyGenerator;
 namespace InkCanvasNext;
 
 /// <summary>
-/// 画布当前的工具设置：编辑模式、盖章动作与笔触属性
+/// 画布当前的工具设置：编辑模式、形状种类、盖章动作与笔触属性
 /// </summary>
 public sealed record DrawingAttributesNext
 {
@@ -20,6 +20,11 @@ public sealed record DrawingAttributesNext
     /// 反转笔模式；null 表示反转笔不改墨迹，默认 EraseStroke
     /// </summary>
     public InkCanvasNextMode? InvertedMode { get; init; } = InkCanvasNextMode.EraseStroke;
+
+    /// <summary>
+    /// 形状种类；非形状模式保留上次选择，默认直线
+    /// </summary>
+    public ShapeKind ShapeKind { get; init; } = ShapeKind.Line;
 
     /// <summary>
     /// 盖章动作，默认 None
@@ -75,6 +80,7 @@ public sealed record DrawingAttributesNext
         return other is not null
             && Mode == other.Mode
             && InvertedMode == other.InvertedMode
+            && ShapeKind == other.ShapeKind
             && Stamp == other.Stamp
             && AttributesEqual(attributes, other.attributes);
     }
@@ -87,6 +93,7 @@ public sealed record DrawingAttributesNext
         var hash = new HashCode( );
         hash.Add(Mode);
         hash.Add(InvertedMode);
+        hash.Add(ShapeKind);
         hash.Add(Stamp);
         hash.Add(attributes.Color);
         hash.Add(attributes.Width);
@@ -148,6 +155,7 @@ public partial class InkCanvasNext
     private static DrawingAttributesNext Normalize(DrawingAttributesNext value)
     {
         var mode = Enum.IsDefined(value.Mode) ? value.Mode : InkCanvasNextMode.Ink;
+        var shapeKind = Enum.IsDefined(value.ShapeKind) ? value.ShapeKind : ShapeKind.Line;
         var stamp = Enum.IsDefined(value.Stamp) ? value.Stamp : StampAction.None;
         var inverted = value.InvertedMode;
 
@@ -161,9 +169,12 @@ public partial class InkCanvasNext
             inverted = InkCanvasNextMode.EraseStroke;
         }
 
-        return mode == value.Mode && stamp == value.Stamp && inverted == value.InvertedMode
+        return mode == value.Mode
+            && shapeKind == value.ShapeKind
+            && stamp == value.Stamp
+            && inverted == value.InvertedMode
             ? value
-            : value with { Mode = mode, Stamp = stamp, InvertedMode = inverted };
+            : value with { Mode = mode, ShapeKind = shapeKind, Stamp = stamp, InvertedMode = inverted };
     }
 
     private void ApplyDrawingAttributes(DrawingAttributesNext value)

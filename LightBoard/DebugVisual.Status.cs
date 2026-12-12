@@ -49,6 +49,7 @@ internal sealed partial class DebugVisual
             ]),
             new("工具快照", [
                 new("Mode", tool.Mode.ToString( )),
+                new("ShapeKind", tool.ShapeKind.ToString( )),
                 new("Stamp", tool.Stamp.ToString( )),
                 new("IsReadOnly", YesNo(tool.IsReadOnly)),
                 new("IsStamp", YesNo(tool.IsStamp)),
@@ -56,7 +57,6 @@ internal sealed partial class DebugVisual
                 new("IsSelect", YesNo(tool.IsSelect)),
                 new("IsAreaErase", YesNo(tool.IsAreaErase)),
                 new("IsShape", YesNo(tool.IsShape)),
-                new("IsCircle", YesNo(tool.IsCircle)),
                 new("IsErase", YesNo(tool.IsErase)),
                 new("AllowsMultiDraw", YesNo(tool.AllowsMultiDraw)),
                 new("IsCustomTool", YesNo(tool.IsCustomTool)),

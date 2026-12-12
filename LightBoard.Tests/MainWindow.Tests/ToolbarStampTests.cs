@@ -153,7 +153,6 @@ public class ToolbarStampTests
 
     [Theory]
     [InlineData(InkCanvasNextMode.EraseStroke, false)]
-    [InlineData(InkCanvasNextMode.Line, false)]
     [InlineData(InkCanvasNextMode.Ink, true)]
     public void CloneStamp_EnterTool_ClearsStamp(InkCanvasNextMode target, bool highlighter)
     {
@@ -173,7 +172,6 @@ public class ToolbarStampTests
 
     [Theory]
     [InlineData(InkCanvasNextMode.EraseStroke, false)]
-    [InlineData(InkCanvasNextMode.Line, false)]
     [InlineData(InkCanvasNextMode.Ink, true)]
     public void Paste_FromTool_ExitsToInk(InkCanvasNextMode source, bool highlighter)
     {

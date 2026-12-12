@@ -28,8 +28,10 @@ public partial class AnnotationBar
         EraseAreaRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.EraseArea;
         EraseStrokeRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.EraseStroke;
         SelectRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Select;
-        LineRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Line;
-        CircleRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Circle;
+        var shape = active && tool.Mode == InkCanvasNextMode.Shape;
+        LineRadio.IsChecked = shape && tool.Shape == ShapeKind.Line;
+        RectangleRadio.IsChecked = shape && tool.Shape == ShapeKind.Rectangle;
+        CircleRadio.IsChecked = shape && tool.Shape == ShapeKind.Circle;
 
         foreach (var radio in ColorRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
         {
@@ -93,6 +95,12 @@ public partial class AnnotationBar
     {
         if (o is not RadioButton radio)
         {
+            return;
+        }
+
+        if (ToolValue.GetShapeKind(radio) is { } kind)
+        {
+            Tools.Shape = kind;
             return;
         }
 

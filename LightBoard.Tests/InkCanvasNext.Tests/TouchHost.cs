@@ -25,6 +25,16 @@ internal sealed class TouchHost : IDisposable
         set => Canvas.DrawingAttributes = Canvas.DrawingAttributes with { Mode = value };
     }
 
+    /// <summary>进入形状工具并选定形状</summary>
+    public ShapeKind Shape
+    {
+        set => Canvas.DrawingAttributes = Canvas.DrawingAttributes with
+        {
+            Mode = InkCanvasNextMode.Shape,
+            ShapeKind = value
+        };
+    }
+
     /// <summary>触摸事件处理目标（内部墨迹画布）</summary>
     public UIElement Target => Canvas.InnerCanvas;
 

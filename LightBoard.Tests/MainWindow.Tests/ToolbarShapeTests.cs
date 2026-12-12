@@ -1,4 +1,6 @@
 // 对应：LightBoard/MainWindow.Toolbar.cs。
+using System.Windows.Controls;
+
 using InkCanvasNext;
 
 namespace LightBoard.Tests.Toolbar;
@@ -6,88 +8,91 @@ namespace LightBoard.Tests.Toolbar;
 [Collection("Toolbar")]
 public class ToolbarShapeTests
 {
-    [Fact]
-    public void Ink_LineRadio_ActivatesLine( )
+    [Theory]
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Rectangle)]
+    [InlineData(ShapeKind.Circle)]
+    public void Ink_ShapeRadio_ActivatesShape(ShapeKind shape)
     {
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
+            var radio = ToolEntry.ShapeRadio(host, shape);
 
-            ToolDriver.ClickRadio(host, host.Window.LineRadio);
+            ToolDriver.ClickRadio(host, radio);
 
-            Assert.Equal(InkCanvasNextMode.Line, host.Canvas.DrawingAttributes.Mode);
-            Assert.True(host.Window.LineRadio.IsChecked);
-            Assert.False(host.Window.CircleRadio.IsChecked);
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
+            Assert.True(radio.IsChecked);
+
+            foreach (var other in OtherShapeRadios(host, shape))
+            {
+                Assert.False(other.IsChecked);
+            }
+
             ToolbarAssertions.AssertConsistent(host);
         });
     }
 
     [Fact]
-    public void Ink_CircleRadio_ActivatesCircle( )
+    public void Shape_RaiseAnotherShape_SwitchesKind( )
     {
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
+            ToolEntry.Enter(host, ShapeKind.Line);
 
-            ToolDriver.ClickRadio(host, host.Window.CircleRadio);
+            ToolDriver.ClickRadio(host, ToolEntry.ShapeRadio(host, ShapeKind.Rectangle));
 
-            Assert.Equal(InkCanvasNextMode.Circle, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
+            Assert.True(host.Window.RectangleRadio.IsChecked);
+            Assert.False(host.Window.LineRadio.IsChecked);
+
+            ToolDriver.ClickRadio(host, ToolEntry.ShapeRadio(host, ShapeKind.Circle));
+
+            Assert.Equal(ShapeKind.Circle, host.Canvas.DrawingAttributes.ShapeKind);
             Assert.True(host.Window.CircleRadio.IsChecked);
-            Assert.False(host.Window.LineRadio.IsChecked);
-            ToolbarAssertions.AssertConsistent(host);
-        });
-    }
-
-    [Fact]
-    public void LineThenCircle_TogglesExclusively( )
-    {
-        UiThread.Run(( ) =>
-        {
-            using var host = new MainWindowHost( );
-            ToolEntry.Enter(host, InkCanvasNextMode.Line);
-
-            ToolDriver.ClickRadio(host, host.Window.CircleRadio);
-
-            Assert.Equal(InkCanvasNextMode.Circle, host.Canvas.DrawingAttributes.Mode);
-            Assert.False(host.Window.LineRadio.IsChecked);
-            ToolbarAssertions.AssertConsistent(host);
-
-            ToolDriver.ClickRadio(host, host.Window.LineRadio);
-
-            Assert.Equal(InkCanvasNextMode.Line, host.Canvas.DrawingAttributes.Mode);
-            Assert.False(host.Window.CircleRadio.IsChecked);
+            Assert.False(host.Window.RectangleRadio.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }
 
     [Theory]
-    [InlineData(InkCanvasNextMode.Line)]
-    [InlineData(InkCanvasNextMode.Circle)]
-    public void ReclickShape_ReturnsToInkAndReactivates(InkCanvasNextMode shape)
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Rectangle)]
+    [InlineData(ShapeKind.Circle)]
+    public void ReclickShape_ReturnsToInkAndReactivates(ShapeKind shape)
     {
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
             ToolEntry.Enter(host, shape);
-            Assert.Equal(shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
 
-            var radio = shape == InkCanvasNextMode.Line ? host.Window.LineRadio : host.Window.CircleRadio;
+            var radio = ToolEntry.ShapeRadio(host, shape);
+
             ToolDriver.ClickRadio(host, radio);
+
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
             ToolbarAssertions.AssertConsistent(host);
 
             ToolDriver.ClickRadio(host, radio);
-            Assert.Equal(shape, host.Canvas.DrawingAttributes.Mode);
+
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
             ToolbarAssertions.AssertConsistent(host);
         });
     }
 
     // 形状模式下点当前已选中的颜色/粗细即取消形状；点其他选项保持形状（由
-    // Shape_ClickColor/Thickness_KeepsShapeAndUpdatesPen 防护，其目标相对默认当前项为非当前）。
+    // Shape_ReclickCurrentColor/Thickness_ReturnsToInk 防护，其目标相对默认当前项为非当前）。
     [Theory]
-    [InlineData(InkCanvasNextMode.Line)]
-    [InlineData(InkCanvasNextMode.Circle)]
-    public void Shape_ReclickCurrentColor_ReturnsToInk(InkCanvasNextMode shape)
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Rectangle)]
+    [InlineData(ShapeKind.Circle)]
+    public void Shape_ReclickCurrentColor_ReturnsToInk(ShapeKind shape)
     {
         UiThread.Run(( ) =>
         {
@@ -97,19 +102,22 @@ public class ToolbarShapeTests
             // 先点这个色块建立"当前颜色"，再进形状模式
             ToolDriver.ClickRadio(host, radio);
             ToolEntry.Enter(host, shape);
-            Assert.Equal(shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
 
             ToolDriver.ClickRadio(host, radio);
+
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
             Assert.Equal(MainWindowHost.ColorOf(radio), host.Canvas.DrawingAttributes.DrawingAttributes.Color);
             ToolbarAssertions.AssertConsistent(host);
         });
     }
 
     [Theory]
-    [InlineData(InkCanvasNextMode.Line)]
-    [InlineData(InkCanvasNextMode.Circle)]
-    public void Shape_ReclickCurrentThickness_ReturnsToInk(InkCanvasNextMode shape)
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Rectangle)]
+    [InlineData(ShapeKind.Circle)]
+    public void Shape_ReclickCurrentThickness_ReturnsToInk(ShapeKind shape)
     {
         UiThread.Run(( ) =>
         {
@@ -118,10 +126,12 @@ public class ToolbarShapeTests
 
             ToolDriver.PickThickness(host, width);
             ToolEntry.Enter(host, shape);
-            Assert.Equal(shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
 
             ToolDriver.PickThickness(host, width);
+
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
             Assert.Equal(width, host.Canvas.DrawingAttributes.DrawingAttributes.Width);
             ToolbarAssertions.AssertConsistent(host);
         });
@@ -131,7 +141,7 @@ public class ToolbarShapeTests
     [InlineData(InkCanvasNextMode.EraseStroke)]
     [InlineData(InkCanvasNextMode.EraseArea)]
     [InlineData(InkCanvasNextMode.Select)]
-    public void ToolMode_LineRadio_OverridesWithoutGoingInk(InkCanvasNextMode tool)
+    public void ToolMode_ShapeRadio_OverridesWithoutGoingInk(InkCanvasNextMode tool)
     {
         UiThread.Run(( ) =>
         {
@@ -139,9 +149,10 @@ public class ToolbarShapeTests
             ToolEntry.Enter(host, tool);
             Assert.Equal(tool, host.Canvas.DrawingAttributes.Mode);
 
-            ToolDriver.ClickRadio(host, host.Window.LineRadio);
+            ToolDriver.ClickRadio(host, ToolEntry.ShapeRadio(host, ShapeKind.Rectangle));
 
-            Assert.Equal(InkCanvasNextMode.Line, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
             ToolbarAssertions.AssertConsistent(host);
         });
     }
@@ -152,8 +163,8 @@ public class ToolbarShapeTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            ToolEntry.Enter(host, InkCanvasNextMode.Line);
-            Assert.Equal(InkCanvasNextMode.Line, host.Canvas.DrawingAttributes.Mode);
+            ToolEntry.Enter(host, ShapeKind.Rectangle);
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
 
             foreach (var tool in new[]
             {
@@ -164,13 +175,16 @@ public class ToolbarShapeTests
             {
                 ToolEntry.Enter(host, tool);
                 Assert.Equal(tool, host.Canvas.DrawingAttributes.Mode);
+
+                // 切到工具只退出形状，形状选择保留
+                Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
                 ToolbarAssertions.AssertConsistent(host);
             }
         });
     }
 
     [Fact]
-    public void Highlighter_LineRadio_ExitsHighlighterEntersLine( )
+    public void Highlighter_ShapeRadio_ExitsHighlighterEntersShape( )
     {
         UiThread.Run(( ) =>
         {
@@ -178,16 +192,17 @@ public class ToolbarShapeTests
             ToolDriver.Toggle(host.Window.HighlighterToggle, true);
             Assert.True(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
 
-            ToolDriver.ClickRadio(host, host.Window.LineRadio);
+            ToolDriver.ClickRadio(host, host.Window.RectangleRadio);
 
-            Assert.Equal(InkCanvasNextMode.Line, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
             Assert.False(host.Window.HighlighterToggle.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }
 
     [Fact]
-    public void SelectWithCloneStamp_LineRadio_ClearsStamp( )
+    public void SelectWithCloneStamp_ShapeRadio_ClearsStamp( )
     {
         UiThread.Run(( ) =>
         {
@@ -199,12 +214,20 @@ public class ToolbarShapeTests
             ToolDriver.Toggle(host.Window.CloneButton, true);
             Assert.Equal(StampAction.Clone, canvas.DrawingAttributes.Stamp);
 
-            ToolDriver.ClickRadio(host, host.Window.LineRadio);
+            ToolDriver.ClickRadio(host, host.Window.RectangleRadio);
 
-            Assert.Equal(InkCanvasNextMode.Line, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(InkCanvasNextMode.Shape, canvas.DrawingAttributes.Mode);
+            Assert.Equal(ShapeKind.Rectangle, canvas.DrawingAttributes.ShapeKind);
             Assert.Equal(StampAction.None, canvas.DrawingAttributes.Stamp);
             Assert.False(host.Window.CloneButton.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
+    }
+
+    private static IEnumerable<RadioButton> OtherShapeRadios(MainWindowHost host, ShapeKind shape)
+    {
+        return Enum.GetValues<ShapeKind>( )
+            .Where(kind => kind != shape)
+            .Select(kind => ToolEntry.ShapeRadio(host, kind));
     }
 }

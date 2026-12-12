@@ -52,8 +52,10 @@ internal static class ToolbarAssertions
                 Assert.Equal(host.ThicknessSlider.Value, attrs.Height);
             }
 
-            Assert.Equal(tool.Mode == InkCanvasNextMode.Line, window.LineRadio.IsChecked == true);
-            Assert.Equal(tool.Mode == InkCanvasNextMode.Circle, window.CircleRadio.IsChecked == true);
+            var shape = tool.Mode == InkCanvasNextMode.Shape;
+            Assert.Equal(shape && tool.ShapeKind == ShapeKind.Line, window.LineRadio.IsChecked == true);
+            Assert.Equal(shape && tool.ShapeKind == ShapeKind.Rectangle, window.RectangleRadio.IsChecked == true);
+            Assert.Equal(shape && tool.ShapeKind == ShapeKind.Circle, window.CircleRadio.IsChecked == true);
             Assert.Equal(tool.Mode == InkCanvasNextMode.EraseStroke, window.EraseStrokeRadio.IsChecked == true);
             Assert.Equal(tool.Mode == InkCanvasNextMode.EraseArea, window.EraseAreaRadio.IsChecked == true);
             Assert.Equal(tool.Mode == InkCanvasNextMode.Select, window.SelectRadio.IsChecked == true);
@@ -81,6 +83,7 @@ internal static class ToolbarAssertions
         Assert.False(host.Window.EraseAreaRadio.IsChecked);
         Assert.False(host.Window.SelectRadio.IsChecked);
         Assert.False(host.Window.LineRadio.IsChecked);
+        Assert.False(host.Window.RectangleRadio.IsChecked);
         Assert.False(host.Window.CircleRadio.IsChecked);
     }
 }

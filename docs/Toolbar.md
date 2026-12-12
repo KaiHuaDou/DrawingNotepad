@@ -8,7 +8,8 @@
 
 | 字段 | 取值 | 初值 |
 | --- | --- | --- |
-| `Mode` | `Ink`、`Line`、`Circle`、`EraseArea`、`EraseStroke`、`Select`、`Laser` | `Ink` |
+| `Mode` | `Ink`、`Shape`、`EraseArea`、`EraseStroke`、`Select`、`Laser` | `Ink` |
+| `ShapeKind` | `Line`、`Rectangle`、`Circle` | `Line` |
 | `Stamp` | `None`、`Clone`、`Paste` | `None` |
 | `DrawingAttributes` | 颜色、宽高、笔尖、`FitToCurve`、`IgnorePressure`、`IsHighlighter` | `#E6E6E6`、3、椭圆、曲线拟合开 |
 
@@ -16,7 +17,7 @@
 
 | 条件 | 结果 |
 | --- | --- |
-| `Mode` 或 `Stamp` 枚举值未定义 | 分别取 `Ink`、`None` |
+| `Mode`、`ShapeKind` 或 `Stamp` 枚举值未定义 | 分别取 `Ink`、`Line`、`None` |
 | `Mode ∉ { Ink, Select }` | `Stamp = None` |
 
 宿主保存普通笔预设 `pen`（`ToolSession.pen`）与初始笔触属性。颜色与粗细的候选值写在 XAML 的 `ToolValue` 附加属性或色块 `Background` 上，宿主不保存单选控件。高亮预设由 `pen` 派生：
@@ -54,7 +55,7 @@ stateDiagram-v2
     direction LR
     state "Ink" as Ink
     state "工具：EraseArea / EraseStroke / Select" as Tool
-    state "形状：Line / Circle" as Shape
+    state "形状：Shape + ShapeKind" as Shape
     state "激光：Laser" as Laser
 
     [*] --> Ink
@@ -85,24 +86,25 @@ stateDiagram-v2
 | --- | --- | --- | --- |
 | A1 | 颜色单选 `Click` | 发送者 `Background` 是 `SolidColorBrush`，否则不处理 | 按 §5 |
 | A2 | 粗细单选 `Click` | 发送者是 `RadioButton`，否则不处理 | 按 §5 |
-| A3 | 模式单选 `Click` | 发送者是 `RadioButton` | `DrawingAttributes = DrawingAttributes with { Mode = prev == X ? Ink : X, Stamp = None, DrawingAttributes = pen }` |
+| A3 | 模式单选 `Click` | 发送者是 `RadioButton` | 工具按钮：`DrawingAttributes = DrawingAttributes with { Mode = prev == X ? Ink : X, Stamp = None, DrawingAttributes = pen }`；形状按钮见 §7 |
 | A4 | 荧光笔 `ToggleButton` `Click` | — | 勾选：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = CreateHighlighter(pen), Mode = Ink, Stamp = None }`；取消：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Mode = Ink, Stamp = None }` |
 | A5 | 粘贴 `ToggleButton` `Click` | 勾选时剪贴板含 `InkSerializedFormat` | 勾选且前置成立：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Stamp = Paste, Mode = Ink }`；勾选但前置不成立：不改状态，`Changed` 让宿主写回勾选；取消勾选且 `Stamp = Paste`：`DrawingAttributes = DrawingAttributes with { Stamp = None }` |
 | A6 | 克隆 `ToggleButton` `Click` | 勾选时 `HasSelection` | 勾选且前置成立：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Stamp = Clone, Mode = Ink }`；勾选但前置不成立：不改状态，`Changed` 让宿主写回勾选；取消勾选且 `Stamp = Clone`：`DrawingAttributes = DrawingAttributes with { Stamp = None }` |
 | A7 | 清屏 `Click` | — | `Stamp = None`，收回在途多指预览，清空激光轨迹，随后清空当前页墨迹 |
 | A14 | 激光笔 `ToggleButton` `Click` | — | 勾选：`DrawingAttributes = DrawingAttributes with { Mode = Laser, Stamp = None, DrawingAttributes = CreateLaser(pen) }`；取消：`DrawingAttributes = DrawingAttributes with { Mode = Ink, Stamp = None, DrawingAttributes = pen }` |
 
-A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
+A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设 `ToolValue.ShapeKind`：
 
-| 控件 | `Mode` |
-| --- | --- |
-| 直线 | `Line` |
-| 圆 | `Circle` |
-| 橡皮 | `EraseArea` |
-| 笔迹擦除（`Collapsed`，无可见入口） | `EraseStroke` |
-| 选择 | `Select` |
+| 控件 | `Mode` | `ShapeKind` |
+| --- | --- | --- |
+| 直线 | — | `Line` |
+| 矩形 | — | `Rectangle` |
+| 圆 | — | `Circle` |
+| 橡皮 | `EraseArea` | — |
+| 笔迹擦除（`Collapsed`，无可见入口） | `EraseStroke` | — |
+| 选择 | `Select` | — |
 
-未设 `ToolValue.Mode` 的控件取默认值 `Ink`；虚线、矢量线与矩形按钮为占位，`IsEnabled = false`。激光笔是 `ToggleButton`（A14），不参与 A3 的单选矩阵。
+虚线、矢量线按钮为占位，`IsEnabled = false`。激光笔是 `ToggleButton`（A14），不参与 A3 的单选矩阵。
 
 ## 5. 颜色与粗细的效果
 
@@ -128,8 +130,9 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 | 控件 | 勾选 ⇔ |
 | --- | --- |
 | 颜色、粗细 | `¬DrawingAttributes.IsHighlighter ∧ ¬IsToolMode(Mode) ∧ Stamp = None` |
-| 直线 | `Mode = Line` |
-| 圆 | `Mode = Circle` |
+| 直线 | `Mode = Shape ∧ ShapeKind = Line` |
+| 矩形 | `Mode = Shape ∧ ShapeKind = Rectangle` |
+| 圆 | `Mode = Shape ∧ ShapeKind = Circle` |
 | 面积擦除 | `Mode = EraseArea` |
 | 笔迹擦除 | `Mode = EraseStroke` |
 | 选择 | `Mode = Select` |
@@ -144,16 +147,17 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 
 ## 7. 模式点击矩阵（A3）
 
-行为当前模式，列为点击的模式，单元格为写入后的 `Mode`。每格同时清掉印章并把笔触属性写回 `pen`。
+行为当前模式，列为点击的模式，单元格为写入后的状态。`Shape(X)` 表示 `Mode = Shape` 且 `ShapeKind = X`。每格同时清掉印章并把笔触属性写回 `pen`；非形状模式下 `ShapeKind` 保留，不参与写入。
 
-| 当前 ＼ 点击 | 直线 | 圆 | 面积擦除 | 笔迹擦除 | 选择 |
-| --- | --- | --- | --- | --- | --- |
-| `Ink` | `Line` | `Circle` | `EraseArea` | `EraseStroke` | `Select` |
-| `Line` | `Ink` | `Circle` | `EraseArea` | `EraseStroke` | `Select` |
-| `Circle` | `Line` | `Ink` | `EraseArea` | `EraseStroke` | `Select` |
-| `EraseArea` | `Line` | `Circle` | `Ink` | `EraseStroke` | `Select` |
-| `EraseStroke` | `Line` | `Circle` | `EraseArea` | `Ink` | `Select` |
-| `Select` | `Line` | `Circle` | `EraseArea` | `EraseStroke` | `Ink` |
+| 当前 ＼ 点击 | 直线 | 矩形 | 圆 | 面积擦除 | 笔迹擦除 | 选择 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `Ink` | `Shape(Line)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
+| `Shape(Line)` | `Ink` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
+| `Shape(Rectangle)` | `Shape(Line)` | `Ink` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
+| `Shape(Circle)` | `Shape(Line)` | `Shape(Rectangle)` | `Ink` | `EraseArea` | `EraseStroke` | `Select` |
+| `EraseArea` | `Shape(Line)` | `Shape(Rectangle)` | `Shape(Circle)` | `Ink` | `EraseStroke` | `Select` |
+| `EraseStroke` | `Shape(Line)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `Ink` | `Select` |
+| `Select` | `Shape(Line)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Ink` |
 
 激光笔不在本矩阵：A14 在 `Laser` 与 `Ink` 之间切换；激光期间点颜色或粗细退出到 `Ink` 并改写 `pen`（§5）。
 
@@ -175,7 +179,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 | --- | --- |
 | 左工具栏 | 关闭、最小化、文件菜单、背景、切换窗口 |
 | 右工具栏 | 收起与展开、菜单、上一页、页码、下一页 |
-| 主工具栏 | 展开开关（只改高度）、撤销、重做、虚线 / 矢量线 / 矩形（`IsEnabled = false`） |
+| 主工具栏 | 展开开关（只改高度）、撤销、重做、虚线 / 矢量线（`IsEnabled = false`） |
 | 选区工具条 | 复制、旋转、翻转、方向键与复制副本 |
 | 背景弹窗 | 底色单选：网格、纯白、纯黑 |
 | 更多菜单 | 屏幕批注、放映批注、视频展台（可勾选）；计时、抽选、帮助、设置、关于、调试与文件菜单项 |
@@ -192,7 +196,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出：
 | 状态机的工具快照 | `LightBoard/InkCanvasNext/States.cs`：`Snapshot` |
 | A1 | `LightBoard/MainWindow.Tools.cs`：`ColorRadioChecked`；行为在 `LightBoard/ToolSession.cs`：`SetColor` |
 | A2 | 同上：`ThicknessRadioClick`；行为在 `ToolSession.SetThickness` |
-| A3、工具值映射 | 同上：`ModeRadioChecked`；值取 `LightBoard/ToolValue.cs` 的 `Mode` 附加属性；行为在 `ToolSession.SetMode` |
+| A3、工具值映射 | 同上：`ModeRadioChecked`；值取 `LightBoard/ToolValue.cs` 的 `Mode` 与 `ShapeKind` 附加属性；行为在 `LightBoard/ToolSession.cs`：`SetMode` 与 `Shape` 属性 |
 | A4 | `LightBoard/MainWindow.Tools.cs`：`HighlighterBoxClicked`；行为在 `ToolSession.SetHighlighter`、`CreateHighlighter` |
 | A5 | 同上：`PasteClick`；行为在 `ToolSession.SetStamp` |
 | A6 | 同上：`CloneClick`；行为同上 |

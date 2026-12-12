@@ -8,7 +8,7 @@ using System.Windows.Media;
 namespace InkCanvasNext;
 
 /// <summary>
-/// 支持绘制、擦除、选择、直线、圆形、高亮等模式的墨迹画布控件
+/// 支持绘制、擦除、选择、形状、高亮等模式的墨迹画布控件
 /// </summary>
 public partial class InkCanvasNext : UserControl
 {
@@ -264,11 +264,8 @@ public partial class InkCanvasNext : UserControl
                 InnerCanvas.EditingMode = InkCanvasEditingMode.EraseByStroke;
                 ConfigureSelectMode(false);
                 break;
-            case InkCanvasNextMode.EraseArea:
-            case InkCanvasNextMode.Line:
-            case InkCanvasNextMode.Circle:
-            case InkCanvasNextMode.Select:
-            case InkCanvasNextMode.Laser:
+            default:
+                // 其余模式由触摸状态机接管输入，原生编辑关闭
                 InnerCanvas.EditingMode = InkCanvasEditingMode.None;
                 ConfigureSelectMode(mode == InkCanvasNextMode.Select);
                 break;

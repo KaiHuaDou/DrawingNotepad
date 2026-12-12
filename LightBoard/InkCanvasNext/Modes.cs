@@ -22,17 +22,32 @@ public enum InkCanvasNextMode
     /// </summary>
     Select,
     /// <summary>
-    /// 绘制直线
+    /// 绘制形状，种类由 <see cref="ShapeKind"/> 决定
     /// </summary>
-    Line,
-    /// <summary>
-    /// 绘制圆形
-    /// </summary>
-    Circle,
+    Shape,
     /// <summary>
     /// 播放激光笔轨迹，不写入墨迹集合
     /// </summary>
     Laser
+}
+
+/// <summary>
+/// 形状种类；起点与终点的含义由各自几何决定
+/// </summary>
+public enum ShapeKind
+{
+    /// <summary>
+    /// 起点到终点
+    /// </summary>
+    Line,
+    /// <summary>
+    /// 起点与终点为对角点
+    /// </summary>
+    Rectangle,
+    /// <summary>
+    /// 起点为圆心，终点决定半径
+    /// </summary>
+    Circle
 }
 
 /// <summary>

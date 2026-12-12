@@ -38,7 +38,7 @@ public partial class InkCanvasNext
     /// <summary>
     /// 当前工具快照，工具差异判定的唯一读取入口
     /// </summary>
-    internal ToolSnapshot Snapshot => new(DrawingAttributes.Mode, DrawingAttributes.Stamp, IsReadOnly);
+    internal ToolSnapshot Snapshot => new(DrawingAttributes.Mode, DrawingAttributes.ShapeKind, DrawingAttributes.Stamp, IsReadOnly);
 
     /// <summary>
     /// 触摸状态迁移入口：switch 臂自上而下即优先级（见 docs/TouchStates2.md），

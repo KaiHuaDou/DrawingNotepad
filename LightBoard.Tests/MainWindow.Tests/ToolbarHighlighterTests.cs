@@ -56,8 +56,6 @@ public class ToolbarHighlighterTests
     [InlineData(InkCanvasNextMode.EraseStroke)]
     [InlineData(InkCanvasNextMode.EraseArea)]
     [InlineData(InkCanvasNextMode.Select)]
-    [InlineData(InkCanvasNextMode.Line)]
-    [InlineData(InkCanvasNextMode.Circle)]
     public void Tool_EnterExitHighlighter_FallsBackToInk(InkCanvasNextMode tool)
     {
         UiThread.Run(( ) =>
@@ -72,10 +70,36 @@ public class ToolbarHighlighterTests
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
             Assert.False(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
             Assert.False(host.Window.LineRadio.IsChecked);
+            Assert.False(host.Window.RectangleRadio.IsChecked);
             Assert.False(host.Window.CircleRadio.IsChecked);
             Assert.False(host.Window.EraseStrokeRadio.IsChecked);
             Assert.False(host.Window.EraseAreaRadio.IsChecked);
             Assert.False(host.Window.SelectRadio.IsChecked);
+            ToolbarAssertions.AssertConsistent(host);
+        });
+    }
+
+    [Theory]
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Rectangle)]
+    [InlineData(ShapeKind.Circle)]
+    public void Shape_EnterExitHighlighter_FallsBackToInk(ShapeKind shape)
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            ToolEntry.Enter(host, shape);
+
+            ToolDriver.Toggle(host.Window.HighlighterToggle, true);
+            Assert.True(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
+            ToolDriver.Toggle(host.Window.HighlighterToggle, false);
+
+            Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
+            Assert.False(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
+            Assert.False(host.Window.LineRadio.IsChecked);
+            Assert.False(host.Window.RectangleRadio.IsChecked);
+            Assert.False(host.Window.CircleRadio.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }

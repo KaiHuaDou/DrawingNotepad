@@ -22,8 +22,10 @@ public partial class MainWindow
         EraseAreaRadio.IsChecked = Tools.Mode == InkCanvasNextMode.EraseArea;
         EraseStrokeRadio.IsChecked = Tools.Mode == InkCanvasNextMode.EraseStroke;
         SelectRadio.IsChecked = Tools.Mode == InkCanvasNextMode.Select;
-        LineRadio.IsChecked = Tools.Mode == InkCanvasNextMode.Line;
-        CircleRadio.IsChecked = Tools.Mode == InkCanvasNextMode.Circle;
+        var shape = Tools.Mode == InkCanvasNextMode.Shape;
+        LineRadio.IsChecked = shape && Tools.Shape == ShapeKind.Line;
+        RectangleRadio.IsChecked = shape && Tools.Shape == ShapeKind.Rectangle;
+        CircleRadio.IsChecked = shape && Tools.Shape == ShapeKind.Circle;
 
         foreach (var radio in ColorRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
         {
@@ -82,10 +84,18 @@ public partial class MainWindow
     // 点选即激活；再点当前已激活的选项回退到画笔
     private void ModeRadioChecked(object o, RoutedEventArgs e)
     {
-        if (o is RadioButton radio)
+        if (o is not RadioButton radio)
         {
-            Tools.SetMode(ToolValue.GetMode(radio));
+            return;
         }
+
+        if (ToolValue.GetShapeKind(radio) is { } kind)
+        {
+            Tools.Shape = kind;
+            return;
+        }
+
+        Tools.SetMode(ToolValue.GetMode(radio));
     }
 
     private void PasteClick(object o, RoutedEventArgs e)

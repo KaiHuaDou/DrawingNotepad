@@ -24,12 +24,81 @@ public class DrawingAttributesNextTests
 
             canvas.DrawingAttributes = canvas.DrawingAttributes with
             {
-                Mode = InkCanvasNextMode.Line,
+                Mode = InkCanvasNextMode.Shape,
+                ShapeKind = ShapeKind.Rectangle,
                 Stamp = StampAction.Clone
             };
 
-            Assert.Equal(InkCanvasNextMode.Line, canvas.DrawingAttributes.Mode);
+            Assert.Equal(InkCanvasNextMode.Shape, canvas.DrawingAttributes.Mode);
+            Assert.Equal(ShapeKind.Rectangle, canvas.DrawingAttributes.ShapeKind);
             Assert.Equal(StampAction.None, canvas.DrawingAttributes.Stamp);
+        });
+    }
+
+    [Fact]
+    public void ShapeKind_Undefined_NormalizesToLine( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var canvas = host.Canvas;
+
+            canvas.DrawingAttributes = canvas.DrawingAttributes with
+            {
+                Mode = InkCanvasNextMode.Shape,
+                ShapeKind = (ShapeKind) 99
+            };
+
+            Assert.Equal(ShapeKind.Line, canvas.DrawingAttributes.ShapeKind);
+        });
+    }
+
+    [Fact]
+    public void ShapeKind_OutsideShapeMode_Persists( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var canvas = host.Canvas;
+
+            canvas.DrawingAttributes = canvas.DrawingAttributes with { ShapeKind = ShapeKind.Circle };
+            canvas.DrawingAttributes = canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseArea };
+
+            Assert.Equal(InkCanvasNextMode.EraseArea, canvas.DrawingAttributes.Mode);
+            Assert.Equal(ShapeKind.Circle, canvas.DrawingAttributes.ShapeKind);
+        });
+    }
+
+    [Fact]
+    public void ShapeKind_Changed_RaisesOncePerValue( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var canvas = host.Canvas;
+            var raised = 0;
+            canvas.DrawingAttributesChanged += (_, _) => raised++;
+
+            canvas.DrawingAttributes = canvas.DrawingAttributes with
+            {
+                Mode = InkCanvasNextMode.Shape,
+                ShapeKind = ShapeKind.Circle
+            };
+            Assert.Equal(1, raised);
+
+            canvas.DrawingAttributes = canvas.DrawingAttributes with
+            {
+                Mode = InkCanvasNextMode.Shape,
+                ShapeKind = ShapeKind.Circle
+            };
+            Assert.Equal(1, raised);
+
+            canvas.DrawingAttributes = canvas.DrawingAttributes with
+            {
+                Mode = InkCanvasNextMode.Shape,
+                ShapeKind = ShapeKind.Rectangle
+            };
+            Assert.Equal(2, raised);
         });
     }
 

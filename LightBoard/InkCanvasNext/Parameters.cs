@@ -131,11 +131,6 @@ public partial class InkCanvasNext
     /// 圆形近似的线段数
     /// </summary>
     public const int CircleSegments = 64;
-
-    /// <summary>
-    /// 内容 DIP
-    /// </summary>
-    public const double CircleMinRadius = 1;
 }
 
 internal sealed partial class SelectionVisual

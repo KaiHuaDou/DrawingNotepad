@@ -16,13 +16,16 @@ public class ShapeGestureTests
 {
     // 形状模式
 
-    [Fact]
-    public void ShapeLineMode_SingleFinger_CommitsStroke( )
+    [Theory]
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Rectangle)]
+    [InlineData(ShapeKind.Circle)]
+    public void Shape_SingleFinger_CommitsStroke(ShapeKind kind)
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Line };
+            host.Shape = kind;
 
             var finger = host.Device( );
             finger.Down(host.Target, P1);
@@ -35,30 +38,37 @@ public class ShapeGestureTests
     }
 
     [Fact]
-    public void ShapeCircleMode_SingleFinger_CommitsStroke( )
+    public void ShapeRectangle_SingleFinger_CommitsCornersInOrder( )
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Circle };
+            host.Shape = ShapeKind.Rectangle;
+            var start = new Point(100, 100);
+            var end = new Point(300, 220);
 
             var finger = host.Device( );
-            finger.Down(host.Target, P1);
-            finger.Move(host.Target, new Point(200, 100));
-            finger.Up(host.Target, new Point(200, 100));
+            finger.Down(host.Target, start);
+            finger.Move(host.Target, end);
+            finger.Up(host.Target, end);
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
-            Assert.Single(host.Canvas.Strokes);
+            var stroke = Assert.Single(host.Canvas.Strokes);
+            Assert.Equal(5, stroke.StylusPoints.Count);
+            Assert.Equal(start, stroke.StylusPoints[0].ToPoint( ));
+            Assert.Equal(new Point(end.X, start.Y), stroke.StylusPoints[1].ToPoint( ));
+            Assert.Equal(end, stroke.StylusPoints[2].ToPoint( ));
+            Assert.Equal(new Point(start.X, end.Y), stroke.StylusPoints[3].ToPoint( ));
+            Assert.Equal(start, stroke.StylusPoints[4].ToPoint( ));
         });
     }
 
     [Fact]
-    public void ShapeLineMode_SecondFinger_TakesOverGesture_NoStroke( )
+    public void ShapeLine_SecondFinger_TakesOverGesture_NoStroke( )
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Line };
+            host.Shape = ShapeKind.Line;
 
             var a = host.Device( );
             a.Down(host.Target, P1);
@@ -70,4 +80,3 @@ public class ShapeGestureTests
         });
     }
 }
-

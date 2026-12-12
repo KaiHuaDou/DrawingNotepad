@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace InkCanvasNext;
 
-internal readonly record struct ToolSnapshot(InkCanvasNextMode Mode, StampAction Stamp, bool IsReadOnly)
+internal readonly record struct ToolSnapshot(InkCanvasNextMode Mode, ShapeKind ShapeKind, StampAction Stamp, bool IsReadOnly)
 {
     internal bool IsStamp => !IsReadOnly && Stamp != StampAction.None;
 
@@ -12,9 +12,7 @@ internal readonly record struct ToolSnapshot(InkCanvasNextMode Mode, StampAction
 
     internal bool IsAreaErase => !IsReadOnly && Mode == InkCanvasNextMode.EraseArea;
 
-    internal bool IsShape => !IsReadOnly && Mode is InkCanvasNextMode.Line or InkCanvasNextMode.Circle;
-
-    internal bool IsCircle => !IsReadOnly && Mode == InkCanvasNextMode.Circle;
+    internal bool IsShape => !IsReadOnly && Mode == InkCanvasNextMode.Shape;
 
     internal bool IsErase => !IsReadOnly && Mode is InkCanvasNextMode.EraseArea or InkCanvasNextMode.EraseStroke;
 
