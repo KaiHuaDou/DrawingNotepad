@@ -3,6 +3,7 @@
                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                     xmlns:local="clr-namespace:LightBoard"
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
                     mc:Ignorable="d">
     <DrawingBrush x:Key="MajorGridBrush"
                   TileMode="Tile" Viewport="0,0,100,100" ViewportUnits="Absolute">
@@ -29,14 +30,15 @@
         </DrawingBrush.Drawing>
     </DrawingBrush>
 
-    <!--工具栏按钮标签的显隐，运行期按设置覆盖本资源-->
+    <!--工具栏按钮标签的显隐与图标字号，运行期按设置覆盖这两个资源-->
     <Visibility x:Key="ToolLabelVisibility">Visible</Visibility>
+    <sys:Double x:Key="ToolIconSize">22</sys:Double>
 
     <Style x:Key="IconTextStyle" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="FontFamily" Value="pack://application:,,,/LightBoard;component/#Segoe Fluent Icons" />
-        <Setter Property="d:FontFamily" Value="Segoe Fluent Icons" />
+        <d:Setter Property="FontFamily" Value="Segoe Fluent Icons" />
         <Setter Property="FontSize" Value="30" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="LineHeight" Value="30" />
@@ -85,7 +87,8 @@
     <Style x:Key="ToolButtonStyle" TargetType="{x:Type ButtonBase}">
         <Setter Property="Width" Value="52" />
         <Setter Property="Height" Value="52" />
-        <Setter Property="FontSize" Value="22" />
+        <!--图标字号，模板经 TemplateBinding 取本属性-->
+        <Setter Property="FontSize" Value="{DynamicResource ToolIconSize}" />
         <Setter Property="Foreground" Value="{DynamicResource ChromeForegroundBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Template" Value="{StaticResource ToolButtonTemplate}" />
@@ -147,7 +150,7 @@
     </Style>
 
     <Style x:Key="ColorRadioStyle" TargetType="{x:Type RadioButton}">
-        <Setter Property="Width" Value="52" />
+        <Setter Property="Width" Value="44.75" />
         <Setter Property="Height" Value="52" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template">
@@ -159,7 +162,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{DynamicResource ChromeEdgeBrush}"
                                 BorderThickness="1"
-                                CornerRadius="256">
+                                CornerRadius="10">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <TextBlock x:Name="PART_CheckMark"

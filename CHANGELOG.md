@@ -386,8 +386,8 @@
 
 - 删除内部设计文档 `docs/EraserReference.md`、`docs/MultiTouchReference.md`。
 
-[v1.8.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.7.0...v1.8.0
-[v1.7.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.6.0...v1.7.0
+[v1.8.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.7.0.true...v1.8.0
+[v1.7.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.6.0...v1.7.0.true
 [v1.6.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.5.0...v1.6.0
 [v1.5.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.4.0...v1.5.0
 [v1.4.0]: https://github.com/KaiHuaDou/DrawingNotepad/compare/v1.3.0...v1.4.0

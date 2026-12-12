@@ -114,15 +114,15 @@ public class ToolbarShapeTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            var radio = host.CoarsestThickness;
+            var width = host.CoarsestThickness;
 
-            ToolDriver.ClickRadio(host, radio);
+            ToolDriver.PickThickness(host, width);
             ToolEntry.Enter(host, shape);
             Assert.Equal(shape, host.Canvas.DrawingAttributes.Mode);
 
-            ToolDriver.ClickRadio(host, radio);
+            ToolDriver.PickThickness(host, width);
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
-            Assert.Equal(ToolValue.GetThickness(radio), host.Canvas.DrawingAttributes.DrawingAttributes.Width);
+            Assert.Equal(width, host.Canvas.DrawingAttributes.DrawingAttributes.Width);
             ToolbarAssertions.AssertConsistent(host);
         });
     }

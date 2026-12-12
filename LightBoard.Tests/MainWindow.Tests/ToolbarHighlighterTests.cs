@@ -37,7 +37,7 @@ public class ToolbarHighlighterTests
             var color = host.OtherColor;
             var thickness = host.CoarsestThickness;
             ToolDriver.ClickRadio(host, color);
-            ToolDriver.ClickRadio(host, thickness);
+            ToolDriver.PickThickness(host, thickness);
 
             ToolDriver.Toggle(host.Window.HighlighterToggle, true);
             Assert.True(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
@@ -45,7 +45,7 @@ public class ToolbarHighlighterTests
 
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
             Assert.Equal(MainWindowHost.ColorOf(color), host.Canvas.DrawingAttributes.DrawingAttributes.Color);
-            Assert.Equal(ToolValue.GetThickness(thickness), host.Canvas.DrawingAttributes.DrawingAttributes.Width);
+            Assert.Equal(thickness, host.Canvas.DrawingAttributes.DrawingAttributes.Width);
             Assert.False(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
             Assert.False(host.Window.HighlighterToggle.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
@@ -89,11 +89,11 @@ public class ToolbarHighlighterTests
             ToolEntry.Enter(host, InkCanvasNextMode.Select);
 
             ToolDriver.Toggle(host.Window.HighlighterToggle, true);
-            var radio = host.CoarsestThickness;
-            ToolDriver.ClickRadio(host, radio);
+            var width = host.CoarsestThickness;
+            ToolDriver.PickThickness(host, width);
 
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
-            Assert.Equal(ToolValue.GetThickness(radio), host.Canvas.DrawingAttributes.DrawingAttributes.Width);
+            Assert.Equal(width, host.Canvas.DrawingAttributes.DrawingAttributes.Width);
             Assert.False(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
             ToolbarAssertions.AssertConsistent(host);
         });

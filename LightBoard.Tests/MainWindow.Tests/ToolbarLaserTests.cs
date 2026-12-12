@@ -74,10 +74,10 @@ public class ToolbarLaserTests
             ToolDriver.Toggle(host.Window.LaserPenToggle, true);
             var thickness = host.CoarsestThickness;
 
-            ToolDriver.ClickRadio(host, thickness);
+            ToolDriver.PickThickness(host, thickness);
 
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
-            Assert.Equal(ToolValue.GetThickness(thickness), host.Canvas.DrawingAttributes.DrawingAttributes.Width);
+            Assert.Equal(thickness, host.Canvas.DrawingAttributes.DrawingAttributes.Width);
             Assert.False(host.Window.LaserPenToggle.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
@@ -107,7 +107,7 @@ public class ToolbarLaserTests
         {
             using var host = new MainWindowHost( );
             host.Canvas.Strokes.Add(new Stroke(
-                new StylusPointCollection { new StylusPoint(100, 100), new StylusPoint(200, 100) },
+                [new StylusPoint(100, 100), new StylusPoint(200, 100)],
                 new DrawingAttributes( )));
             InkCanvasNextCommands.SelectAll.Execute(null, host.Canvas);
             Assert.True(host.Canvas.HasSelection);

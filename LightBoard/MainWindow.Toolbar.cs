@@ -7,6 +7,9 @@ namespace LightBoard;
 
 public partial class MainWindow
 {
+    private const double ToolIconSizeWithLabel = 22;
+    private const double ToolIconSizeWithoutLabel = 26;
+
     private Size? selectionBorderSize;
     private bool selectionBorderUpdating;
 
@@ -125,12 +128,14 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// 工具按钮文字显隐：覆盖应用级资源，主窗口与屏幕批注栏的按钮模板一起刷新
+    /// 工具按钮文字显隐与图标字号：覆盖应用级资源，主窗口与屏幕批注栏的按钮模板一起刷新
     /// </summary>
     private static void ApplyToolLabelVisibility( )
     {
-        Application.Current.Resources["ToolLabelVisibility"] =
-            SettingsStore.Current.EffectiveShowToolLabel ? Visibility.Visible : Visibility.Collapsed;
+        var showLabel = SettingsStore.Current.EffectiveShowToolLabel;
+        var resources = Application.Current.Resources;
+        resources["ToolLabelVisibility"] = showLabel ? Visibility.Visible : Visibility.Collapsed;
+        resources["ToolIconSize"] = showLabel ? ToolIconSizeWithLabel : ToolIconSizeWithoutLabel;
     }
 
     private void CollapseExpandClick(object o, RoutedEventArgs e)

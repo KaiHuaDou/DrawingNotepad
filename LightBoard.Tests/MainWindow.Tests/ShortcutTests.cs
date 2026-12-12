@@ -40,4 +40,25 @@ public class ShortcutTests
             Assert.True(host.Window.UndoButton.IsEnabled);
         });
     }
+
+    [Fact]
+    public void SelectAllButton_Click_SelectsEveryStroke( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            var canvas = host.Canvas;
+            Assert.False(host.Window.SelectAllButton.IsEnabled);
+
+            canvas.Strokes.Add(TestStrokes.MakeStroke( ));
+            canvas.Strokes.Add(TestStrokes.MakeStroke(width: 6));
+            Dispatcher.CurrentDispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
+            Assert.True(host.Window.SelectAllButton.IsEnabled);
+
+            ToolDriver.Click(host.Window.SelectAllButton);
+
+            Assert.Equal(2, canvas.SelectedCount);
+            Assert.Equal(InkCanvasNextMode.Select, canvas.DrawingAttributes.Mode);
+        });
+    }
 }

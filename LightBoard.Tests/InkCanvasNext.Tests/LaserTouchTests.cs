@@ -219,7 +219,7 @@ public class LaserTouchTests
 
             device.Down(host.Target, start);
             device.Up(host.Target, start);
-            host.Canvas.Strokes = new StrokeCollection( );
+            host.Canvas.Strokes = [];
 
             Assert.Equal(0, host.Canvas.Laser.VisualCount);
         });
@@ -257,7 +257,7 @@ public class LaserTouchTests
             device.Up(host.Target, start);
 
             var ink = new Stroke(
-                new StylusPointCollection { new StylusPoint(-100, 100), new StylusPoint(-50, 100) },
+                [new StylusPoint(-100, 100), new StylusPoint(-50, 100)],
                 new DrawingAttributes( ));
             host.Canvas.Strokes.Add(ink);
             host.Canvas.EnsureStrokesFit( );
@@ -270,7 +270,7 @@ public class LaserTouchTests
     private static Stroke MakeStroke( )
     {
         return new Stroke(
-            new StylusPointCollection { new StylusPoint(100, 100), new StylusPoint(200, 100) },
+            [new StylusPoint(100, 100), new StylusPoint(200, 100)],
             new DrawingAttributes( ));
     }
 }

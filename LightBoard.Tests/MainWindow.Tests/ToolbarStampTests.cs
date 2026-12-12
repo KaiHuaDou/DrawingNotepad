@@ -207,7 +207,7 @@ public class ToolbarStampTests
             ToolDriver.Toggle(host.Window.PasteButton, true);
 
             Assert.True(host.ColorRadios.All(r => r.IsChecked == false));
-            Assert.True(host.ThicknessRadios.All(r => r.IsChecked == false));
+            Assert.False(host.ThicknessSlider.Selected);
             Assert.Equal(StampAction.Paste, host.Canvas.DrawingAttributes.Stamp);
             ToolbarAssertions.AssertConsistent(host, StampAction.Paste);
         });

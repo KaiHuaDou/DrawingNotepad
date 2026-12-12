@@ -40,6 +40,7 @@ public partial class MainWindow
         BindCommand(CopyButton, InkCanvasNextCommands.Copy);
         BindCommand(CutButton, InkCanvasNextCommands.Cut);
         BindCommand(DeleteButton, InkCanvasNextCommands.Delete);
+        BindCommand(SelectAllButton, InkCanvasNextCommands.SelectAll);
         BindCommand(RotateClockwiseButton, InkCanvasNextCommands.RotateClockwise);
         BindCommand(RotateCounterClockwiseButton, InkCanvasNextCommands.RotateCounterClockwise);
         BindCommand(FlipHorizontalButton, InkCanvasNextCommands.FlipHorizontal);

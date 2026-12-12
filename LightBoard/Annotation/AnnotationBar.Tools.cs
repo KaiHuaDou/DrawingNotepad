@@ -1,6 +1,8 @@
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 using InkCanvasNext;
@@ -34,10 +36,8 @@ public partial class AnnotationBar
             radio.IsChecked = active && tool.IsPen && ToolValue.Matches(radio, tool.Color);
         }
 
-        foreach (var radio in ThicknessRadioRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ThicknessGroup))
-        {
-            radio.IsChecked = active && tool.IsPen && ToolValue.Matches(radio, tool.Thickness);
-        }
+        ThicknessSlider.Value = tool.Thickness;
+        ThicknessSlider.Selected = active && tool.IsPen;
 
         RenderSelectionStyle( );
     }
@@ -104,14 +104,18 @@ public partial class AnnotationBar
         Tools.SetStamp(StampAction.Paste, PasteButton.IsChecked == true);
     }
 
-    private void ThicknessRadioClick(object o, RoutedEventArgs e)
+    private void ThicknessValueChanged(object o, EventArgs e)
     {
-        if (o is not RadioButton radio)
-        {
-            return;
-        }
+        Tools.SetThickness(ThicknessSlider.Value);
+    }
 
-        Tools.SetThickness(ToolValue.GetThickness(radio));
+    // 穿透时点滑动条也回到批注：滑动条自己处理鼠标事件，BarRow 的 ButtonBase.Click 收不到
+    private void ThicknessPreviewMouseDown(object o, MouseButtonEventArgs e)
+    {
+        if (cursorMode)
+        {
+            ApplyCursorMode(false);
+        }
     }
 
     private void SelectionStyleToggleClick(object o, RoutedEventArgs e)

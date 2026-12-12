@@ -41,17 +41,15 @@ internal static class ToolbarAssertions
             if (IsToolMode(tool.Mode) || stamp is not null and not StampAction.None)
             {
                 Assert.True(host.ColorRadios.All(r => r.IsChecked == false));
-                Assert.True(host.ThicknessRadios.All(r => r.IsChecked == false));
+                Assert.False(host.ThicknessSlider.Selected);
             }
             else
             {
-                var colorChecked = host.ColorRadios.Where(r => r.IsChecked == true).ToList( );
-                var thicknessChecked = host.ThicknessRadios.Where(r => r.IsChecked == true).ToList( );
-                var colorRadio = Assert.Single(colorChecked);
-                var thicknessRadio = Assert.Single(thicknessChecked);
+                var colorRadio = Assert.Single(host.ColorRadios, r => r.IsChecked == true);
                 Assert.Equal(MainWindowHost.ColorOf(colorRadio), attrs.Color);
-                Assert.Equal(ToolValue.GetThickness(thicknessRadio), attrs.Width);
-                Assert.Equal(ToolValue.GetThickness(thicknessRadio), attrs.Height);
+                Assert.True(host.ThicknessSlider.Selected);
+                Assert.Equal(host.ThicknessSlider.Value, attrs.Width);
+                Assert.Equal(host.ThicknessSlider.Value, attrs.Height);
             }
 
             Assert.Equal(tool.Mode == InkCanvasNextMode.Line, window.LineRadio.IsChecked == true);
@@ -78,7 +76,7 @@ internal static class ToolbarAssertions
     private static void AssertToolbarRadiosUnchecked(MainWindowHost host)
     {
         Assert.True(host.ColorRadios.All(r => r.IsChecked == false));
-        Assert.True(host.ThicknessRadios.All(r => r.IsChecked == false));
+        Assert.False(host.Window.ThicknessSlider.Selected);
         Assert.False(host.Window.EraseStrokeRadio.IsChecked);
         Assert.False(host.Window.EraseAreaRadio.IsChecked);
         Assert.False(host.Window.SelectRadio.IsChecked);

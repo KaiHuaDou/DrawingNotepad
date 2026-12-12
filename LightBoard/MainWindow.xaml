@@ -78,15 +78,19 @@
                 <Button x:Name="ExitButton"
                         Style="{StaticResource ButtonStyle}"
                         Click="CloseWindowClick" Content="退出" Tag="&#xE7E8;" />
+                <Border Style="{StaticResource ToolSeparatorStyle}" />
                 <Button x:Name="WindowMinimizeButton"
                         Style="{StaticResource ButtonStyle}"
                         Click="MinimizeWindowClick" Content="最小化" Tag="&#xE921;" />
+                <Border Style="{StaticResource ToolSeparatorStyle}" />
                 <ToggleButton x:Name="MoreButton"
                               Style="{StaticResource ToggleStyle}"
                               Content="更多" Tag="&#xE700;" />
+                <Border Style="{StaticResource ToolSeparatorStyle}" />
                 <ToggleButton x:Name="BackgroundButton"
                               Style="{StaticResource ToggleStyle}"
                               Content="背景" Tag="&#xEF1F;" />
+                <Border Style="{StaticResource ToolSeparatorStyle}" />
                 <Button x:Name="SwitchOutButton"
                         Style="{StaticResource ImageButtonStyle}"
                         Click="SwitchOutClick" Tag="&#xE8AB;" />
@@ -203,36 +207,10 @@
                             HorizontalAlignment="Center" VerticalAlignment="Bottom"
                             Orientation="Horizontal">
                     <Border Style="{StaticResource ContainerStyle}">
-                        <StackPanel Orientation="Horizontal">
-                            <StackPanel x:Name="ThicknessRadioRow" Orientation="Horizontal">
-                                <RadioButton MinWidth="2"
-                                             Style="{StaticResource SelectiveRadioStyle}"
-                                             local:ToolValue.Thickness="2" Click="ThicknessRadioClick"
-                                             GroupName="ThicknessGroup" />
-                                <RadioButton MinWidth="3"
-                                             Style="{StaticResource SelectiveRadioStyle}"
-                                             local:ToolValue.Thickness="3" Click="ThicknessRadioClick"
-                                             GroupName="ThicknessGroup" />
-                                <RadioButton x:Name="DefaultThicknessRadio"
-                                             MinWidth="5"
-                                             IsChecked="True"
-                                             Style="{StaticResource SelectiveRadioStyle}"
-                                             local:ToolValue.Thickness="5" Click="ThicknessRadioClick"
-                                             GroupName="ThicknessGroup" />
-                                <RadioButton MinWidth="7"
-                                             Style="{StaticResource SelectiveRadioStyle}"
-                                             local:ToolValue.Thickness="7" Click="ThicknessRadioClick"
-                                             GroupName="ThicknessGroup" />
-                                <RadioButton MinWidth="10"
-                                             Style="{StaticResource SelectiveRadioStyle}"
-                                             local:ToolValue.Thickness="10" Click="ThicknessRadioClick"
-                                             GroupName="ThicknessGroup" />
-                                <RadioButton MinWidth="15"
-                                             Style="{StaticResource SelectiveRadioStyle}"
-                                             local:ToolValue.Thickness="15" Click="ThicknessRadioClick"
-                                             GroupName="ThicknessGroup" />
-                            </StackPanel>
-                        </StackPanel>
+                        <local:ThicknessSlider x:Name="ThicknessSlider"
+                                               Width="208"
+                                               Step="2" ValueChanged="ThicknessValueChanged"
+                                               Maximum="12" Minimum="2" />
                     </Border>
                     <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
                         <StackPanel Orientation="Horizontal">
@@ -278,6 +256,10 @@
                             <ToggleButton x:Name="PasteButton"
                                           Style="{StaticResource ToggleStyle}"
                                           Click="PasteClick" Content="粘贴" Tag="&#xE77F;" />
+                            <Border Style="{StaticResource ToolSeparatorStyle}" />
+                            <Button x:Name="SelectAllButton"
+                                    Style="{StaticResource ButtonStyle}"
+                                    Content="全选" Tag="&#xE8B3;" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -295,47 +277,46 @@
                                          Style="{StaticResource RadioStyle}"
                                          local:ToolValue.Mode="Select" Click="ModeRadioChecked" Content="选择"
                                          GroupName="EditGroup" Tag="&#xEF20;" />
-                        </StackPanel>
-                    </Border>
-                    <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
-                        <StackPanel x:Name="ColorRow" Orientation="Horizontal">
-                            <RadioButton x:Name="BlackColorRadio"
-                                         Style="{StaticResource ColorRadioStyle}"
-                                         Background="#1E1E1E"
-                                         Click="ColorRadioChecked" GroupName="ColorGroup" />
-                            <RadioButton x:Name="DefaultColorRadio"
-                                         MinWidth="1"
-                                         IsChecked="True"
-                                         Style="{StaticResource ColorRadioStyle}"
-                                         Background="#E6E6E6"
-                                         Click="ColorRadioChecked" GroupName="ColorGroup" />
-                            <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                         Background="#FF4345"
-                                         Click="ColorRadioChecked" GroupName="ColorGroup" />
-                            <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                         Background="#F99739"
-                                         Click="ColorRadioChecked" GroupName="ColorGroup" />
-                            <RadioButton MinWidth="1"
-                                         Style="{StaticResource ColorRadioStyle}"
-                                         Background="#ECD201"
-                                         Click="ColorRadioChecked" GroupName="ColorGroup" />
-                            <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                         Background="#9184EE"
-                                         Click="ColorRadioChecked" GroupName="ColorGroup" />
-                            <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                         Background="#2E7AE6"
-                                         Click="ColorRadioChecked" GroupName="ColorGroup" />
-                            <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                         Background="#4EC9B0"
-                                         Click="ColorRadioChecked" GroupName="ColorGroup" />
-                        </StackPanel>
-                    </Border>
-                    <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
-                        <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource ToolSeparatorStyle}" />
+                            <StackPanel Name="ColorRow" Orientation="Horizontal">
+                                <Border Width="12" />
+                                <RadioButton x:Name="BlackColorRadio"
+                                             Style="{StaticResource ColorRadioStyle}"
+                                             Background="#1E1E1E"
+                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
+                                <RadioButton x:Name="DefaultColorRadio"
+                                             MinWidth="1"
+                                             IsChecked="True"
+                                             Style="{StaticResource ColorRadioStyle}"
+                                             Background="#E6E6E6"
+                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
+                                <RadioButton Style="{StaticResource ColorRadioStyle}"
+                                             Background="#FF4345"
+                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
+                                <RadioButton Style="{StaticResource ColorRadioStyle}"
+                                             Background="#F99739"
+                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
+                                <RadioButton MinWidth="1"
+                                             Style="{StaticResource ColorRadioStyle}"
+                                             Background="#ECD201"
+                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
+                                <RadioButton Style="{StaticResource ColorRadioStyle}"
+                                             Background="#9184EE"
+                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
+                                <RadioButton Style="{StaticResource ColorRadioStyle}"
+                                             Background="#2E7AE6"
+                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
+                                <RadioButton Style="{StaticResource ColorRadioStyle}"
+                                             Background="#4EC9B0"
+                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
+                                <Border Width="12" />
+                            </StackPanel>
+                            <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <RadioButton x:Name="EraseAreaRadio"
                                          Style="{StaticResource RadioStyle}"
                                          local:ToolValue.Mode="EraseArea" Click="ModeRadioChecked" Content="橡皮"
                                          GroupName="EditGroup" Tag="&#xED60;" />
+                            <Border Visibility="Collapsed" Style="{StaticResource ToolSeparatorStyle}" />
                             <RadioButton x:Name="EraseStrokeRadio"
                                          Visibility="Collapsed"
                                          Style="{StaticResource RadioStyle}"
@@ -346,6 +327,7 @@
                                     Style="{StaticResource ButtonStyle}"
                                     Foreground="{DynamicResource ChromeDangerBrush}"
                                     Click="EraseAll" Content="清屏" Tag="&#xE894;" />
+                            <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <Button x:Name="UndoButton"
                                     Style="{StaticResource ButtonStyle}"
                                     Content="撤销" Tag="&#xE7A7;" />
@@ -373,19 +355,23 @@
                     <ToggleButton x:Name="CollapseExpandButton"
                                   Style="{StaticResource ChevronToggleStyle}"
                                   Click="CollapseExpandClick" Tag="&#xE70D;" />
+                    <Border Style="{StaticResource ToolSeparatorStyle}" />
                     <ToggleButton x:Name="MenuButton"
                                   Style="{StaticResource ToggleStyle}"
                                   Content="菜单" Tag="&#xE700;" />
+                    <Border Style="{StaticResource ToolSeparatorStyle}" />
                     <Button x:Name="PrevPageButton"
                             IsEnabled="False"
                             Style="{StaticResource ButtonStyle}"
                             Click="PrevPage" Content="上一页" Tag="&#xE72B;" />
+                    <Border Style="{StaticResource ToolSeparatorStyle}" />
                     <ToggleButton x:Name="AllPageToggle"
                                   Height="48"
                                   Style="{StaticResource PageTabStyle}"
                                   Click="AllPageToggleClick">
                         <TextBlock Text="1/1" />
                     </ToggleButton>
+                    <Border Style="{StaticResource ToolSeparatorStyle}" />
                     <Button x:Name="NewNextPageButton"
                             Style="{StaticResource ButtonStyle}"
                             Click="NewNextPage" Content="新建页" Tag="&#xE710;" />
@@ -570,7 +556,7 @@
                             <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE7A1;" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem x:Name="PresentationAnnotationMenuItem" Header="放映批注"
+                    <MenuItem x:Name="PresentationAnnotationMenuItem" Header="PPT 批注"
                               IsChecked="True"
                               Style="{StaticResource MenuItemStyle}"
                               Click="PresentationAnnotationClick" IsCheckable="True">
@@ -636,7 +622,7 @@
                     <ToggleButton x:Name="CloneButton"
                                   Style="{StaticResource ToggleStyle}"
                                   Click="CloneClick" Content="克隆" Tag="&#xF413;" />
-                    <Border Width="32" />
+                    <Border Width="52" />
                     <Button x:Name="RotateClockwiseButton"
                             Style="{StaticResource ButtonStyle}"
                             Content="右转" Tag="&#xE7AD;" ToolTip="顺时针旋转 90°" />
@@ -665,9 +651,9 @@
                                   Click="SelectionStyleToggleClick" Tag="&#xE70E;" />
                 </StackPanel>
                 <StackPanel x:Name="SelectionStyleRow"
-                            Margin="0,10,0,0"
                             Visibility="Collapsed"
                             d:Visibility="Visible" Orientation="Horizontal">
+                    <Border Width="3" />
                     <RadioButton Style="{StaticResource ColorRadioStyle}"
                                  Background="#1E1E1E"
                                  Click="SelectionColorClick" GroupName="SelectionColorGroup" />
@@ -694,15 +680,7 @@
                     <RadioButton Style="{StaticResource ColorRadioStyle}"
                                  Background="#4EC9B0"
                                  Click="SelectionColorClick" GroupName="SelectionColorGroup" />
-                    <Border Width="12" Visibility="Hidden" />
-                    <RadioButton MinWidth="1"
-                                 Style="{StaticResource SelectiveRadioStyle}"
-                                 local:ToolValue.Thickness="1" Click="SelectionThicknessClick"
-                                 GroupName="SelectionThicknessGroup" />
-                    <RadioButton MinWidth="2"
-                                 Style="{StaticResource SelectiveRadioStyle}"
-                                 local:ToolValue.Thickness="2" Click="SelectionThicknessClick"
-                                 GroupName="SelectionThicknessGroup" />
+                    <Border Width="3" />
                     <RadioButton MinWidth="3"
                                  Style="{StaticResource SelectiveRadioStyle}"
                                  local:ToolValue.Thickness="3" Click="SelectionThicknessClick"
@@ -711,9 +689,17 @@
                                  Style="{StaticResource SelectiveRadioStyle}"
                                  local:ToolValue.Thickness="5" Click="SelectionThicknessClick"
                                  GroupName="SelectionThicknessGroup" />
+                    <RadioButton MinWidth="7"
+                                 Style="{StaticResource SelectiveRadioStyle}"
+                                 local:ToolValue.Thickness="7" Click="SelectionThicknessClick"
+                                 GroupName="SelectionThicknessGroup" />
                     <RadioButton MinWidth="10"
                                  Style="{StaticResource SelectiveRadioStyle}"
                                  local:ToolValue.Thickness="10" Click="SelectionThicknessClick"
+                                 GroupName="SelectionThicknessGroup" />
+                    <RadioButton MinWidth="15"
+                                 Style="{StaticResource SelectiveRadioStyle}"
+                                 local:ToolValue.Thickness="15" Click="SelectionThicknessClick"
                                  GroupName="SelectionThicknessGroup" />
                 </StackPanel>
             </StackPanel>

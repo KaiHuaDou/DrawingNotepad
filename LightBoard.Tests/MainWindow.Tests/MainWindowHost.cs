@@ -33,7 +33,7 @@ public sealed class MainWindowHost : IDisposable
 
     public IReadOnlyList<RadioButton> ColorRadios => RadiosInGroup("ColorGroup");
 
-    public IReadOnlyList<RadioButton> ThicknessRadios => RadiosInGroup("ThicknessGroup");
+    public ThicknessSlider ThicknessSlider => Window.ThicknessSlider;
 
     public IReadOnlyList<RadioButton> SelectionColorRadios => RadiosInGroup("SelectionColorGroup");
 
@@ -46,8 +46,8 @@ public sealed class MainWindowHost : IDisposable
             .Where(r => r.GroupName == group)];
     }
 
-    // 最粗的档位:用例需要一个"非默认粗细"时用它,不写死具体宽度
-    public RadioButton CoarsestThickness => ThicknessRadios.OrderByDescending(ToolValue.GetThickness).First( );
+    // 最粗的档位：用例需要一个非默认粗细时用它，不写死具体宽度
+    public double CoarsestThickness => ThicknessSlider.Minimum + (ThicknessSlider.SlotCount - 1) * ThicknessSlider.Step;
 
     // 与当前勾选色不同的一个色块
     public RadioButton OtherColor => ColorRadios.First(r => r.IsChecked != true);

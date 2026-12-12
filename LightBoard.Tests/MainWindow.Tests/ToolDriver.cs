@@ -11,7 +11,7 @@ namespace LightBoard.Tests.Toolbar;
 /// </summary>
 internal static class ToolDriver
 {
-    /// <summary>模拟点击单选按钮（颜色、粗细、工具）</summary>
+    /// <summary>模拟点击单选按钮（颜色、工具）</summary>
     public static void ClickRadio(MainWindowHost host, RadioButton radio)
     {
         if (radio.GroupName.Length > 0)
@@ -26,6 +26,13 @@ internal static class ToolDriver
         }
 
         radio.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, radio));
+    }
+
+    /// <summary>模拟在粗细滑动条上按下、拖动到指定粗细再抬起</summary>
+    public static void PickThickness(MainWindowHost host, double thickness)
+    {
+        host.ThicknessSlider.DragTo(thickness);
+        host.ThicknessSlider.ReleaseDrag( );
     }
 
     /// <summary>模拟点击 ToggleButton：先翻转勾选，再触发 Click</summary>

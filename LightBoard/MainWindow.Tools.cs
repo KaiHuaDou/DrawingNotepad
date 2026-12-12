@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -29,10 +30,8 @@ public partial class MainWindow
             radio.IsChecked = Tools.IsPen && ToolValue.Matches(radio, Tools.Color);
         }
 
-        foreach (var radio in ThicknessRadioRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ThicknessGroup))
-        {
-            radio.IsChecked = Tools.IsPen && ToolValue.Matches(radio, Tools.Thickness);
-        }
+        ThicknessSlider.Value = Tools.Thickness;
+        ThicknessSlider.Selected = Tools.IsPen;
 
         RenderSelectionStyle( );
     }
@@ -94,12 +93,9 @@ public partial class MainWindow
         Tools.SetStamp(StampAction.Paste, PasteButton.IsChecked == true);
     }
 
-    private void ThicknessRadioClick(object o, RoutedEventArgs e)
+    private void ThicknessValueChanged(object o, EventArgs e)
     {
-        if (o is RadioButton radio)
-        {
-            Tools.SetThickness(ToolValue.GetThickness(radio));
-        }
+        Tools.SetThickness(ThicknessSlider.Value);
     }
 
     private void SelectionStyleToggleClick(object o, RoutedEventArgs e)

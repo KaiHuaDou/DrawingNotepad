@@ -94,8 +94,9 @@ public sealed partial class AnnotationBar : Window
         Tools = new ToolSession(Ink, new DrawingAttributes
         {
             Color = Color.FromRgb(0xFF, 0x43, 0x45),
-            Width = 3,
-            Height = 3,
+            // 粗细滑动条的档位自 2 起、步长 2，默认笔宽取档位上的 4
+            Width = 4,
+            Height = 4,
             StylusTip = StylusTip.Ellipse,
             FitToCurve = true
         });

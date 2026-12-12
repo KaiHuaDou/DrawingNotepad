@@ -71,7 +71,10 @@ public partial class MainWindow : Window
         };
         UpdateEdgeHintMargin( );
 
-        Tools = new ToolSession(CanvasNext, CanvasNext.DrawingAttributes.DrawingAttributes);
+        // 粗细滑动条的档位自 2 起、步长 2，默认笔宽取档位上的 4
+        var pen = CanvasNext.DrawingAttributes.DrawingAttributes;
+        pen.Width = pen.Height = 4;
+        Tools = new ToolSession(CanvasNext, pen);
         Tools.Changed += (_, _) => RenderTools( );
         Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
 

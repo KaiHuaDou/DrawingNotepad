@@ -79,15 +79,13 @@
                             <RotateTransform Angle="-90" />
                         </Button.RenderTransform>
                     </Button>
-                    <Border Width="32" />
+                    <Border Width="52" />
                     <ToggleButton x:Name="SelectionStyleToggle"
                                   Style="{StaticResource ChevronToggleStyle}"
                                   Click="SelectionStyleToggleClick" Tag="&#xE70E;" />
                 </StackPanel>
-                <StackPanel x:Name="SelectionStyleRow"
-                            Margin="0,10,0,0"
-                            Visibility="Collapsed"
-                            Orientation="Horizontal">
+                <StackPanel x:Name="SelectionStyleRow" Visibility="Collapsed" Orientation="Horizontal">
+                    <Border Width="3" />
                     <RadioButton MinWidth="1"
                                  Style="{StaticResource ColorRadioStyle}"
                                  Background="#1E1E1E"
@@ -111,11 +109,7 @@
                     <RadioButton Style="{StaticResource ColorRadioStyle}"
                                  Background="#4EC9B0"
                                  Click="SelectionColorClick" GroupName="SelectionColorGroup" />
-                    <Border Width="12" Visibility="Hidden" />
-                    <RadioButton MinWidth="2"
-                                 Style="{StaticResource SelectiveRadioStyle}"
-                                 local:ToolValue.Thickness="2" Click="SelectionThicknessClick"
-                                 GroupName="SelectionThicknessGroup" />
+                    <Border Width="3" />
                     <RadioButton MinWidth="3"
                                  Style="{StaticResource SelectiveRadioStyle}"
                                  local:ToolValue.Thickness="3" Click="SelectionThicknessClick"
@@ -156,34 +150,11 @@
                             HorizontalAlignment="Center" VerticalAlignment="Bottom"
                             ButtonBase.Click="ToolRowClick" Orientation="Horizontal">
                     <Border Style="{StaticResource ContainerStyle}">
-                        <StackPanel x:Name="ThicknessRadioRow" Orientation="Horizontal">
-                            <RadioButton MinWidth="2"
-                                         Style="{StaticResource SelectiveRadioStyle}"
-                                         local:ToolValue.Thickness="2" Click="ThicknessRadioClick"
-                                         GroupName="ThicknessGroup" />
-                            <RadioButton MinWidth="3"
-                                         Style="{StaticResource SelectiveRadioStyle}"
-                                         local:ToolValue.Thickness="3" Click="ThicknessRadioClick"
-                                         GroupName="ThicknessGroup" />
-                            <RadioButton x:Name="DefaultThicknessRadio"
-                                         MinWidth="5"
-                                         IsChecked="True"
-                                         Style="{StaticResource SelectiveRadioStyle}"
-                                         local:ToolValue.Thickness="5" Click="ThicknessRadioClick"
-                                         GroupName="ThicknessGroup" />
-                            <RadioButton MinWidth="7"
-                                         Style="{StaticResource SelectiveRadioStyle}"
-                                         local:ToolValue.Thickness="7" Click="ThicknessRadioClick"
-                                         GroupName="ThicknessGroup" />
-                            <RadioButton MinWidth="10"
-                                         Style="{StaticResource SelectiveRadioStyle}"
-                                         local:ToolValue.Thickness="10" Click="ThicknessRadioClick"
-                                         GroupName="ThicknessGroup" />
-                            <RadioButton MinWidth="15"
-                                         Style="{StaticResource SelectiveRadioStyle}"
-                                         local:ToolValue.Thickness="15" Click="ThicknessRadioClick"
-                                         GroupName="ThicknessGroup" />
-                        </StackPanel>
+                        <local:ThicknessSlider x:Name="ThicknessSlider"
+                                               Width="208"
+                                               Step="2" ValueChanged="ThicknessValueChanged"
+                                               Maximum="12" Minimum="2"
+                                               PreviewMouseLeftButtonDown="ThicknessPreviewMouseDown" />
                     </Border>
                     <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
                         <StackPanel Orientation="Horizontal">
@@ -251,6 +222,7 @@
                                               IsChecked="True"
                                               Style="{StaticResource ToggleStyle}"
                                               Click="PassThroughClick" Content="穿透" Tag="&#xE8B0;" />
+                                <Border Width="3" />
                                 <RadioButton x:Name="DefaultColorRadio"
                                              MinWidth="1"
                                              IsChecked="True"
@@ -276,6 +248,7 @@
                                 <RadioButton Style="{StaticResource ColorRadioStyle}"
                                              Background="#4EC9B0"
                                              Click="ColorRadioChecked" GroupName="ColorGroup" />
+                                <Border Width="3" />
                             </StackPanel>
                         </Border>
                         <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
