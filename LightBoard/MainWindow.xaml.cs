@@ -136,7 +136,13 @@ public partial class MainWindow : Window
 
     private void CanvasNextSelectionChanged(object? o, EventArgs e)
     {
-        if (CanvasNext.DrawingAttributes.Mode != InkCanvasNextMode.Select || CanvasNext.SelectedCount == 0)
+        UpdateSelectionBorderVisibility( );
+    }
+
+    // 只要有选中笔画就显示工具条，克隆盖章期间同样保留以便退出
+    private void UpdateSelectionBorderVisibility( )
+    {
+        if (!CanvasNext.HasSelection)
         {
             SelectionBorder.Visibility = Visibility.Collapsed;
             return;
@@ -180,13 +186,7 @@ public partial class MainWindow : Window
         BoardState.MarkChanged( );
         BoardState.CurrentPage.InvalidatePreview( );
 
-        if (CanvasNext.DrawingAttributes.Mode != InkCanvasNextMode.Select || CanvasNext.SelectedCount == 0)
-        {
-            SelectionBorder.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        UpdateSelectionBorderPosition( );
+        UpdateSelectionBorderVisibility( );
     }
 
     private void CloseWindowClick(object o, RoutedEventArgs e)

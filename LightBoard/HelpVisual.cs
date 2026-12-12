@@ -263,6 +263,7 @@ public partial class MainWindow
                     // 主工具栏两行同组：标签都排在工具栏上方，下排按钮的箭头跨过上排
                     new(ThicknessSlider, "粗细"),
                     new(LineRadio, "直线"),
+                    new(ArrowLineRadio, "箭头"),
                     new(RectangleRadio, "矩形"),
                     new(CircleRadio, "圆"),
                     new(SelectRadio, "选择"),

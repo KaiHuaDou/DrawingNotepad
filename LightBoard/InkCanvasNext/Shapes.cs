@@ -103,7 +103,7 @@ public partial class InkCanvasNext
 
         return kind switch
         {
-            ShapeKind.Line => SnapAngle(start, end),
+            ShapeKind.Line or ShapeKind.Arrow => SnapAngle(start, end),
             ShapeKind.Rectangle => SquareEnd(start, end),
             _ => end
         };
@@ -131,10 +131,27 @@ public partial class InkCanvasNext
     {
         return kind switch
         {
+            ShapeKind.Line => [start, end],
+            ShapeKind.Arrow => ArrowOutline(start, end),
             ShapeKind.Rectangle => RectangleOutline(start, end),
             ShapeKind.Circle => CircleOutline(start, end),
-            _ => [start, end]
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "未实现的形状")
         };
+    }
+
+    private static Point[] ArrowOutline(Point start, Point end)
+    {
+        var length = Distance(start, end);
+        var angle = AngleFrom(start, end);
+        var head = Math.Min(length * ArrowHeadLengthFactor, ArrowHeadMaxLength);
+        var left = new Point(
+            end.X - head * Math.Cos(angle - ArrowHeadAngle),
+            end.Y - head * Math.Sin(angle - ArrowHeadAngle));
+        var right = new Point(
+            end.X - head * Math.Cos(angle + ArrowHeadAngle),
+            end.Y - head * Math.Sin(angle + ArrowHeadAngle));
+
+        return [start, end, left, end, right];
     }
 
     private static Point[] RectangleOutline(Point start, Point end)

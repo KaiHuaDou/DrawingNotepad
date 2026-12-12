@@ -110,7 +110,7 @@ public partial class AnnotationBar
     // 穿透时窗口在批注栏外不存在，选区工具条跟着收起
     private void UpdateSelectionBorderVisibility( )
     {
-        if (cursorMode || Ink.DrawingAttributes.Mode != InkCanvasNextMode.Select || Ink.SelectedCount == 0)
+        if (cursorMode || !Ink.HasSelection)
         {
             SelectionBorder.Visibility = Visibility.Collapsed;
             return;

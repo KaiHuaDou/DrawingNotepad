@@ -30,8 +30,15 @@ public partial class AnnotationBar
         SelectRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Select;
         var shape = active && tool.Mode == InkCanvasNextMode.Shape;
         LineRadio.IsChecked = shape && tool.Shape == ShapeKind.Line;
+        ArrowLineRadio.IsChecked = shape && tool.Shape == ShapeKind.Arrow;
         RectangleRadio.IsChecked = shape && tool.Shape == ShapeKind.Rectangle;
         CircleRadio.IsChecked = shape && tool.Shape == ShapeKind.Circle;
+
+        var kept = shape && tool.ShapeKeep;
+        ToolValue.SetShapeKept(LineRadio, kept && tool.Shape == ShapeKind.Line);
+        ToolValue.SetShapeKept(ArrowLineRadio, kept && tool.Shape == ShapeKind.Arrow);
+        ToolValue.SetShapeKept(RectangleRadio, kept && tool.Shape == ShapeKind.Rectangle);
+        ToolValue.SetShapeKept(CircleRadio, kept && tool.Shape == ShapeKind.Circle);
 
         foreach (var radio in ColorRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
         {
@@ -98,13 +105,28 @@ public partial class AnnotationBar
             return;
         }
 
+        var doubleClick = Tools.ShapeDoubleClick;
+        Tools.ShapeDoubleClick = false;
+
         if (ToolValue.GetShapeKind(radio) is { } kind)
         {
+            if (doubleClick)
+            {
+                Tools.PinShape(kind);
+                return;
+            }
+
             Tools.Shape = kind;
             return;
         }
 
         Tools.SetMode(ToolValue.GetMode(radio));
+    }
+
+    // 形状按钮双击：第二次按下记录标记，Click 抬起时固定形状
+    private void ShapeRowPreviewMouseDown(object o, MouseButtonEventArgs e)
+    {
+        Tools.ShapeDoubleClick = e.ClickCount >= 2;
     }
 
     private void PasteClick(object o, RoutedEventArgs e)

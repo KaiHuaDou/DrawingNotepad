@@ -11,7 +11,7 @@ namespace LightBoard;
 
 /// <summary>
 /// 粗细滑动条：轨道是一条由细到粗连续变宽的灰条，当前档位由跟随指针的圆角块标出，
-/// 块中心的白圆直径等于当前粗细；拖动中取连续值，抬起后按 <see cref="Step"/> 吸附
+/// 块中心的白圆直径等于当前粗细；拖动中即按 <see cref="Step"/> 吸附，抬起后提交该档位
 /// </summary>
 [DependencyProperty<double>(
     "Minimum",
@@ -101,16 +101,16 @@ public partial class ThicknessSlider : FrameworkElement
     public event EventHandler? ValueChanged;
 
     /// <summary>
-    /// 拖动到指定粗细：只移动标出位置与白圆，不改 <see cref="Value"/>
+    /// 拖动到指定粗细：按 <see cref="Step"/> 吸附后只移动标出位置与白圆，不改 <see cref="Value"/>
     /// </summary>
     internal void DragTo(double thickness)
     {
-        dragValue = Math.Clamp(thickness, Minimum, Maximum);
+        dragValue = Snap(thickness);
         InvalidateVisual( );
     }
 
     /// <summary>
-    /// 结束拖动：吸附到最近档位并触发 <see cref="ValueChanged"/>；未在拖动中时不做事
+    /// 结束拖动：提交吸附后的档位并触发 <see cref="ValueChanged"/>；未在拖动中时不做事
     /// </summary>
     internal void ReleaseDrag( )
     {

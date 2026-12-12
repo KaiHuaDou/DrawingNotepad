@@ -1,3 +1,4 @@
+using System;
 using System.Windows.Media;
 
 namespace InkCanvasNext;
@@ -131,6 +132,21 @@ public partial class InkCanvasNext
     /// 圆形近似的线段数
     /// </summary>
     public const int CircleSegments = 64;
+
+    /// <summary>
+    /// 箭头头部长度相对箭杆长度的比例
+    /// </summary>
+    public const double ArrowHeadLengthFactor = 0.25;
+
+    /// <summary>
+    /// 内容 DIP
+    /// </summary>
+    public const double ArrowHeadMaxLength = 24;
+
+    /// <summary>
+    /// 箭翼相对箭杆的夹角，弧度
+    /// </summary>
+    public const double ArrowHeadAngle = Math.PI / 6;
 }
 
 internal sealed partial class SelectionVisual

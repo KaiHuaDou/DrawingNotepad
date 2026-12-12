@@ -102,6 +102,26 @@
         </Style.Triggers>
     </Style>
 
+    <!--形状按钮：选中未固定用浅蓝，双击固定后用选中色-->
+    <Style x:Key="ShapeRadioStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type RadioButton}">
+        <Style.Triggers>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsChecked" Value="True" />
+                    <Condition Property="local:ToolValue.ShapeKept" Value="False" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource ChromeShapeTintBrush}" />
+            </MultiTrigger>
+            <MultiTrigger>
+                <MultiTrigger.Conditions>
+                    <Condition Property="IsChecked" Value="True" />
+                    <Condition Property="local:ToolValue.ShapeKept" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
+            </MultiTrigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="ToggleStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type ToggleButton}">
         <Style.Triggers>
             <Trigger Property="IsChecked" Value="True">

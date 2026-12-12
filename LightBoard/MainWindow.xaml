@@ -213,9 +213,10 @@
                                                Maximum="12" Minimum="2" />
                     </Border>
                     <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
-                        <StackPanel Orientation="Horizontal">
+                        <StackPanel Orientation="Horizontal"
+                                    PreviewMouseLeftButtonDown="ShapeRowPreviewMouseDown">
                             <RadioButton x:Name="LineRadio"
-                                         Style="{StaticResource RadioStyle}"
+                                         Style="{StaticResource ShapeRadioStyle}"
                                          local:ToolValue.ShapeKind="Line" Click="ModeRadioChecked" Content="直线"
                                          GroupName="EditGroup" Tag="&#xE73C;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
@@ -225,19 +226,18 @@
                                          Click="ModeRadioChecked" Content="虚线" GroupName="EditGroup"
                                          Tag="&#xE733;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
-                            <RadioButton x:Name="VectorLineRadio"
-                                         IsEnabled="False"
-                                         Style="{StaticResource RadioStyle}"
-                                         Click="ModeRadioChecked" Content="矢量线" GroupName="EditGroup"
-                                         Tag="&#xE733;" />
+                            <RadioButton x:Name="ArrowLineRadio"
+                                         Style="{StaticResource ShapeRadioStyle}"
+                                         local:ToolValue.ShapeKind="Arrow" Click="ModeRadioChecked" Content="箭头"
+                                         GroupName="EditGroup" Tag="&#xE72A;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <RadioButton x:Name="RectangleRadio"
-                                         Style="{StaticResource RadioStyle}"
+                                         Style="{StaticResource ShapeRadioStyle}"
                                          local:ToolValue.ShapeKind="Rectangle" Click="ModeRadioChecked" Content="矩形"
                                          GroupName="EditGroup" Tag="&#xE739;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <RadioButton x:Name="CircleRadio"
-                                         Style="{StaticResource RadioStyle}"
+                                         Style="{StaticResource ShapeRadioStyle}"
                                          local:ToolValue.ShapeKind="Circle" Click="ModeRadioChecked" Content="圆形"
                                          GroupName="EditGroup" Tag="&#xEA3A;" />
                         </StackPanel>

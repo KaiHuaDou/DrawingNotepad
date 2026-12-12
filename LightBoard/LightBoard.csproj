@@ -34,6 +34,7 @@
         <AssemblyMetadata Include="SelfContained" Value="$(SelfContained)" />
     </ItemGroup>
     <ItemGroup>
+        <Folder Include="Tools\" />
         <Resource Include="Segoe Fluent Icons.ttf">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Resource>

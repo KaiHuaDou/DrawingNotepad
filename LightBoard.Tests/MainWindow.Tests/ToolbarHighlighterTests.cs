@@ -81,6 +81,7 @@ public class ToolbarHighlighterTests
 
     [Theory]
     [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
     public void Shape_EnterExitHighlighter_FallsBackToInk(ShapeKind shape)

@@ -41,6 +41,10 @@ public enum ShapeKind
     /// </summary>
     Line,
     /// <summary>
+    /// 起点为尾，终点为头
+    /// </summary>
+    Arrow,
+    /// <summary>
     /// 起点与终点为对角点
     /// </summary>
     Rectangle,

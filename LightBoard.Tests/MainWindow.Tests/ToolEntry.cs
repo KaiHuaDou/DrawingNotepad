@@ -39,6 +39,7 @@ internal static class ToolEntry
         return shape switch
         {
             ShapeKind.Line => host.Window.LineRadio,
+            ShapeKind.Arrow => host.Window.ArrowLineRadio,
             ShapeKind.Rectangle => host.Window.RectangleRadio,
             ShapeKind.Circle => host.Window.CircleRadio,
             _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, null)

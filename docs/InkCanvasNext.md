@@ -228,6 +228,9 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | `ShapeMinStrokeWidth` | 1.0 | 形状描边的最小宽度，内容 DIP |
 | `ShapeCommitMinDistance` | 4 | 落笔提交形状的最小位移，内容 DIP |
 | `CircleSegments` | 64 | 圆形近似的线段数 |
+| `ArrowHeadLengthFactor` | 0.25 | 箭头头部长度相对箭杆长度的比例 |
+| `ArrowHeadMaxLength` | 24 | 箭头头部长度上限，内容 DIP |
+| `ArrowHeadAngle` | π/6 | 箭翼相对箭杆的夹角，弧度 |
 
 选项与设置使用的常量见各选项类型小节。
 
@@ -260,17 +263,18 @@ public enum InkCanvasNextMode
 ```csharp
 public enum ShapeKind
 {
-    Line, Rectangle, Circle
+    Line, Arrow, Rectangle, Circle
 }
 ```
 
 | 成员 | 说明 |
 | --- | --- |
 | `Line` | 绘制直线，起点到终点；Shift 吸附到 45° |
+| `Arrow` | 绘制箭头，起点为尾、终点为头；Shift 吸附到 45° |
 | `Rectangle` | 绘制矩形，起点与终点为对角点；Shift 约束为正方形 |
 | `Circle` | 绘制圆形，起点为圆心、终点决定半径 |
 
-形状提交为普通 `Stroke`：直线 2 点，矩形 5 点闭合，圆 `CircleSegments + 1` 点闭合；点压力取 `DefaultPressure`，`FitToCurve` 与 `IsHighlighter` 均为 `false`。
+形状提交为普通 `Stroke`：直线 2 点，箭头 5 点（末端回描），矩形 5 点闭合，圆 `CircleSegments + 1` 点闭合；点压力取 `DefaultPressure`，`FitToCurve` 与 `IsHighlighter` 均为 `false`。
 
 ### `StampAction` 枚举
 

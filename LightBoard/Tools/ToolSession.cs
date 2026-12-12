@@ -24,6 +24,7 @@ internal sealed partial class ToolSession
     private readonly InkCanvasNext.InkCanvasNext canvas;
 
     private DrawingAttributes pen;
+    private bool shapeKeep;
 
     public ToolSession(InkCanvasNext.InkCanvasNext canvas, DrawingAttributes initialPen)
     {
@@ -68,6 +69,8 @@ internal sealed partial class ToolSession
         get => canvas.DrawingAttributes.ShapeKind;
         set
         {
+            shapeKeep = false;
+
             var tool = canvas.DrawingAttributes;
             var active = tool.Mode == InkCanvasNextMode.Shape && tool.ShapeKind == value;
 
@@ -79,6 +82,49 @@ internal sealed partial class ToolSession
                 DrawingAttributes = pen
             };
         }
+    }
+
+    /// <summary>
+    /// 本次形状激活是否保持：双击形状按钮固定后不再自动回退
+    /// </summary>
+    public bool ShapeKeep
+    {
+        get => shapeKeep;
+        set
+        {
+            var kept = value && canvas.DrawingAttributes.Mode == InkCanvasNextMode.Shape;
+            if (kept == shapeKeep)
+            {
+                return;
+            }
+
+            shapeKeep = kept;
+            OnChanged( );
+        }
+    }
+
+    /// <summary>
+    /// 形状按钮第二次按下：下一次 Click 抬起时固定形状
+    /// </summary>
+    public bool ShapeDoubleClick { get; set; }
+
+    /// <summary>
+    /// 双击固定形状：进入该形状且本次激活不自动回退
+    /// </summary>
+    public void PinShape(ShapeKind kind)
+    {
+        shapeKeep = false;
+
+        var tool = canvas.DrawingAttributes;
+        canvas.DrawingAttributes = tool with
+        {
+            Mode = InkCanvasNextMode.Shape,
+            ShapeKind = kind,
+            Stamp = StampAction.None,
+            DrawingAttributes = pen
+        };
+
+        ShapeKeep = true;
     }
 
     /// <summary>

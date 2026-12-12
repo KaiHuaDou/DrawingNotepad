@@ -2,6 +2,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Ink;
+using System.Windows.Input;
+using System.Windows.Media;
 
 using InkCanvasNext;
 
@@ -110,6 +112,46 @@ public class ToolbarStampTests
             Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
             Assert.False(host.Window.CloneButton.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
+        });
+    }
+
+    [Fact]
+    public void CloneStamp_Stamping_KeepsSelectionBarVisible( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            // 未显示的 Window 上 UpdateLayout 不完整，选区工具条的可见性判定需要真实布局
+            host.Window.WindowState = WindowState.Normal;
+            host.Window.ShowActivated = false;
+            host.Window.Show( );
+            host.Window.UpdateLayout( );
+
+            ToolEntry.Enter(host, InkCanvasNextMode.Select);
+            var origin = CanvasViewport.InitialOffset;
+            host.Canvas.Strokes.Add(new Stroke(
+                [new StylusPoint(origin.X + 100, origin.Y + 100), new StylusPoint(origin.X + 200, origin.Y + 160)],
+                new DrawingAttributes { Color = Colors.Black, Width = 3, Height = 3 }));
+            host.Window.UpdateLayout( );
+            TestSelection.ForceSelection(host.Canvas, host.Canvas.Strokes);
+            host.Window.UpdateLayout( );
+            Assert.Equal(Visibility.Visible, host.Window.SelectionBorder.Visibility);
+
+            ToolDriver.Toggle(host.Window.CloneButton, true);
+            Assert.Equal(Visibility.Visible, host.Window.SelectionBorder.Visibility);
+
+            host.Canvas.StampCloneAt(new Point(600, 400));
+
+            Assert.Equal(2, host.Canvas.Strokes.Count);
+            Assert.True(host.Canvas.HasSelection);
+            Assert.Equal(Visibility.Visible, host.Window.SelectionBorder.Visibility);
+            Assert.True(host.Window.CloneButton.IsChecked);
+
+            ToolDriver.Toggle(host.Window.CloneButton, false);
+
+            Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
+            Assert.False(host.Canvas.HasSelection);
+            Assert.Equal(Visibility.Collapsed, host.Window.SelectionBorder.Visibility);
         });
     }
 

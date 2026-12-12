@@ -12,6 +12,7 @@ namespace LightBoard;
 [AttachedDependencyProperty<InkCanvasNextMode, DependencyObject>("Mode", DefaultValue = InkCanvasNextMode.Ink)]
 [AttachedDependencyProperty<double, DependencyObject>("Thickness", DefaultValue = 3.0)]
 [AttachedDependencyProperty<ShapeKind?, DependencyObject>("ShapeKind")]
+[AttachedDependencyProperty<bool, DependencyObject>("ShapeKept")]
 public static partial class ToolValue
 {
     public const string ColorGroup = "ColorGroup";

@@ -98,6 +98,12 @@ internal sealed partial class ToolSession
 
     private void CanvasDrawingAttributesChanged(object? o, EventArgs e)
     {
+        if (canvas.DrawingAttributes.Mode != InkCanvasNextMode.Shape)
+        {
+            shapeKeep = false;
+            ShapeDoubleClick = false;
+        }
+
         TrackIdentity( );
         UpdateRevertLabel( );
         OnChanged( );
@@ -111,11 +117,30 @@ internal sealed partial class ToolSession
 
     private void CanvasOperationCompleted(object? o, InkCanvasOperationEventArgs e)
     {
-        if (e.Operation == InkCanvasOperation.Stroke && e.DrawingAttributes.DrawingAttributes.IsHighlighter)
+        var tool = e.DrawingAttributes;
+
+        if (e.Operation == InkCanvasOperation.Stroke)
         {
-            CountToolOperation( );
+            if (tool.Mode == InkCanvasNextMode.Shape)
+            {
+                // 形状成功提交一笔即回画笔；长按进入的本次激活保持
+                if (!shapeKeep)
+                {
+                    Revert( );
+                }
+
+                return;
+            }
+
+            if (tool.DrawingAttributes.IsHighlighter)
+            {
+                CountToolOperation( );
+            }
+
+            return;
         }
-        else if (e.Operation == InkCanvasOperation.Erase && IsToolMode(e.DrawingAttributes.Mode))
+
+        if (IsToolMode(tool.Mode))
         {
             CountToolOperation( );
         }

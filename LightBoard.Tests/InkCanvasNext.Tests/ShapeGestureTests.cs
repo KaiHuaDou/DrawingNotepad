@@ -14,12 +14,25 @@ namespace InkCanvasNext.Tests;
 /// <summary>形状模式下的单指与多指路由</summary>
 public class ShapeGestureTests
 {
+    /// <summary>全部形状种类：新增枚举值未实现几何时该用例失败</summary>
+    public static TheoryData<ShapeKind> Shapes
+    {
+        get
+        {
+            var data = new TheoryData<ShapeKind>( );
+            foreach (var shape in Enum.GetValues<ShapeKind>( ))
+            {
+                data.Add(shape);
+            }
+
+            return data;
+        }
+    }
+
     // 形状模式
 
     [Theory]
-    [InlineData(ShapeKind.Line)]
-    [InlineData(ShapeKind.Rectangle)]
-    [InlineData(ShapeKind.Circle)]
+    [MemberData(nameof(Shapes))]
     public void Shape_SingleFinger_CommitsStroke(ShapeKind kind)
     {
         StaTest.Run(( ) =>
@@ -59,6 +72,29 @@ public class ShapeGestureTests
             Assert.Equal(end, stroke.StylusPoints[2].ToPoint( ));
             Assert.Equal(new Point(start.X, end.Y), stroke.StylusPoints[3].ToPoint( ));
             Assert.Equal(start, stroke.StylusPoints[4].ToPoint( ));
+        });
+    }
+
+    [Fact]
+    public void ShapeArrow_SingleFinger_RetracesHead( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            host.Shape = ShapeKind.Arrow;
+            var start = new Point(100, 100);
+            var end = new Point(300, 100);
+
+            var finger = host.Device( );
+            finger.Down(host.Target, start);
+            finger.Move(host.Target, end);
+            finger.Up(host.Target, end);
+
+            var stroke = Assert.Single(host.Canvas.Strokes);
+            Assert.Equal(5, stroke.StylusPoints.Count);
+            Assert.Equal(start, stroke.StylusPoints[0].ToPoint( ));
+            Assert.Equal(end, stroke.StylusPoints[1].ToPoint( ));
+            Assert.Equal(end, stroke.StylusPoints[3].ToPoint( ));
         });
     }
 

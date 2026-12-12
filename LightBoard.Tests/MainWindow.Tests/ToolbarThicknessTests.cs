@@ -50,6 +50,7 @@ public class ToolbarThicknessTests
 
     [Theory]
     [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
     public void Shape_PickThickness_KeepsShapeAndUpdatesPen(ShapeKind shape)

@@ -1,5 +1,6 @@
 // 对应：LightBoard/MainWindow.Toolbar.cs。
 using System.Windows.Controls;
+using System.Windows.Media;
 
 using InkCanvasNext;
 
@@ -10,6 +11,7 @@ public class ToolbarShapeTests
 {
     [Theory]
     [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
     public void Ink_ShapeRadio_ActivatesShape(ShapeKind shape)
@@ -60,6 +62,7 @@ public class ToolbarShapeTests
 
     [Theory]
     [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
     public void ReclickShape_ReturnsToInkAndReactivates(ShapeKind shape)
@@ -90,6 +93,7 @@ public class ToolbarShapeTests
     // Shape_ReclickCurrentColor/Thickness_ReturnsToInk 防护，其目标相对默认当前项为非当前）。
     [Theory]
     [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
     public void Shape_ReclickCurrentColor_ReturnsToInk(ShapeKind shape)
@@ -115,6 +119,7 @@ public class ToolbarShapeTests
 
     [Theory]
     [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
     public void Shape_ReclickCurrentThickness_ReturnsToInk(ShapeKind shape)
@@ -222,6 +227,38 @@ public class ToolbarShapeTests
             Assert.False(host.Window.CloneButton.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
+    }
+
+    [Fact]
+    public void Shape_DoubleClick_PinsAndUsesSelectedColor( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            var radio = host.Window.RectangleRadio;
+            var tint = ColorOf(host.Window.FindResource("ChromeShapeTintBrush"));
+            var selected = ColorOf(host.Window.FindResource("ChromeSelectedBrush"));
+
+            ToolDriver.ClickRadio(host, radio);
+
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.False(host.Window.Tools.ShapeKeep);
+            Assert.Equal(tint, ColorOf(radio.Background));
+
+            host.Window.Tools.ShapeDoubleClick = true;
+            ToolDriver.ClickRadio(host, radio);
+
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
+            Assert.True(host.Window.Tools.ShapeKeep);
+            Assert.Equal(selected, ColorOf(radio.Background));
+            ToolbarAssertions.AssertConsistent(host);
+        });
+    }
+
+    private static Color ColorOf(object brush)
+    {
+        return ((SolidColorBrush) brush).Color;
     }
 
     private static IEnumerable<RadioButton> OtherShapeRadios(MainWindowHost host, ShapeKind shape)

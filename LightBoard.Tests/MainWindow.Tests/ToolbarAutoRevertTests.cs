@@ -9,6 +9,61 @@ namespace LightBoard.Tests.Toolbar;
 public class ToolbarAutoRevertTests
 {
     [Fact]
+    public void Shape_CommitOnce_ReturnsToPenWithoutAutoRevert( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            host.Window.Tools.AutoRevert = false;
+            ToolEntry.Enter(host, ShapeKind.Rectangle);
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+
+            host.Canvas.Strokes.Add(TestStrokes.MakeStroke( ));
+
+            Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
+            ToolbarAssertions.AssertConsistent(host);
+        });
+    }
+
+    [Fact]
+    public void Shape_Kept_DoesNotRevertAfterCommit( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            ToolEntry.Enter(host, ShapeKind.Arrow);
+            host.Window.Tools.ShapeKeep = true;
+
+            host.Canvas.Strokes.Add(TestStrokes.MakeStroke( ));
+
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(ShapeKind.Arrow, host.Canvas.DrawingAttributes.ShapeKind);
+            Assert.True(host.Window.ArrowLineRadio.IsChecked);
+            ToolbarAssertions.AssertConsistent(host);
+        });
+    }
+
+    [Fact]
+    public void Shape_Keep_ResetsAfterLeavingShape( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            ToolEntry.Enter(host, ShapeKind.Circle);
+            host.Window.Tools.ShapeKeep = true;
+
+            ToolEntry.Enter(host, InkCanvasNextMode.EraseArea);
+            ToolEntry.Enter(host, ShapeKind.Line);
+
+            host.Canvas.Strokes.Add(TestStrokes.MakeStroke( ));
+
+            Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(ShapeKind.Line, host.Canvas.DrawingAttributes.ShapeKind);
+        });
+    }
+
+    [Fact]
     public void Highlighter_ReachesCount_ReturnsToPen( )
     {
         UiThread.Run(( ) =>
