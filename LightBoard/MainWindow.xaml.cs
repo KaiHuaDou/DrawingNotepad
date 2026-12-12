@@ -77,6 +77,8 @@ public partial class MainWindow : Window
         Tools = new ToolSession(CanvasNext, pen);
         Tools.Changed += (_, _) => RenderTools( );
         Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
+        ShapeBar.Tools = Tools;
+        SelectionColorBar.Tools = Tools;
 
         BoardState.InitializePages( );
         BoardState.PageChanged += OnPageChanged;
@@ -100,7 +102,6 @@ public partial class MainWindow : Window
         };
         CanvasNext.SizeChanged += (_, _) => SyncCurrentPageViewport( );
         DebugLayer.Children.Add(new DebugVisual(CanvasNext));
-        HelpLayer.Children.Add(CreateHelpVisual( ));
 
         timeTimer = new(
             TimeSpan.FromSeconds(1),

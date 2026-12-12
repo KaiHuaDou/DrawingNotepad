@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
 
 using InkCanvasNext;
@@ -23,17 +22,6 @@ public partial class MainWindow
         EraseAreaRadio.IsChecked = Tools.Mode == InkCanvasNextMode.EraseArea;
         EraseStrokeRadio.IsChecked = Tools.Mode == InkCanvasNextMode.EraseStroke;
         SelectRadio.IsChecked = Tools.Mode == InkCanvasNextMode.Select;
-        var shape = Tools.Mode == InkCanvasNextMode.Shape;
-        LineRadio.IsChecked = shape && Tools.Shape == ShapeKind.Line;
-        ArrowLineRadio.IsChecked = shape && Tools.Shape == ShapeKind.Arrow;
-        RectangleRadio.IsChecked = shape && Tools.Shape == ShapeKind.Rectangle;
-        CircleRadio.IsChecked = shape && Tools.Shape == ShapeKind.Circle;
-
-        var kept = shape && Tools.ShapeKeep;
-        ToolValue.SetShapeKept(LineRadio, kept && Tools.Shape == ShapeKind.Line);
-        ToolValue.SetShapeKept(ArrowLineRadio, kept && Tools.Shape == ShapeKind.Arrow);
-        ToolValue.SetShapeKept(RectangleRadio, kept && Tools.Shape == ShapeKind.Rectangle);
-        ToolValue.SetShapeKept(CircleRadio, kept && Tools.Shape == ShapeKind.Circle);
 
         foreach (var radio in ColorRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
         {
@@ -46,18 +34,17 @@ public partial class MainWindow
         RenderSelectionStyle( );
     }
 
-    // 勾选反映选中笔画的共同颜色与粗细；混色或没有对应档位时全不勾
+    // 粗细由滑动条标出；颜色由 SelectionColorBar 自行渲染
     private void RenderSelectionStyle( )
     {
-        var color = Tools.SelectedColor;
         var thickness = Tools.SelectedThickness;
 
-        foreach (var radio in SelectionStyleRow.Children.OfType<RadioButton>( ))
+        if (thickness is { } width)
         {
-            radio.IsChecked = radio.GroupName == ToolValue.SelectionColorGroup
-                ? color is { } value && ToolValue.Matches(radio, value)
-                : thickness is { } width && ToolValue.Matches(radio, width);
+            SelectionThicknessSlider.Value = width;
         }
+
+        SelectionThicknessSlider.Selected = thickness is not null;
     }
 
     private void HighlighterBoxClicked(object o, RoutedEventArgs e)
@@ -92,33 +79,10 @@ public partial class MainWindow
     // 点选即激活；再点当前已激活的选项回退到画笔
     private void ModeRadioChecked(object o, RoutedEventArgs e)
     {
-        if (o is not RadioButton radio)
+        if (o is RadioButton radio)
         {
-            return;
+            Tools.SetMode(ToolValue.GetMode(radio));
         }
-
-        var doubleClick = Tools.ShapeDoubleClick;
-        Tools.ShapeDoubleClick = false;
-
-        if (ToolValue.GetShapeKind(radio) is { } kind)
-        {
-            if (doubleClick)
-            {
-                Tools.PinShape(kind);
-                return;
-            }
-
-            Tools.Shape = kind;
-            return;
-        }
-
-        Tools.SetMode(ToolValue.GetMode(radio));
-    }
-
-    // 形状按钮双击：第二次按下记录标记，Click 抬起时固定形状
-    private void ShapeRowPreviewMouseDown(object o, MouseButtonEventArgs e)
-    {
-        Tools.ShapeDoubleClick = e.ClickCount >= 2;
     }
 
     private void PasteClick(object o, RoutedEventArgs e)
@@ -143,21 +107,8 @@ public partial class MainWindow
         UpdateSelectionBorderPosition( );
     }
 
-    private void SelectionColorClick(object o, RoutedEventArgs e)
+    private void SelectionThicknessValueChanged(object o, EventArgs e)
     {
-        if (o is not RadioButton { Background: SolidColorBrush brush })
-        {
-            return;
-        }
-
-        Tools.SetSelectedColor(brush.Color);
-    }
-
-    private void SelectionThicknessClick(object o, RoutedEventArgs e)
-    {
-        if (o is RadioButton radio)
-        {
-            Tools.SetSelectedThickness(ToolValue.GetThickness(radio));
-        }
+        Tools.SetSelectedThickness(SelectionThicknessSlider.Value);
     }
 }

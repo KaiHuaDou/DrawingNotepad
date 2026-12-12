@@ -28,17 +28,6 @@ public partial class AnnotationBar
         EraseAreaRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.EraseArea;
         EraseStrokeRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.EraseStroke;
         SelectRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Select;
-        var shape = active && tool.Mode == InkCanvasNextMode.Shape;
-        LineRadio.IsChecked = shape && tool.Shape == ShapeKind.Line;
-        ArrowLineRadio.IsChecked = shape && tool.Shape == ShapeKind.Arrow;
-        RectangleRadio.IsChecked = shape && tool.Shape == ShapeKind.Rectangle;
-        CircleRadio.IsChecked = shape && tool.Shape == ShapeKind.Circle;
-
-        var kept = shape && tool.ShapeKeep;
-        ToolValue.SetShapeKept(LineRadio, kept && tool.Shape == ShapeKind.Line);
-        ToolValue.SetShapeKept(ArrowLineRadio, kept && tool.Shape == ShapeKind.Arrow);
-        ToolValue.SetShapeKept(RectangleRadio, kept && tool.Shape == ShapeKind.Rectangle);
-        ToolValue.SetShapeKept(CircleRadio, kept && tool.Shape == ShapeKind.Circle);
 
         foreach (var radio in ColorRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
         {
@@ -51,19 +40,17 @@ public partial class AnnotationBar
         RenderSelectionStyle( );
     }
 
-    // 勾选反映选中笔画的共同颜色与粗细；混色、没有对应档位或穿透时全不勾
+    // 粗细由滑动条标出；颜色由 SelectionColorBar 自行渲染
     private void RenderSelectionStyle( )
     {
-        var color = Tools.SelectedColor;
         var thickness = Tools.SelectedThickness;
 
-        foreach (var radio in SelectionStyleRow.Children.OfType<RadioButton>( ))
+        if (thickness is { } width)
         {
-            var match = radio.GroupName == ToolValue.SelectionColorGroup
-                ? color is { } value && ToolValue.Matches(radio, value)
-                : thickness is { } width && ToolValue.Matches(radio, width);
-            radio.IsChecked = !cursorMode && match;
+            SelectionThicknessSlider.Value = width;
         }
+
+        SelectionThicknessSlider.Selected = !cursorMode && thickness is not null;
     }
 
     private void HighlighterBoxClicked(object o, RoutedEventArgs e)
@@ -100,33 +87,10 @@ public partial class AnnotationBar
     // 点选即激活；再点当前已激活的选项回退到画笔
     private void ModeRadioChecked(object o, RoutedEventArgs e)
     {
-        if (o is not RadioButton radio)
+        if (o is RadioButton radio)
         {
-            return;
+            Tools.SetMode(ToolValue.GetMode(radio));
         }
-
-        var doubleClick = Tools.ShapeDoubleClick;
-        Tools.ShapeDoubleClick = false;
-
-        if (ToolValue.GetShapeKind(radio) is { } kind)
-        {
-            if (doubleClick)
-            {
-                Tools.PinShape(kind);
-                return;
-            }
-
-            Tools.Shape = kind;
-            return;
-        }
-
-        Tools.SetMode(ToolValue.GetMode(radio));
-    }
-
-    // 形状按钮双击：第二次按下记录标记，Click 抬起时固定形状
-    private void ShapeRowPreviewMouseDown(object o, MouseButtonEventArgs e)
-    {
-        Tools.ShapeDoubleClick = e.ClickCount >= 2;
     }
 
     private void PasteClick(object o, RoutedEventArgs e)
@@ -160,21 +124,8 @@ public partial class AnnotationBar
         UpdateSelectionBorderPosition( );
     }
 
-    private void SelectionColorClick(object o, RoutedEventArgs e)
+    private void SelectionThicknessValueChanged(object o, EventArgs e)
     {
-        if (o is not RadioButton { Background: SolidColorBrush brush })
-        {
-            return;
-        }
-
-        Tools.SetSelectedColor(brush.Color);
-    }
-
-    private void SelectionThicknessClick(object o, RoutedEventArgs e)
-    {
-        if (o is RadioButton radio)
-        {
-            Tools.SetSelectedThickness(ToolValue.GetThickness(radio));
-        }
+        Tools.SetSelectedThickness(SelectionThicknessSlider.Value);
     }
 }

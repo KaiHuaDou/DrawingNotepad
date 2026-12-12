@@ -69,7 +69,7 @@ namespace LightBoard;
     PropertyXmlDocumentation =
     """
     <summary>
-    获取或设置是否标出当前档位；为 false 时只画轨道
+    获取或设置是否标出当前档位；为 false 时只画轨道，拖动中仍标出档位
     </summary>
     """
 )]
@@ -155,7 +155,8 @@ public partial class ThicknessSlider : FrameworkElement
             drawingContext.DrawGeometry(track, null, TrackGeometry(band));
         }
 
-        if (!Selected)
+        // 拖动中即使没有可选中的共同档位也要标出，否则改粗细时看不到蓝底与标签
+        if (!Selected && dragValue is null)
         {
             return;
         }

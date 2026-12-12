@@ -35,9 +35,9 @@ public sealed class MainWindowHost : IDisposable
 
     public ThicknessSlider ThicknessSlider => Window.ThicknessSlider;
 
-    public IReadOnlyList<RadioButton> SelectionColorRadios => RadiosInGroup("SelectionColorGroup");
+    public IReadOnlyList<RadioButton> SelectionColorRadios => Window.SelectionColorBar.Swatches;
 
-    public IReadOnlyList<RadioButton> SelectionThicknessRadios => RadiosInGroup("SelectionThicknessGroup");
+    public ThicknessSlider SelectionThicknessSlider => Window.SelectionThicknessSlider;
 
     public IReadOnlyList<RadioButton> RadiosInGroup(string group)
     {

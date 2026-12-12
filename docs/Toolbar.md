@@ -107,9 +107,11 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 | 笔迹擦除（`Collapsed`，无可见入口） | `EraseStroke` | — |
 | 选择 | `Select` | — |
 
-虚线按钮为占位，`IsEnabled = false`。激光笔是 `ToggleButton`（A14），不参与 A3 的单选矩阵。
+更多形状按钮为占位，`IsEnabled = false`，点击不改工具态。激光笔是 `ToggleButton`（A14），不参与 A3 的单选矩阵。
 
 形状按钮双击进入保持态：本次激活不自动回退；普通点选在成功提交一笔后回到画笔。
+
+形状按钮排由 `LightBoard/Tools/ShapeToolBar.xaml` 提供，主窗口与批注栏共用；帮助面板与测试通过 `RadioOf` 取按钮。
 
 ## 5. 颜色与粗细的效果
 
@@ -147,7 +149,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 | 克隆 | `Stamp = Clone` |
 | 粘贴 | `Stamp = Paste` |
 
-形状按钮未固定时用浅蓝底，双击固定后用与其他工具一致的选中色。
+形状按钮未固定时用浅蓝底，双击固定后用与其他工具一致的选中色。更多形状不参与勾选。
 
 批注栏在穿透状态下工具控件全部不勾，选区颜色与粗细按选中笔画的共同值勾选，混色或没有对应档位时全不勾。
 
@@ -179,7 +181,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 | A9 | `Delete`、`Ctrl+X` | 命令可执行（有选区且非只读）时，窗口在 `PreviewExecuted` 中先 `ClearStamp`，再执行画布命令 |
 | A10 | 翻页 | `Strokes` 替换触发 `ApplyStrokes`：清空选区、`Stamp = None`、清空激光轨迹、复位触点与历史 |
 | A11 | 主窗口失活 | 只重置触点；激光轨迹按时间继续消失 |
-| A12 | 自动回退 | 橡皮、荧光笔、选择达到设定次数后写入 `Mode = Ink`、`Stamp = None`、`DrawingAttributes = pen`；形状成功提交一笔即回画笔，长按进入的本次激活除外，见 §3 |
+| A12 | 自动回退 | 橡皮、荧光笔、选择达到设定次数后写入 `Mode = Ink`、`Stamp = None`、`DrawingAttributes = pen`；形状成功提交一笔即回画笔，双击固定的本次激活除外，见 §3 |
 | A13 | 选区变换 | 旋转 90°、水平/垂直翻转、方向键微调与 `Ctrl+D` 只改选区笔画，不读写 `DrawingAttributes` |
 
 不改变 `DrawingAttributes` 的控件：
@@ -188,7 +190,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 | --- | --- |
 | 左工具栏 | 关闭、最小化、文件菜单、背景、切换窗口 |
 | 右工具栏 | 收起与展开、菜单、上一页、页码、下一页 |
-| 主工具栏 | 展开开关（只改高度）、撤销、重做、虚线（`IsEnabled = false`） |
+| 主工具栏 | 展开开关（只改高度）、撤销、重做、更多形状（`IsEnabled = false`） |
 | 选区工具条 | 复制、旋转、翻转、方向键与复制副本 |
 | 背景弹窗 | 底色单选：网格、纯白、纯黑 |
 | 更多菜单 | 屏幕批注、放映批注、视频展台（可勾选）；计时、抽选、帮助、设置、关于、调试与文件菜单项 |
@@ -205,7 +207,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 | 状态机的工具快照 | `LightBoard/InkCanvasNext/States.cs`：`Snapshot` |
 | A1 | `LightBoard/Tools/MainWindow.Tools.cs`：`ColorRadioChecked`；行为在 `LightBoard/Tools/ToolSession.cs`：`SetColor` |
 | A2 | 同上：`ThicknessRadioClick`；行为在 `ToolSession.SetThickness` |
-| A3、工具值映射 | 同上：`ModeRadioChecked`；值取 `LightBoard/Tools/ToolValue.cs` 的 `Mode` 与 `ShapeKind` 附加属性；行为在 `LightBoard/Tools/ToolSession.cs`：`SetMode` 与 `Shape` 属性 |
+| A3、工具值映射 | 工具按钮：`ModeRadioChecked`；值取 `LightBoard/Tools/ToolValue.cs` 的 `Mode` 附加属性；行为在 `LightBoard/Tools/ToolSession.cs`：`SetMode`。形状按钮在 `LightBoard/Tools/ShapeToolBar.xaml.cs`：`ShapeRadioClick`，写 `Shape` 或 `PinShape` |
 | A4 | `LightBoard/Tools/MainWindow.Tools.cs`：`HighlighterBoxClicked`；行为在 `ToolSession.SetHighlighter`、`CreateHighlighter` |
 | A5 | 同上：`PasteClick`；行为在 `ToolSession.SetStamp` |
 | A6 | 同上：`CloneClick`；行为同上 |

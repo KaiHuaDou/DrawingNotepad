@@ -229,7 +229,7 @@ public class ToolbarStampTests
             Assert.Equal(StampAction.Paste, host.Canvas.DrawingAttributes.Stamp);
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
             Assert.False(host.Window.EraseStrokeRadio.IsChecked);
-            Assert.False(host.Window.LineRadio.IsChecked);
+            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Line).IsChecked);
             Assert.False(host.Window.HighlighterToggle.IsChecked);
             Assert.False(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
             ToolbarAssertions.AssertConsistent(host, StampAction.Paste);

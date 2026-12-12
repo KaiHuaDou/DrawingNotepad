@@ -135,43 +135,10 @@
 
     <Style x:Key="ButtonStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type Button}" />
 
-    <Style x:Key="SelectiveRadioStyle" BasedOn="{StaticResource ToolButtonStyle}" TargetType="{x:Type RadioButton}">
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="PART_Border" Background="Transparent" CornerRadius="7">
-                        <Ellipse Width="{TemplateBinding MinWidth}" Height="{TemplateBinding MinWidth}" Fill="{DynamicResource ChromeForegroundBrush}" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsMouseOver" Value="True" />
-                                <Condition Property="IsEnabled" Value="True" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeHoverBrush}" />
-                        </MultiTrigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromeSelectedBrush}" />
-                        </Trigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsPressed" Value="True" />
-                                <Condition Property="IsEnabled" Value="True" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="PART_Border" Property="Background" Value="{DynamicResource ChromePressedBrush}" />
-                        </MultiTrigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="PART_Border" Property="Opacity" Value="0.5" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <Style x:Key="ColorRadioStyle" TargetType="{x:Type RadioButton}">
         <Setter Property="Width" Value="44.75" />
         <Setter Property="Height" Value="52" />
+        <Setter Property="Foreground" Value="#DDEEEEEE" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template">
             <Setter.Value>
@@ -188,7 +155,7 @@
                         <TextBlock x:Name="PART_CheckMark"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    Visibility="Collapsed"
-                                   Foreground="#DDEEEEEE"
+                                   Foreground="{TemplateBinding Foreground}"
                                    FontFamily="pack://application:,,,/LightBoard;component/#Segoe Fluent Icons"
                                    FontSize="24" FontWeight="Bold"
                                    Text="&#xE73E;" />
@@ -206,9 +173,6 @@
                             <Setter TargetName="PART_Border" Property="Width" Value="32" />
                             <Setter TargetName="PART_Border" Property="Height" Value="32" />
                             <Setter TargetName="PART_CheckMark" Property="Visibility" Value="Visible" />
-                        </Trigger>
-                        <Trigger Property="MinWidth" Value="1">
-                            <Setter TargetName="PART_CheckMark" Property="Foreground" Value="#DD111111" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="PART_Border" Property="Opacity" Value="0.5" />

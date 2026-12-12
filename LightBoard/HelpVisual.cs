@@ -241,6 +241,7 @@ internal sealed class HelpVisual : FrameworkElement
 public partial class MainWindow
 {
     private bool moreExpandedByHelp;
+    private HelpVisual? helpVisual;
 
     private HelpVisual CreateHelpVisual( )
     {
@@ -249,53 +250,56 @@ public partial class MainWindow
             ? ("三指", "四指")
             : ("三/四指", "五指");
 
+        // 色块没有文字标签，只在当前画笔的色块上标注；帮助打开时按钮标签已强制显示，
+        // 文字与标签重复的按钮不再逐条标注
+        var penNotes = ColorRow.Children
+            .OfType<RadioButton>( )
+            .Where(radio => radio.GroupName == ToolValue.ColorGroup && radio.IsChecked == true)
+            .Select(radio => new HelpNote(radio, "画笔"))
+            .ToArray( );
+
         return new HelpVisual(
             MainGrid,
             [
                 [
-                    new(ExitButton, "关闭"),
-                    new(WindowMinimizeButton, "最小化"),
                     new(MoreButton, "文件"),
-                    new(BackgroundButton, "底色"),
                     new(SwitchOutButton, "切换窗口"),
                 ],
                 [
                     // 主工具栏两行同组：标签都排在工具栏上方，下排按钮的箭头跨过上排
                     new(ThicknessSlider, "粗细"),
-                    new(LineRadio, "直线"),
-                    new(ArrowLineRadio, "箭头"),
-                    new(RectangleRadio, "矩形"),
-                    new(CircleRadio, "圆"),
-                    new(SelectRadio, "选择"),
-                    new(PasteButton, "粘贴"),
-                    new(DefaultColorRadio, "颜色（点选即绘图）"),
+                    new(ShapeBar.MoreShapesToggle, "更多形状（暂未开放）"),
+                    .. penNotes,
                     new(HighlighterToggle, "荧光笔（仅黄色）"),
                     new(LaserPenToggle, "激光笔（仅红色）"),
-                    new(EraseAreaRadio, "橡皮"),
-                    new(EraseAllButton, "清屏"),
-                    new(UndoButton, "撤销"),
-                    new(RedoButton, "重做"),
                     new(MoreToggle, "展开 / 收起"),
                 ],
                 [
-                    new(CollapseExpandButton, "收起工具栏"),
-                    new(MenuButton, "菜单"),
-                    new(PrevPageButton, "上一页"),
+                    new(CollapseExpandButton, "收起 / 展开工具栏"),
                     new(AllPageToggle, "页码（点击预览）"),
-                    new(NewNextPageButton, "下一页"),
                 ],
                 [
-                    new(CopyButton, "复制"),
-                    new(CutButton, "剪切"),
-                    new(DeleteButton, "删除"),
                     new(CloneButton, "克隆（点击后在目标位置图章）"),
                     new(SelectionStyleToggle, "颜色与粗细"),
+                    new(SelectionColorBar, "颜色"),
+                    new(SelectionThicknessSlider, "粗细"),
+                ],
+                [
+                    // 视频展台工具栏只在展台页显示，其余页目标不可见、自动跳过
+                    new(CameraSwitchButton, "切换摄像头"),
+                    new(CameraRotateButton, "旋转 90°"),
+                    new(CameraMirrorButton, "镜像"),
+                    new(CameraFreezeButton, "冻结画面"),
+                    new(CameraPhotoButton, "拍照"),
+                    new(CameraSettingsButton, "摄像头设置"),
+                    new(CameraCloseButton, "关闭展台"),
                 ],
             ],
             [
                 $"单指绘图，两指平移缩放，{panText}平移",
                 $"{eraseText}及以上或手掌大面积接触可擦除；手指间最大距离超过阈值时转多指书写",
                 "已选中的按钮再次点击可取消",
+                "双击形状按钮保持选择",
             ]
         );
     }
@@ -303,6 +307,9 @@ public partial class MainWindow
     private void HelpClick(object o, RoutedEventArgs e)
     {
         var isChecked = HelpMenu.IsChecked;
+
+        // 帮助模式强制显示按钮标签：标签足以说明功能的按钮不再重复标注，关闭帮助后还原用户设置
+        ForceToolLabels(isChecked);
 
         // 标注覆盖主工具栏两行，展开后才有上排按钮；关闭帮助时还原打开前的展开状态
         if (isChecked)
@@ -320,6 +327,19 @@ public partial class MainWindow
             {
                 ApplyMoreToggle(false);
             }
+        }
+
+        // 色块标注跟随当前画笔，每次打开帮助时按最新状态重建
+        if (helpVisual is not null)
+        {
+            HelpLayer.Children.Remove(helpVisual);
+            helpVisual = null;
+        }
+
+        if (isChecked)
+        {
+            helpVisual = CreateHelpVisual( );
+            HelpLayer.Children.Add(helpVisual);
         }
 
         HelpLayer.Visibility = isChecked ? Visibility.Visible : Visibility.Collapsed;

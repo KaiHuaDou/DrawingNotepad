@@ -1,4 +1,4 @@
-// 对应：LightBoard/MainWindow.Toolbar.cs。
+// 对应：LightBoard/Tools/ShapeToolBar.xaml。
 using System.Windows.Controls;
 using System.Windows.Media;
 
@@ -48,14 +48,14 @@ public class ToolbarShapeTests
 
             Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
             Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
-            Assert.True(host.Window.RectangleRadio.IsChecked);
-            Assert.False(host.Window.LineRadio.IsChecked);
+            Assert.True(host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle).IsChecked);
+            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Line).IsChecked);
 
             ToolDriver.ClickRadio(host, ToolEntry.ShapeRadio(host, ShapeKind.Circle));
 
             Assert.Equal(ShapeKind.Circle, host.Canvas.DrawingAttributes.ShapeKind);
-            Assert.True(host.Window.CircleRadio.IsChecked);
-            Assert.False(host.Window.RectangleRadio.IsChecked);
+            Assert.True(host.Window.ShapeBar.RadioOf(ShapeKind.Circle).IsChecked);
+            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle).IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }
@@ -197,7 +197,7 @@ public class ToolbarShapeTests
             ToolDriver.Toggle(host.Window.HighlighterToggle, true);
             Assert.True(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
 
-            ToolDriver.ClickRadio(host, host.Window.RectangleRadio);
+            ToolDriver.ClickRadio(host, host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle));
 
             Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
             Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
@@ -219,7 +219,7 @@ public class ToolbarShapeTests
             ToolDriver.Toggle(host.Window.CloneButton, true);
             Assert.Equal(StampAction.Clone, canvas.DrawingAttributes.Stamp);
 
-            ToolDriver.ClickRadio(host, host.Window.RectangleRadio);
+            ToolDriver.ClickRadio(host, host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle));
 
             Assert.Equal(InkCanvasNextMode.Shape, canvas.DrawingAttributes.Mode);
             Assert.Equal(ShapeKind.Rectangle, canvas.DrawingAttributes.ShapeKind);
@@ -235,7 +235,7 @@ public class ToolbarShapeTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            var radio = host.Window.RectangleRadio;
+            var radio = host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle);
             var tint = ColorOf(host.Window.FindResource("ChromeShapeTintBrush"));
             var selected = ColorOf(host.Window.FindResource("ChromeSelectedBrush"));
 
@@ -253,6 +253,22 @@ public class ToolbarShapeTests
             Assert.True(host.Window.Tools.ShapeKeep);
             Assert.Equal(selected, ColorOf(radio.Background));
             ToolbarAssertions.AssertConsistent(host);
+        });
+    }
+
+    [Fact]
+    public void MoreShapesToggle_Disabled_DoesNotChangeTool( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            var toggle = host.Window.ShapeBar.MoreShapesToggle;
+
+            Assert.False(toggle.IsEnabled);
+
+            ToolDriver.Toggle(toggle, true);
+
+            Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
         });
     }
 

@@ -69,9 +69,9 @@ public class ToolbarHighlighterTests
 
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
             Assert.False(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
-            Assert.False(host.Window.LineRadio.IsChecked);
-            Assert.False(host.Window.RectangleRadio.IsChecked);
-            Assert.False(host.Window.CircleRadio.IsChecked);
+            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Line).IsChecked);
+            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle).IsChecked);
+            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Circle).IsChecked);
             Assert.False(host.Window.EraseStrokeRadio.IsChecked);
             Assert.False(host.Window.EraseAreaRadio.IsChecked);
             Assert.False(host.Window.SelectRadio.IsChecked);
@@ -98,9 +98,9 @@ public class ToolbarHighlighterTests
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
             Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
             Assert.False(host.Canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
-            Assert.False(host.Window.LineRadio.IsChecked);
-            Assert.False(host.Window.RectangleRadio.IsChecked);
-            Assert.False(host.Window.CircleRadio.IsChecked);
+            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Line).IsChecked);
+            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle).IsChecked);
+            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Circle).IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }

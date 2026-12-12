@@ -12,6 +12,7 @@ public partial class MainWindow
 
     private Size? selectionBorderSize;
     private bool selectionBorderUpdating;
+    private bool helpLabelForced;
 
     private readonly TranslateTransform selectionBorderOffset = new( );
     private double selectionBorderX = double.NaN;
@@ -130,12 +131,21 @@ public partial class MainWindow
     /// <summary>
     /// 工具按钮文字显隐与图标字号：覆盖应用级资源，主窗口与屏幕批注栏的按钮模板一起刷新
     /// </summary>
-    private static void ApplyToolLabelVisibility( )
+    private void ApplyToolLabelVisibility( )
     {
-        var showLabel = SettingsStore.Current.EffectiveShowToolLabel;
+        var showLabel = helpLabelForced || SettingsStore.Current.EffectiveShowToolLabel;
         var resources = Application.Current.Resources;
         resources["ToolLabelVisibility"] = showLabel ? Visibility.Visible : Visibility.Collapsed;
         resources["ToolIconSize"] = showLabel ? ToolIconSizeWithLabel : ToolIconSizeWithoutLabel;
+    }
+
+    /// <summary>
+    /// 帮助模式强制打开按钮标签，关闭帮助后按用户设置还原
+    /// </summary>
+    private void ForceToolLabels(bool on)
+    {
+        helpLabelForced = on;
+        ApplyToolLabelVisibility( );
     }
 
     private void CollapseExpandClick(object o, RoutedEventArgs e)

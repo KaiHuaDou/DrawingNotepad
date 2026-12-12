@@ -36,13 +36,6 @@ internal static class ToolEntry
 
     public static RadioButton ShapeRadio(MainWindowHost host, ShapeKind shape)
     {
-        return shape switch
-        {
-            ShapeKind.Line => host.Window.LineRadio,
-            ShapeKind.Arrow => host.Window.ArrowLineRadio,
-            ShapeKind.Rectangle => host.Window.RectangleRadio,
-            ShapeKind.Circle => host.Window.CircleRadio,
-            _ => throw new ArgumentOutOfRangeException(nameof(shape), shape, null)
-        };
+        return host.Window.ShapeBar.RadioOf(shape);
     }
 }

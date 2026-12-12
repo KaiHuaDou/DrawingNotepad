@@ -76,7 +76,7 @@ public partial class InkCanvasNext
     {
         var attributes = InnerCanvas.DefaultDrawingAttributes;
 
-        ShapePreviewPolyline.Points = new PointCollection(ShapeOutline(shapeKind, shapeStart, shapeEnd));
+        ShapePreviewPolyline.Points = [.. ShapeOutline(shapeKind, shapeStart, shapeEnd)];
         ShapePreviewPolyline.Stroke = ShapeBrush(attributes.Color);
         ShapePreviewPolyline.StrokeThickness = Math.Max(attributes.Width, ShapeMinStrokeWidth);
         ShapePreviewPolyline.Visibility = Visibility.Visible;

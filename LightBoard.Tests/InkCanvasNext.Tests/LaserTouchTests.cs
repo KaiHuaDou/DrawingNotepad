@@ -190,7 +190,7 @@ public class LaserTouchTests
     }
 
     [Fact]
-    public void SwitchToInk_ClearsTrail( )
+    public void SwitchToInk_KeepsTrailUntilExpired( )
     {
         StaTest.Run(( ) =>
         {
@@ -202,6 +202,12 @@ public class LaserTouchTests
             device.Down(host.Target, start);
             device.Up(host.Target, start);
             host.Mode = InkCanvasNextMode.Ink;
+
+            // 退出激光笔不抹掉已有轨迹，仍在途的轨迹按寿命自然消失
+            Assert.True(host.Canvas.Laser.VisualCount > 0);
+            Assert.True(host.Canvas.Laser.IsFrameHooked);
+
+            host.Canvas.Laser.Expire(host.Canvas.Laser.Now + host.Canvas.Laser.Lifetime + 1);
 
             Assert.Equal(0, host.Canvas.Laser.VisualCount);
         });

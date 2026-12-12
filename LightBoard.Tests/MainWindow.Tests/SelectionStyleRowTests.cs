@@ -81,18 +81,17 @@ public class SelectionStyleRowTests
     }
 
     [Fact]
-    public void Thickness_Click_ChangesSelection( )
+    public void Thickness_Drag_ChangesSelection( )
     {
         UiThread.Run(( ) =>
         {
             using var host = CreateHost(selectBoth: false, out var selected, out var other);
             var original = selected.DrawingAttributes.Width;
-            var radio = host.SelectionThicknessRadios.First(r => ToolValue.GetThickness(r) != original);
+            var slider = host.SelectionThicknessSlider;
+            var width = slider.Minimum;
 
-            radio.IsChecked = true;
-            ToolDriver.ClickRadio(host, radio);
+            ToolDriver.PickThickness(slider, width);
 
-            var width = ToolValue.GetThickness(radio);
             Assert.Equal(width, selected.DrawingAttributes.Width);
             Assert.Equal(width, selected.DrawingAttributes.Height);
             Assert.Equal(original, other.DrawingAttributes.Width);
@@ -109,8 +108,9 @@ public class SelectionStyleRowTests
             var color = Assert.Single(host.SelectionColorRadios, r => r.IsChecked == true);
             Assert.Equal(selected.DrawingAttributes.Color, MainWindowHost.ColorOf(color));
 
-            var thickness = Assert.Single(host.SelectionThicknessRadios, r => r.IsChecked == true);
-            Assert.Equal(selected.DrawingAttributes.Width, ToolValue.GetThickness(thickness));
+            var slider = host.SelectionThicknessSlider;
+            Assert.True(slider.Selected);
+            Assert.Equal(selected.DrawingAttributes.Width, slider.Value);
         });
     }
 
@@ -123,6 +123,27 @@ public class SelectionStyleRowTests
             Assert.Equal(2, host.Canvas.SelectedCount);
 
             Assert.All(host.SelectionColorRadios, r => Assert.False(r.IsChecked == true));
+        });
+    }
+
+    [Fact]
+    public void MixedThickness_Pick_MarksSlider( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = CreateHost(selectBoth: true, out var selected, out var other, otherWidth: 3);
+            var slider = host.SelectionThicknessSlider;
+
+            // 粗细不一致时没有可标出的档位
+            Assert.False(slider.Selected);
+
+            var width = slider.Maximum - slider.Step;
+            ToolDriver.PickThickness(slider, width);
+
+            // 改完粗细选区已一致，滑动条重新标出档位
+            Assert.True(slider.Selected);
+            Assert.Equal(width, selected.DrawingAttributes.Width);
+            Assert.Equal(width, other.DrawingAttributes.Width);
         });
     }
 
@@ -145,8 +166,23 @@ public class SelectionStyleRowTests
         });
     }
 
+    [Fact]
+    public void Swatches_UseContrastCheckBrush( )
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+
+            foreach (var radio in host.SelectionColorRadios)
+            {
+                var color = MainWindowHost.ColorOf(radio);
+                Assert.Equal(ColorPalette.CheckBrush(color).Color, ((SolidColorBrush) radio.Foreground).Color);
+            }
+        });
+    }
+
     // 选区的目标颜色与粗细都取自工具条自身的档位：色值或档位调整不会让用例失效
-    private static MainWindowHost CreateHost(bool selectBoth, out Stroke selected, out Stroke other)
+    private static MainWindowHost CreateHost(bool selectBoth, out Stroke selected, out Stroke other, double? otherWidth = null)
     {
         var host = new MainWindowHost( );
 
@@ -159,7 +195,7 @@ public class SelectionStyleRowTests
         ToolEntry.Enter(host, InkCanvasNextMode.Select);
 
         var color = MainWindowHost.ColorOf(host.SelectionColorRadios[^1]);
-        var width = ToolValue.GetThickness(host.SelectionThicknessRadios.OrderByDescending(ToolValue.GetThickness).First( ));
+        var width = host.SelectionThicknessSlider.Maximum;
 
         var origin = CanvasViewport.InitialOffset;
         selected = new Stroke(
@@ -167,7 +203,7 @@ public class SelectionStyleRowTests
             new DrawingAttributes { Color = color, Width = width, Height = width });
         other = new Stroke(
             [new StylusPoint(origin.X + 400, origin.Y + 400), new StylusPoint(origin.X + 460, origin.Y + 440)],
-            new DrawingAttributes { Color = Colors.Black, Width = width, Height = width });
+            new DrawingAttributes { Color = Colors.Black, Width = otherWidth ?? width, Height = otherWidth ?? width });
 
         host.Canvas.Strokes.Add(selected);
         host.Canvas.Strokes.Add(other);

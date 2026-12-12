@@ -39,7 +39,7 @@ public class ToolbarAutoRevertTests
 
             Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
             Assert.Equal(ShapeKind.Arrow, host.Canvas.DrawingAttributes.ShapeKind);
-            Assert.True(host.Window.ArrowLineRadio.IsChecked);
+            Assert.True(host.Window.ShapeBar.RadioOf(ShapeKind.Arrow).IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }

@@ -31,8 +31,14 @@ internal static class ToolDriver
     /// <summary>模拟在粗细滑动条上按下、拖动到指定粗细再抬起</summary>
     public static void PickThickness(MainWindowHost host, double thickness)
     {
-        host.ThicknessSlider.DragTo(thickness);
-        host.ThicknessSlider.ReleaseDrag( );
+        PickThickness(host.ThicknessSlider, thickness);
+    }
+
+    /// <summary>模拟在指定粗细滑动条上按下、拖动到指定粗细再抬起</summary>
+    public static void PickThickness(ThicknessSlider slider, double thickness)
+    {
+        slider.DragTo(thickness);
+        slider.ReleaseDrag( );
     }
 
     /// <summary>模拟点击 ToggleButton：先翻转勾选，再触发 Click</summary>

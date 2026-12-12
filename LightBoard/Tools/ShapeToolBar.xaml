@@ -1,0 +1,31 @@
+<UserControl x:Class="LightBoard.ShapeToolBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LightBoard">
+    <StackPanel Orientation="Horizontal" PreviewMouseLeftButtonDown="ShapeRowPreviewMouseDown">
+        <RadioButton x:Name="LineRadio"
+                     Style="{StaticResource ShapeRadioStyle}"
+                     local:ToolValue.ShapeKind="Line" Click="ShapeRadioClick" Content="直线"
+                     GroupName="EditGroup" Tag="&#xE73C;" />
+        <Border Style="{StaticResource ToolSeparatorStyle}" />
+        <RadioButton x:Name="ArrowLineRadio"
+                     Style="{StaticResource ShapeRadioStyle}"
+                     local:ToolValue.ShapeKind="Arrow" Click="ShapeRadioClick" Content="箭头"
+                     GroupName="EditGroup" Tag="&#xE72A;" />
+        <Border Style="{StaticResource ToolSeparatorStyle}" />
+        <RadioButton x:Name="RectangleRadio"
+                     Style="{StaticResource ShapeRadioStyle}"
+                     local:ToolValue.ShapeKind="Rectangle" Click="ShapeRadioClick" Content="矩形"
+                     GroupName="EditGroup" Tag="&#xE739;" />
+        <Border Style="{StaticResource ToolSeparatorStyle}" />
+        <RadioButton x:Name="CircleRadio"
+                     Style="{StaticResource ShapeRadioStyle}"
+                     local:ToolValue.ShapeKind="Circle" Click="ShapeRadioClick" Content="圆形"
+                     GroupName="EditGroup" Tag="&#xEA3A;" />
+        <Border Style="{StaticResource ToolSeparatorStyle}" />
+        <ToggleButton x:Name="MoreShapesToggle"
+                      IsEnabled="False"
+                      Style="{StaticResource ToggleStyle}"
+                      Content="更多形状" Tag="&#xF0E2;" />
+    </StackPanel>
+</UserControl>

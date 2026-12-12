@@ -344,6 +344,9 @@ internal sealed partial class ToolSession
     public void SetSelectedThickness(double thickness)
     {
         canvas.SetSelectedThickness(thickness);
+
+        // 选区粗细从未知档位变成一致后要重新标出，宿主不会收到 SelectionChanged
+        OnChanged( );
     }
 
     private static bool IsToolMode(InkCanvasNextMode mode)

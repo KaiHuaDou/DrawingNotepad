@@ -102,6 +102,8 @@ public sealed partial class AnnotationBar : Window
         });
         Tools.Changed += (_, _) => RenderTools( );
         Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
+        ShapeBar.Tools = Tools;
+        SelectionColorBar.Tools = Tools;
         RenderTools( );
 
         Loaded += (_, _) => PlaceBar( );
@@ -222,6 +224,8 @@ public sealed partial class AnnotationBar : Window
     {
         cursorMode = cursor;
         PassThroughToggle.IsChecked = cursor;
+        ShapeBar.Active = !cursor;
+        SelectionColorBar.Active = !cursor;
         UpdateSelectionBorderVisibility( );
         RenderTools( );
 

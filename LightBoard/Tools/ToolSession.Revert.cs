@@ -123,7 +123,7 @@ internal sealed partial class ToolSession
         {
             if (tool.Mode == InkCanvasNextMode.Shape)
             {
-                // 形状成功提交一笔即回画笔；长按进入的本次激活保持
+                // 形状成功提交一笔即回画笔；双击固定的本次激活保持
                 if (!shapeKeep)
                 {
                     Revert( );
