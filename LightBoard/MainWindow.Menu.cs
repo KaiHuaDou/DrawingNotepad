@@ -97,4 +97,9 @@ public partial class MainWindow
         lotteryWindow = new LotteryWindow { Owner = this };
         lotteryWindow.Show( );
     }
+
+    private void DesmosMenuItemClick(object o, RoutedEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo("https://www.desmos.com/calculator/") { UseShellExecute = true });
+    }
 }

@@ -233,7 +233,7 @@ public partial class MainWindow
     private void UpdatePageUI( )
     {
         (AllPageToggle.Content as TextBlock)?.Text = $"{BoardState.PageIndex + 1}/{BoardState.Pages.Count}";
-        NewNextPageButton.Tag = BoardState.PageIndex < BoardState.Pages.Count - 1 ? "\uE72A" : "\uE710";
+        NewNextPageButton.Tag = BoardState.PageIndex < BoardState.Pages.Count - 1 ? "\uF182" : "\uF10A";
         PrevPageButton.IsEnabled = BoardState.PageIndex > 0;
     }
 

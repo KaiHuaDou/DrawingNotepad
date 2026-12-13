@@ -32,16 +32,15 @@
 
     <!--工具栏按钮标签的显隐与图标字号，运行期按设置覆盖这两个资源-->
     <Visibility x:Key="ToolLabelVisibility">Visible</Visibility>
-    <sys:Double x:Key="ToolIconSize">22</sys:Double>
+    <sys:Double x:Key="ToolIconSize">26</sys:Double>
 
     <Style x:Key="IconTextStyle" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="FontFamily" Value="pack://application:,,,/LightBoard;component/#Segoe Fluent Icons" />
-        <d:Setter Property="FontFamily" Value="Segoe Fluent Icons" />
-        <Setter Property="FontSize" Value="30" />
-        <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="LineHeight" Value="30" />
+        <Setter Property="FontFamily" Value="pack://application:,,,/LightBoard;component/#FluentSystemIcons-Regular" />
+        <d:Setter Property="FontFamily" Value="FluentSystemIcons-Regular" />
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="LineHeight" Value="28" />
         <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
         <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
@@ -156,9 +155,9 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    Visibility="Collapsed"
                                    Foreground="{TemplateBinding Foreground}"
-                                   FontFamily="pack://application:,,,/LightBoard;component/#Segoe Fluent Icons"
-                                   FontSize="24" FontWeight="Bold"
-                                   Text="&#xE73E;" />
+                                   FontFamily="pack://application:,,,/LightBoard;component/#FluentSystemIcons-Regular"
+                                   FontSize="24"
+                                   Text="&#xF295;" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <MultiTrigger>
@@ -404,7 +403,7 @@
                                        VerticalAlignment="Center"
                                        Style="{StaticResource IconTextStyle}"
                                        Foreground="{TemplateBinding Foreground}"
-                                       FontSize="24" LineHeight="24"
+                                       FontSize="28" LineHeight="28"
                                        Text="{TemplateBinding Tag}" />
                             <ContentPresenter x:Name="PART_Label"
                                               Margin="6,0,0,0" VerticalAlignment="Center"

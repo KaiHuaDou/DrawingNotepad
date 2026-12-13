@@ -157,7 +157,7 @@ public partial class MainWindow
     {
         cameraFrozen = frozen;
         CameraFreezeButton.IsChecked = frozen;
-        CameraFreezeButton.Tag = frozen ? "\uE768" : "\uE769";
+        CameraFreezeButton.Tag = frozen ? "\uF606" : "\uF5A2";
 
         if (camera is null || cameraBitmap is null)
         {

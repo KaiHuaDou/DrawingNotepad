@@ -73,8 +73,8 @@
             <Setter Property="Height" Value="28" />
             <Setter Property="Margin" Value="8,0,0,0" />
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="FontFamily" Value="pack://application:,,,/LightBoard;component/#Segoe Fluent Icons" />
-            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontFamily" Value="pack://application:,,,/LightBoard;component/#FluentSystemIcons-Regular" />
+            <Setter Property="FontSize" Value="20" />
             <Setter Property="Foreground" Value="#7A7A7A" />
             <Setter Property="Visibility" Value="Hidden" />
             <Setter Property="ToolTip" Value="清除此项设置，按程序默认值生效" />
@@ -222,7 +222,7 @@
             <DockPanel MinHeight="40">
                 <Button DockPanel.Dock="Right"
                         Style="{StaticResource ResetButtonStyle}"
-                        Click="RowResetClick" Content="&#xE72C;"
+                        Click="RowResetClick" Content="&#xF140;"
                         Tag="{Binding}" />
                 <TextBlock DockPanel.Dock="Right"
                            Width="72"
@@ -255,7 +255,7 @@
             <DockPanel MinHeight="40">
                 <Button DockPanel.Dock="Right"
                         Style="{StaticResource ResetButtonStyle}"
-                        Click="RowResetClick" Content="&#xE72C;"
+                        Click="RowResetClick" Content="&#xF140;"
                         Tag="{Binding}" />
                 <CheckBox IsChecked="{Binding Checked}" Style="{StaticResource RowCheckBoxStyle}" Content="{Binding Label}" />
             </DockPanel>
@@ -265,7 +265,7 @@
             <DockPanel MinHeight="40">
                 <Button DockPanel.Dock="Right"
                         Style="{StaticResource ResetButtonStyle}"
-                        Click="RowResetClick" Content="&#xE72C;"
+                        Click="RowResetClick" Content="&#xF140;"
                         Tag="{Binding}" />
                 <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
                     <RadioButton Margin="0,0,20,0"
@@ -286,7 +286,7 @@
             <DockPanel MinHeight="40">
                 <Button DockPanel.Dock="Right"
                         Style="{StaticResource ResetButtonStyle}"
-                        Click="RowResetClick" Content="&#xE72C;"
+                        Click="RowResetClick" Content="&#xF140;"
                         Tag="{Binding}" />
                 <ItemsControl DockPanel.Dock="Right"
                               VerticalAlignment="Center"
@@ -314,7 +314,7 @@
             <DockPanel MinHeight="40">
                 <Button DockPanel.Dock="Right"
                         Style="{StaticResource ResetButtonStyle}"
-                        Click="RowResetClick" Content="&#xE72C;"
+                        Click="RowResetClick" Content="&#xF140;"
                         Tag="{Binding}" />
                 <TextBlock DockPanel.Dock="Right" Width="72" Margin="12,0,0,0" />
                 <TextBox DockPanel.Dock="Right"

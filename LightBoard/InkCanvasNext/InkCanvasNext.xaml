@@ -19,9 +19,7 @@
                         <Polyline x:Name="ShapePreviewPolyline"
                                   Visibility="Collapsed"
                                   Stroke="White" StrokeThickness="3"
-                                  StrokeLineJoin="Round"
-                                  StrokeStartLineCap="Round"
-                                  StrokeEndLineCap="Round" />
+                                  StrokeEndLineCap="Round" StrokeLineJoin="Round" StrokeStartLineCap="Round" />
                     </Canvas>
                 </Grid>
             </Grid>

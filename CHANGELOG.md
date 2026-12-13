@@ -23,6 +23,7 @@
 
 ### 变更
 
+- **界面图标**：图标字体由 Segoe Fluent Icons 换成 MIT 许可的 Fluent System Icons，去掉算法伪粗体并按语义重选字形；退出、横翻/竖翻、摄像头镜像等原先共用同一字形的按钮改用各自图标，字号按新字体的墨迹比例同步放大。
 - **形状模式**：`InkCanvasNextMode` 移除 `Line`、`Circle`，新增 `Shape` 与 `Laser`；新增 `ShapeKind`（`Line`、`Arrow`、`Rectangle`、`Circle`），`DrawingAttributesNext` 增加 `ShapeKind`。
 - **形状绘制**：预览改用 Polyline，提交为普通 `Stroke`；取消圆形最小半径限制，新增箭头头部常量 `ArrowHeadLengthFactor`、`ArrowHeadMaxLength` 与 `ArrowHeadAngle`，移除 `CircleMinRadius`。
 - **激光预设**：激光笔与荧光笔同属锁定预设，固定红色；点颜色或粗细即退出预设并写回普通画笔，激光期间颜色与粗细不勾选。

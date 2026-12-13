@@ -30,7 +30,7 @@
         <Style x:Key="GlyphTextStyle" TargetType="{x:Type TextBlock}">
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="FontFamily" Value="pack://application:,,,/LightBoard;component/#Segoe Fluent Icons" />
+            <Setter Property="FontFamily" Value="pack://application:,,,/LightBoard;component/#FluentSystemIcons-Regular" />
             <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
             <Setter Property="TextOptions.TextRenderingMode" Value="Grayscale" />
         </Style>
@@ -39,7 +39,7 @@
             <Setter Property="Width" Value="40" />
             <Setter Property="Height" Value="40" />
             <Setter Property="Margin" Value="2,0" />
-            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontSize" Value="20" />
             <Setter Property="Foreground" Value="#D8D8D8" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
@@ -280,7 +280,7 @@
                 <Button x:Name="MaxDownButton"
                         IsEnabled="{Binding CanDecreaseMax}"
                         Style="{StaticResource StepButtonStyle}"
-                        Click="MaxStepClick" Tag="&#xE738;" ToolTip="减一" />
+                        Click="MaxStepClick" Tag="&#xEBD1;" ToolTip="减一" />
                 <TextBox x:Name="MaxBox"
                          Width="88" Height="40"
                          VerticalContentAlignment="Center"
@@ -292,7 +292,7 @@
                 <Button x:Name="MaxUpButton"
                         IsEnabled="{Binding CanIncreaseMax}"
                         Style="{StaticResource StepButtonStyle}"
-                        Click="MaxStepClick" Tag="&#xE710;" ToolTip="加一" />
+                        Click="MaxStepClick" Tag="&#xF10A;" ToolTip="加一" />
             </StackPanel>
             <TextBlock DockPanel.Dock="Right"
                        Margin="16,0,10,0"
@@ -345,7 +345,7 @@
                     <Button x:Name="ResetNoRepeatButton"
                             DockPanel.Dock="Right"
                             Margin="8,0,0,0" VerticalAlignment="Center"
-                            Click="ResetNoRepeatClick" Tag="&#xE72C;" ToolTip="重置不重复记录">
+                            Click="ResetNoRepeatClick" Tag="&#xF140;" ToolTip="重置不重复记录">
                         <Button.Style>
                             <Style BasedOn="{StaticResource IconButtonStyle}" TargetType="{x:Type Button}">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -361,12 +361,12 @@
                             DockPanel.Dock="Right"
                             VerticalAlignment="Center"
                             Style="{StaticResource IconButtonStyle}"
-                            Click="RemoveDatasetClick" Tag="&#xE74D;" ToolTip="移除数据集" />
+                            Click="RemoveDatasetClick" Tag="&#xF34D;" ToolTip="移除数据集" />
                     <Button x:Name="ImportDatasetButton"
                             DockPanel.Dock="Right"
                             Margin="0,0,4,0" VerticalAlignment="Center"
                             Style="{StaticResource IconButtonStyle}"
-                            Click="ImportDatasetClick" Tag="&#xE8B5;" ToolTip="导入数据集" />
+                            Click="ImportDatasetClick" Tag="&#xF15A;" ToolTip="导入数据集" />
                 </DockPanel>
                 <TextBlock x:Name="StatusText"
                            DockPanel.Dock="Bottom"
@@ -448,7 +448,7 @@
                         <Button x:Name="CountDownButton"
                                 IsEnabled="{Binding CanDecreaseCount}"
                                 Style="{StaticResource StepButtonStyle}"
-                                Click="CountStepClick" Tag="&#xE738;" ToolTip="减一" />
+                                Click="CountStepClick" Tag="&#xEBD1;" ToolTip="减一" />
                         <TextBox x:Name="CountBox"
                                  Width="88" Height="40"
                                  VerticalContentAlignment="Center"
@@ -461,7 +461,7 @@
                         <Button x:Name="CountUpButton"
                                 IsEnabled="{Binding CanIncreaseCount}"
                                 Style="{StaticResource StepButtonStyle}"
-                                Click="CountStepClick" Tag="&#xE710;" ToolTip="加一" />
+                                Click="CountStepClick" Tag="&#xF10A;" ToolTip="加一" />
                     </StackPanel>
                     <Grid Margin="0,0,16,0">
                         <Grid.ColumnDefinitions>

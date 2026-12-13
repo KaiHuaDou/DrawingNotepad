@@ -34,10 +34,8 @@
         <AssemblyMetadata Include="SelfContained" Value="$(SelfContained)" />
     </ItemGroup>
     <ItemGroup>
-        <Folder Include="Tools\" />
-        <Resource Include="Segoe Fluent Icons.ttf">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Resource>
+        <None Remove="FluentSystemIcons-Regular.ttf" />
+        <Resource Include="FluentSystemIcons-Regular.ttf" />
         <Folder Include="Properties\" />
         <None Include="..\LICENSE">
             <Pack>True</Pack>

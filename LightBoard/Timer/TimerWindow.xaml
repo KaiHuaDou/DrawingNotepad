@@ -57,12 +57,12 @@
         <Style x:Key="TimerMainButtonStyle" BasedOn="{StaticResource ButtonStyle}" TargetType="{x:Type Button}">
             <Setter Property="Width" Value="72" />
             <Setter Property="Height" Value="72" />
-            <Setter Property="FontSize" Value="34" />
-            <Setter Property="Tag" Value="&#xE768;" />
+            <Setter Property="FontSize" Value="40" />
+            <Setter Property="Tag" Value="&#xF606;" />
             <Setter Property="ToolTip" Value="开始 / 暂停" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsActive}" Value="True">
-                    <Setter Property="Tag" Value="&#xE769;" />
+                    <Setter Property="Tag" Value="&#xF5A2;" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -137,11 +137,11 @@
                     Margin="10,0,0,0"
                     IsEnabled="{Binding CanReset}"
                     Style="{StaticResource ButtonStyle}"
-                    Click="ResetClick" Tag="&#xE72C;" ToolTip="重置本轮" />
+                    Click="ResetClick" Tag="&#xF140;" ToolTip="重置本轮" />
             <Button x:Name="FullscreenButton"
                     Margin="10,0,0,0"
                     Style="{StaticResource ButtonStyle}"
-                    Click="FullscreenClick" Tag="&#xE740;" ToolTip="全屏" />
+                    Click="FullscreenClick" Tag="&#xE685;" ToolTip="全屏" />
         </StackPanel>
         <Grid x:Name="ClockGrid"
               Margin="0,25,0,25" HorizontalAlignment="Center"
@@ -176,12 +176,12 @@
                                 Grid.Row="0" Grid.Column="0"
                                 HorizontalAlignment="Center"
                                 Style="{StaticResource TimerAdjustButtonStyle}"
-                                Click="HourClick" Tag="&#xE710;" ToolTip="加一小时" />
+                                Click="HourClick" Tag="&#xF10A;" ToolTip="加一小时" />
                         <Button x:Name="MinuteUpButton"
                                 Grid.Row="0" Grid.Column="2"
                                 HorizontalAlignment="Center"
                                 Style="{StaticResource TimerAdjustButtonStyle}"
-                                Click="MinuteClick" Tag="&#xE710;" ToolTip="加一分钟" />
+                                Click="MinuteClick" Tag="&#xF10A;" ToolTip="加一分钟" />
                         <TextBlock Grid.Row="1" Grid.Column="0"
                                    Margin="0,15,0,15" HorizontalAlignment="Center"
                                    Style="{StaticResource TimerDigitStyle}"
@@ -199,13 +199,13 @@
                                 HorizontalAlignment="Center"
                                 IsEnabled="{Binding CanDecreaseHour}"
                                 Style="{StaticResource TimerAdjustButtonStyle}"
-                                Click="HourClick" Tag="&#xE738;" ToolTip="减一小时" />
+                                Click="HourClick" Tag="&#xEBD1;" ToolTip="减一小时" />
                         <Button x:Name="MinuteDownButton"
                                 Grid.Row="2" Grid.Column="2"
                                 HorizontalAlignment="Center"
                                 IsEnabled="{Binding CanDecreaseMinute}"
                                 Style="{StaticResource TimerAdjustButtonStyle}"
-                                Click="MinuteClick" Tag="&#xE738;" ToolTip="减一分钟" />
+                                Click="MinuteClick" Tag="&#xEBD1;" ToolTip="减一分钟" />
                     </Grid>
                     <StackPanel x:Name="FullLayer"
                                 HorizontalAlignment="Center" VerticalAlignment="Center"

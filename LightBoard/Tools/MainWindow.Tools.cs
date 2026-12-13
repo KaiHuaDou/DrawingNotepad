@@ -98,7 +98,7 @@ public partial class MainWindow
     private void SelectionStyleToggleClick(object o, RoutedEventArgs e)
     {
         var expanded = SelectionStyleToggle.IsChecked == true;
-        SelectionStyleToggle.Tag = expanded ? "\uE70D" : "\uE70E";
+        SelectionStyleToggle.Tag = expanded ? "\uF2A4" : "\uF2B7";
         SelectionStyleRow.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
 
         // 尺寸参与定位：显隐后按新尺寸重新测量并贴合选区

@@ -185,7 +185,7 @@ public class ToolbarStampTests
             ToolDriver.Toggle(host.Window.CloneButton, true);
             Assert.Equal(StampAction.Clone, canvas.DrawingAttributes.Stamp);
 
-            ToolDriver.Click(host.FindButtonByTag("\uE8C6"));
+            ToolDriver.Click(host.FindButtonByTag("\uF33B"));
 
             Assert.Equal(StampAction.None, canvas.DrawingAttributes.Stamp);
             Assert.Empty(canvas.Strokes);

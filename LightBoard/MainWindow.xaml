@@ -48,27 +48,27 @@
                 Panel.ZIndex="4"
                 Visibility="Collapsed"
                 Style="{StaticResource ButtonStyle}"
-                Click="TopEdgeHintClick" Tag="&#xE70E;" />
+                Click="TopEdgeHintClick" Tag="&#xF2B7;" />
         <Button x:Name="BottomEdgeHint"
                 Margin="0,0,0,68" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                 Panel.ZIndex="4"
                 Visibility="Collapsed"
                 Style="{StaticResource ButtonStyle}"
-                Click="BottomEdgeHintClick" Tag="&#xE70D;" />
+                Click="BottomEdgeHintClick" Tag="&#xF2A4;" />
         <Button x:Name="LeftEdgeHint"
                 Margin="8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
                 Panel.ZIndex="4"
                 Visibility="Collapsed"
                 Style="{StaticResource ButtonStyle}"
-                Click="LeftEdgeHintClick" Tag="&#xE76B;" />
+                Click="LeftEdgeHintClick" Tag="&#xF2AB;" />
         <Button x:Name="RightEdgeHint"
                 Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"
                 Panel.ZIndex="4"
                 Visibility="Collapsed"
                 Style="{StaticResource ButtonStyle}"
-                Click="RightEdgeHintClick" Tag="&#xE76C;" />
+                Click="RightEdgeHintClick" Tag="&#xF2B1;" />
         <Border x:Name="LeftBorder"
-                Margin="5,0,0,5" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                Margin="5,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                 Panel.ZIndex="64"
                 Style="{StaticResource ContainerStyle}">
             <Border.RenderTransform>
@@ -77,23 +77,23 @@
             <StackPanel Orientation="Horizontal">
                 <Button x:Name="ExitButton"
                         Style="{StaticResource ButtonStyle}"
-                        Click="CloseWindowClick" Content="退出" Tag="&#xE7E8;" />
+                        Click="CloseWindowClick" Content="退出" Tag="&#xF08E6;" />
                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                 <Button x:Name="WindowMinimizeButton"
                         Style="{StaticResource ButtonStyle}"
-                        Click="MinimizeWindowClick" Content="最小化" Tag="&#xE921;" />
+                        Click="MinimizeWindowClick" Content="最小化" Tag="&#xEBD1;" />
                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                 <ToggleButton x:Name="MoreButton"
                               Style="{StaticResource ToggleStyle}"
-                              Content="更多" Tag="&#xE700;" />
+                              Content="更多" Tag="&#xF561;" />
                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                 <ToggleButton x:Name="BackgroundButton"
                               Style="{StaticResource ToggleStyle}"
-                              Content="背景" Tag="&#xEF1F;" />
+                              Content="背景" Tag="&#xF768;" />
                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                 <Button x:Name="SwitchOutButton"
                         Style="{StaticResource ImageButtonStyle}"
-                        Click="SwitchOutClick" Tag="&#xE8AB;" />
+                        Click="SwitchOutClick" Tag="&#xF18E;" />
             </StackPanel>
         </Border>
         <Popup x:Name="MorePopup"
@@ -116,46 +116,46 @@
                     </Menu.ItemsPanel>
                     <MenuItem Header="新建" Style="{StaticResource MenuItemStyle}" Click="NewFileClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE7C3;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE4DC;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="打开" Style="{StaticResource MenuItemStyle}" Click="OpenFileClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE8DA;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF42F;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="打开最后备份" Style="{StaticResource MenuItemStyle}" Click="OpenLastBackupClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE81C;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF47F;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="附加" Style="{StaticResource MenuItemStyle}" Click="AttachClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE723;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF1AA;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator Style="{StaticResource MenuSeparatorStyle}" />
                     <MenuItem Header="设为背景" Style="{StaticResource MenuItemStyle}" Click="SetBackgroundClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE91B;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF489;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="清除背景" Style="{StaticResource MenuItemStyle}" Click="ClearBackgroundClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE74D;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF34D;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator Style="{StaticResource MenuSeparatorStyle}" />
                     <MenuItem Header="保存" Style="{StaticResource MenuItemStyle}" Click="SaveFileClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE74E;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF680;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem x:Name="ExportMenu" Header="导出"
                               Style="{StaticResource MenuItemStyle}"
                               Click="ExportClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xEE71;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE0CC;" />
                         </MenuItem.Icon>
                     </MenuItem>
                 </Menu>
@@ -178,22 +178,21 @@
                                  IsChecked="True"
                                  Style="{StaticResource LabelledRadioStyle}"
                                  Click="UnderlayRadioClick" Content="网格" GroupName="UnderlayGroup"
-                                 Tag="&#xE71D;" />
+                                 Tag="&#xF463;" />
                     <RadioButton x:Name="WhiteUnderlayRadio"
                                  Style="{StaticResource LabelledRadioStyle}"
                                  Click="UnderlayRadioClick" Content="纯白" GroupName="UnderlayGroup"
-                                 Tag="&#xE706;" />
+                                 Tag="&#xF8A2;" />
                     <RadioButton x:Name="BlackUnderlayRadio"
                                  Style="{StaticResource LabelledRadioStyle}"
                                  Click="UnderlayRadioClick" Content="纯黑" GroupName="UnderlayGroup"
-                                 Tag="&#xE708;" />
+                                 Tag="&#xF87E;" />
                 </StackPanel>
             </Border>
         </Popup>
         <Border x:Name="CenterBorder"
                 Height="54"
-                Margin="0,0,0,5" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                Panel.ZIndex="64"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" Panel.ZIndex="64"
                 Background="Transparent">
             <Border.RenderTransform>
                 <TranslateTransform x:Name="CenterTransform" />
@@ -219,19 +218,19 @@
                         <StackPanel Orientation="Horizontal">
                             <ToggleButton x:Name="HighlighterToggle"
                                           Style="{StaticResource ToggleStyle}"
-                                          Click="HighlighterBoxClicked" Content="荧光笔" Tag="&#xE7E6;" />
+                                          Click="HighlighterBoxClicked" Content="荧光笔" Tag="&#xF47D;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <ToggleButton x:Name="LaserPenToggle"
                                           Style="{StaticResource ToggleStyle}"
-                                          Click="LaserPenClick" Content="激光笔" Tag="&#xED64;" />
+                                          Click="LaserPenClick" Content="激光笔" Tag="&#xF0229;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <ToggleButton x:Name="PasteButton"
                                           Style="{StaticResource ToggleStyle}"
-                                          Click="PasteClick" Content="粘贴" Tag="&#xE77F;" />
+                                          Click="PasteClick" Content="粘贴" Tag="&#xF2D6;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <Button x:Name="SelectAllButton"
                                     Style="{StaticResource ButtonStyle}"
-                                    Content="全选" Tag="&#xE8B3;" />
+                                    Content="全选" Tag="&#xEA87;" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -243,12 +242,12 @@
                         <StackPanel Orientation="Horizontal">
                             <ToggleButton x:Name="MoreToggle"
                                           Style="{StaticResource ChevronToggleStyle}"
-                                          Click="MoreToggleClick" Tag="&#xE70E;" />
+                                          Click="MoreToggleClick" Tag="&#xF2B7;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <RadioButton x:Name="SelectRadio"
                                          Style="{StaticResource RadioStyle}"
                                          local:ToolValue.Mode="Select" Click="ModeRadioChecked" Content="选择"
-                                         GroupName="EditGroup" Tag="&#xEF20;" />
+                                         GroupName="EditGroup" Tag="&#xE444;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <StackPanel Name="ColorRow" Orientation="Horizontal">
                                 <Border Width="12" />
@@ -285,33 +284,33 @@
                             <RadioButton x:Name="EraseAreaRadio"
                                          Style="{StaticResource RadioStyle}"
                                          local:ToolValue.Mode="EraseArea" Click="ModeRadioChecked" Content="橡皮"
-                                         GroupName="EditGroup" Tag="&#xED60;" />
+                                         GroupName="EditGroup" Tag="&#xE5E5;" />
                             <Border Visibility="Collapsed" Style="{StaticResource ToolSeparatorStyle}" />
                             <RadioButton x:Name="EraseStrokeRadio"
                                          Visibility="Collapsed"
                                          Style="{StaticResource RadioStyle}"
                                          local:ToolValue.Mode="EraseStroke" Click="ModeRadioChecked" Content="橡皮"
-                                         GroupName="EditGroup" Tag="&#xED61;" />
+                                         GroupName="EditGroup" Tag="&#xE5E9;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <Button x:Name="EraseAllButton"
                                     Style="{StaticResource ButtonStyle}"
                                     Foreground="{DynamicResource ChromeDangerBrush}"
-                                    Click="EraseAll" Content="清屏" Tag="&#xE894;" />
+                                    Click="EraseAll" Content="清屏" Tag="&#xF202;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <Button x:Name="UndoButton"
                                     Style="{StaticResource ButtonStyle}"
-                                    Content="撤销" Tag="&#xE7A7;" />
+                                    Content="撤销" Tag="&#xF19A;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
                             <Button x:Name="RedoButton"
                                     Style="{StaticResource ButtonStyle}"
-                                    Content="重做" Tag="&#xE7A6;" />
+                                    Content="重做" Tag="&#xF16F;" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
             </Grid>
         </Border>
         <Border x:Name="RightBorder"
-                Margin="0,0,5,5" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,5,0" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Panel.ZIndex="64"
                 Style="{StaticResource ContainerStyle}">
             <Border.RenderTransform>
@@ -324,16 +323,16 @@
                             Orientation="Horizontal">
                     <ToggleButton x:Name="CollapseExpandButton"
                                   Style="{StaticResource ChevronToggleStyle}"
-                                  Click="CollapseExpandClick" Tag="&#xE70D;" />
+                                  Click="CollapseExpandClick" Tag="&#xF2A4;" />
                     <Border Style="{StaticResource ToolSeparatorStyle}" />
                     <ToggleButton x:Name="MenuButton"
                                   Style="{StaticResource ToggleStyle}"
-                                  Content="菜单" Tag="&#xE700;" />
+                                  Content="菜单" Tag="&#xF561;" />
                     <Border Style="{StaticResource ToolSeparatorStyle}" />
                     <Button x:Name="PrevPageButton"
                             IsEnabled="False"
                             Style="{StaticResource ButtonStyle}"
-                            Click="PrevPage" Content="上一页" Tag="&#xE72B;" />
+                            Click="PrevPage" Content="上一页" Tag="&#xF15C;" />
                     <Border Style="{StaticResource ToolSeparatorStyle}" />
                     <ToggleButton x:Name="AllPageToggle"
                                   Height="48"
@@ -344,7 +343,7 @@
                     <Border Style="{StaticResource ToolSeparatorStyle}" />
                     <Button x:Name="NewNextPageButton"
                             Style="{StaticResource ButtonStyle}"
-                            Click="NewNextPage" Content="新建页" Tag="&#xE710;" />
+                            Click="NewNextPage" Content="新建页" Tag="&#xF10A;" />
                     <Border Width="36" Visibility="Hidden" />
                 </StackPanel>
                 <ListView x:Name="PagePreviewsBox"
@@ -451,8 +450,8 @@
                                                        FontSize="20"
                                                        Text="{Binding Number}" />
                                             <Button HorizontalAlignment="Right" VerticalAlignment="Top"
-                                                    FontSize="20"
-                                                    Click="DeletePageClick" Tag="&#xE894;">
+                                                    FontSize="22"
+                                                    Click="DeletePageClick" Tag="&#xF36A;">
                                                 <Button.Style>
                                                     <Style BasedOn="{StaticResource ButtonStyle}" TargetType="Button">
                                                         <Style.Triggers>
@@ -492,30 +491,30 @@
                     </Menu.ItemsPanel>
                     <MenuItem Header="关于" Style="{StaticResource MenuItemStyle}" Click="AboutClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE946;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF4A4;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="设置" Style="{StaticResource MenuItemStyle}" Click="SettingsClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE713;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF6AA;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem x:Name="HelpMenu" Header="帮助"
                               Style="{StaticResource MenuItemStyle}"
                               Click="HelpClick" IsCheckable="True">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE897;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF63E;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator Style="{StaticResource MenuSeparatorStyle}" />
                     <MenuItem Header="计时" Style="{StaticResource MenuItemStyle}" Click="TimerMenuClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE917;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF827;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Header="抽选" Style="{StaticResource MenuItemStyle}" Click="LotteryMenuClick">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE8B1;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xEF37;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator Style="{StaticResource MenuSeparatorStyle}" />
@@ -523,7 +522,7 @@
                               Style="{StaticResource MenuItemStyle}"
                               Click="ScreenAnnotationClick" IsCheckable="True">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE7A1;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE8D8;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem x:Name="PresentationAnnotationMenuItem" Header="PPT 批注"
@@ -531,14 +530,21 @@
                               Style="{StaticResource MenuItemStyle}"
                               Click="PresentationAnnotationClick" IsCheckable="True">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE7C3;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF6EC;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem x:Name="VideoMenuItem" Header="视频展台"
                               Style="{StaticResource MenuItemStyle}"
                               IsCheckable="True">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE714;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xF84D;" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="DesmosMenuItem" Header="Desmos"
+                              Style="{StaticResource MenuItemStyle}"
+                              Click="DesmosMenuItemClick">
+                        <MenuItem.Icon>
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE1D8;" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator Style="{StaticResource MenuSeparatorStyle}" />
@@ -546,7 +552,7 @@
                               Style="{StaticResource MenuItemStyle}"
                               Click="DebugLayerClick" IsCheckable="True">
                         <MenuItem.Icon>
-                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xEBE8;" />
+                            <TextBlock Style="{StaticResource IconTextStyle}" Text="&#xE207;" />
                         </MenuItem.Icon>
                     </MenuItem>
                 </Menu>
@@ -582,23 +588,23 @@
                 <StackPanel Orientation="Horizontal">
                     <Button x:Name="CopyButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="复制" Tag="&#xE8C8;" />
+                            Content="复制" Tag="&#xF32C;" />
                     <Button x:Name="CutButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="剪切" Tag="&#xE8C6;" />
+                            Content="剪切" Tag="&#xF33B;" />
                     <Button x:Name="DeleteButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="删除" Tag="&#xE74D;" />
+                            Content="删除" Tag="&#xF34D;" />
                     <ToggleButton x:Name="CloneButton"
                                   Style="{StaticResource ToggleStyle}"
-                                  Click="CloneClick" Content="克隆" Tag="&#xF413;" />
+                                  Click="CloneClick" Content="克隆" Tag="&#xE420;" />
                     <Border Width="52" />
                     <Button x:Name="RotateClockwiseButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="右转" Tag="&#xE7AD;" ToolTip="顺时针旋转 90°" />
+                            Content="右转" Tag="&#xF186;" ToolTip="顺时针旋转 90°" />
                     <Button x:Name="RotateCounterClockwiseButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="左转" RenderTransformOrigin="0.5,0.5" Tag="&#xE7AD;"
+                            Content="左转" RenderTransformOrigin="0.5,0.5" Tag="&#xF186;"
                             ToolTip="逆时针旋转 90°">
                         <Button.RenderTransform>
                             <ScaleTransform ScaleX="-1" ScaleY="1" />
@@ -606,10 +612,10 @@
                     </Button>
                     <Button x:Name="FlipHorizontalButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="横翻" Tag="&#xE8AB;" ToolTip="水平翻转" />
+                            Content="横翻" Tag="&#xE62D;" ToolTip="水平翻转" />
                     <Button x:Name="FlipVerticalButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="竖翻" RenderTransformOrigin="0.5,0.5" Tag="&#xE8AB;"
+                            Content="竖翻" RenderTransformOrigin="0.5,0.5" Tag="&#xE633;"
                             ToolTip="垂直翻转">
                         <Button.RenderTransform>
                             <RotateTransform Angle="-90" />
@@ -618,7 +624,7 @@
                     <Border Width="32" />
                     <ToggleButton x:Name="SelectionStyleToggle"
                                   Style="{StaticResource ChevronToggleStyle}"
-                                  Click="SelectionStyleToggleClick" Tag="&#xE70E;" />
+                                  Click="SelectionStyleToggleClick" Tag="&#xF2B7;" />
                 </StackPanel>
                 <StackPanel x:Name="SelectionStyleRow"
                             Visibility="Collapsed"
@@ -651,16 +657,16 @@
                            Margin="12,0,3,0" VerticalAlignment="Center"
                            Foreground="{DynamicResource ChromeTextBrush}"
                            FontSize="15" />
-                <Button x:Name="CameraSwitchButton" Style="{StaticResource ButtonStyle}" Tag="&#xE895;" />
-                <Button x:Name="CameraRotateButton" Style="{StaticResource ButtonStyle}" Tag="&#xE7AD;" />
-                <ToggleButton x:Name="CameraMirrorButton" Style="{StaticResource ToggleStyle}" Tag="&#xE8AB;" />
-                <ToggleButton x:Name="CameraFreezeButton" Style="{StaticResource ToggleStyle}" Tag="&#xE769;" />
-                <Button x:Name="CameraPhotoButton" Style="{StaticResource ButtonStyle}" Tag="&#xE722;" />
-                <Button x:Name="CameraSettingsButton" Style="{StaticResource ButtonStyle}" Tag="&#xE713;" />
+                <Button x:Name="CameraSwitchButton" Style="{StaticResource ButtonStyle}" Tag="&#xF25A;" />
+                <Button x:Name="CameraRotateButton" Style="{StaticResource ButtonStyle}" Tag="&#xF186;" />
+                <ToggleButton x:Name="CameraMirrorButton" Style="{StaticResource ToggleStyle}" Tag="&#xE62D;" />
+                <ToggleButton x:Name="CameraFreezeButton" Style="{StaticResource ToggleStyle}" Tag="&#xF5A2;" />
+                <Button x:Name="CameraPhotoButton" Style="{StaticResource ButtonStyle}" Tag="&#xF255;" />
+                <Button x:Name="CameraSettingsButton" Style="{StaticResource ButtonStyle}" Tag="&#xF6AA;" />
                 <Button x:Name="CameraCloseButton"
                         Style="{StaticResource ButtonStyle}"
                         Foreground="{DynamicResource ChromeDangerBrush}"
-                        Tag="&#xE711;" />
+                        Tag="&#xF36A;" />
             </StackPanel>
         </Border>
     </Grid>

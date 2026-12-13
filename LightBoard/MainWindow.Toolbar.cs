@@ -7,8 +7,8 @@ namespace LightBoard;
 
 public partial class MainWindow
 {
-    private const double ToolIconSizeWithLabel = 22;
-    private const double ToolIconSizeWithoutLabel = 26;
+    private const double ToolIconSizeWithLabel = 26;
+    private const double ToolIconSizeWithoutLabel = 30;
 
     private Size? selectionBorderSize;
     private bool selectionBorderUpdating;
@@ -151,7 +151,7 @@ public partial class MainWindow
     private void CollapseExpandClick(object o, RoutedEventArgs e)
     {
         var flag = CollapseExpandButton.IsChecked == true;
-        CollapseExpandButton.Tag = flag ? "\uE70E" : "\uE70D";
+        CollapseExpandButton.Tag = flag ? "\uF2B7" : "\uF2A4";
 
         if (flag && AllPageToggle.IsChecked == true)
         {
@@ -213,7 +213,7 @@ public partial class MainWindow
     private void ApplyMoreToggle(bool expanded)
     {
         MoreToggle.IsChecked = expanded;
-        MoreToggle.Tag = expanded ? "\uE70D" : "\uE70E";
+        MoreToggle.Tag = expanded ? "\uF2A4" : "\uF2B7";
 
         var heightAnimation = new DoubleAnimation
         {

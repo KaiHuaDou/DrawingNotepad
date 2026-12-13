@@ -46,23 +46,23 @@
                 <StackPanel Orientation="Horizontal">
                     <Button x:Name="CopyButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="复制" Tag="&#xE8C8;" />
+                            Content="复制" Tag="&#xF32C;" />
                     <Button x:Name="CutButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="剪切" Tag="&#xE8C6;" />
+                            Content="剪切" Tag="&#xF33B;" />
                     <Button x:Name="DeleteButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="删除" Tag="&#xE74D;" />
+                            Content="删除" Tag="&#xF34D;" />
                     <ToggleButton x:Name="CloneButton"
                                   Style="{StaticResource ToggleStyle}"
-                                  Click="CloneClick" Content="克隆" Tag="&#xF413;" />
+                                  Click="CloneClick" Content="克隆" Tag="&#xE420;" />
                     <Border Width="32" />
                     <Button x:Name="RotateClockwiseButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="右转" Tag="&#xE7AD;" ToolTip="顺时针旋转 90°" />
+                            Content="右转" Tag="&#xF186;" ToolTip="顺时针旋转 90°" />
                     <Button x:Name="RotateCounterClockwiseButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="左转" RenderTransformOrigin="0.5,0.5" Tag="&#xE7AD;"
+                            Content="左转" RenderTransformOrigin="0.5,0.5" Tag="&#xF186;"
                             ToolTip="逆时针旋转 90°">
                         <Button.RenderTransform>
                             <ScaleTransform ScaleX="-1" ScaleY="1" />
@@ -70,10 +70,10 @@
                     </Button>
                     <Button x:Name="FlipHorizontalButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="横翻" Tag="&#xE8AB;" ToolTip="水平翻转" />
+                            Content="横翻" Tag="&#xE62D;" ToolTip="水平翻转" />
                     <Button x:Name="FlipVerticalButton"
                             Style="{StaticResource ButtonStyle}"
-                            Content="竖翻" RenderTransformOrigin="0.5,0.5" Tag="&#xE8AB;"
+                            Content="竖翻" RenderTransformOrigin="0.5,0.5" Tag="&#xE633;"
                             ToolTip="垂直翻转">
                         <Button.RenderTransform>
                             <RotateTransform Angle="-90" />
@@ -82,7 +82,7 @@
                     <Border Width="52" />
                     <ToggleButton x:Name="SelectionStyleToggle"
                                   Style="{StaticResource ChevronToggleStyle}"
-                                  Click="SelectionStyleToggleClick" Tag="&#xE70E;" />
+                                  Click="SelectionStyleToggleClick" Tag="&#xF2B7;" />
                 </StackPanel>
                 <StackPanel x:Name="SelectionStyleRow" Visibility="Collapsed" Orientation="Horizontal">
                     <Border Width="3" />
@@ -124,7 +124,7 @@
                             <RadioButton x:Name="SelectRadio"
                                          Style="{StaticResource RadioStyle}"
                                          local:ToolValue.Mode="Select" Click="ModeRadioChecked" Content="选择"
-                                         GroupName="EditGroup" Tag="&#xEF20;" />
+                                         GroupName="EditGroup" Tag="&#xE444;" />
 
                         </StackPanel>
                     </Border>
@@ -135,7 +135,7 @@
                         <StackPanel Orientation="Horizontal">
                             <ToggleButton x:Name="PasteButton"
                                           Style="{StaticResource ToggleStyle}"
-                                          Click="PasteClick" Content="粘贴" Tag="&#xE77F;" />
+                                          Click="PasteClick" Content="粘贴" Tag="&#xF2D6;" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -146,7 +146,7 @@
                                 LostMouseCapture="HandleLostMouseCapture"
                                 PreviewMouseLeftButtonDown="HandlePreviewMouseLeftButtonDown"
                                 PreviewMouseLeftButtonUp="HandlePreviewMouseLeftButtonUp"
-                                PreviewMouseMove="HandlePreviewMouseMove" Tag="&#xE7C2;"
+                                PreviewMouseMove="HandlePreviewMouseMove" Tag="&#xE9F9;"
                                 ToolTip="拖动，单击收起" />
                     </Border>
                     <StackPanel x:Name="BarBody" ButtonBase.Click="ToolRowClick" Orientation="Horizontal">
@@ -155,7 +155,7 @@
                                 <ToggleButton x:Name="PassThroughToggle"
                                               IsChecked="True"
                                               Style="{StaticResource ToggleStyle}"
-                                              Click="PassThroughClick" Content="穿透" Tag="&#xE8B0;" />
+                                              Click="PassThroughClick" Content="穿透" Tag="&#xE446;" />
                                 <Border Width="3" />
                                 <RadioButton x:Name="DefaultColorRadio"
                                              IsChecked="True"
@@ -188,11 +188,11 @@
                             <StackPanel Orientation="Horizontal">
                                 <ToggleButton x:Name="HighlighterToggle"
                                               Style="{StaticResource ToggleStyle}"
-                                              Click="HighlighterBoxClicked" Content="荧光笔" Tag="&#xE7E6;" />
+                                              Click="HighlighterBoxClicked" Content="荧光笔" Tag="&#xF47D;" />
                                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                                 <ToggleButton x:Name="LaserPenToggle"
                                               Style="{StaticResource ToggleStyle}"
-                                              Click="LaserPenClick" Content="激光笔" Tag="&#xED64;" />
+                                              Click="LaserPenClick" Content="激光笔" Tag="&#xF0229;" />
                             </StackPanel>
                         </Border>
                         <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
@@ -200,35 +200,35 @@
                                 <RadioButton x:Name="EraseAreaRadio"
                                              Style="{StaticResource RadioStyle}"
                                              local:ToolValue.Mode="EraseArea" Click="ModeRadioChecked" Content="橡皮"
-                                             GroupName="EditGroup" Tag="&#xED60;" />
+                                             GroupName="EditGroup" Tag="&#xE5E5;" />
                                 <RadioButton x:Name="EraseStrokeRadio"
                                              Visibility="Collapsed"
                                              Style="{StaticResource RadioStyle}"
                                              local:ToolValue.Mode="EraseStroke" Click="ModeRadioChecked" Content="橡皮"
-                                             GroupName="EditGroup" Tag="&#xED61;" />
+                                             GroupName="EditGroup" Tag="&#xE5E9;" />
                                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                                 <Button x:Name="EraseAllButton"
                                         Style="{StaticResource ButtonStyle}"
                                         Foreground="{DynamicResource ChromeDangerBrush}"
-                                        Click="EraseAll" Content="清屏" Tag="&#xE894;" />
+                                        Click="EraseAll" Content="清屏" Tag="&#xF202;" />
                                 <Button x:Name="UndoButton"
                                         Style="{StaticResource ButtonStyle}"
-                                        Content="撤销" Tag="&#xE7A7;" />
+                                        Content="撤销" Tag="&#xF19A;" />
                                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                                 <Button x:Name="RedoButton"
                                         Style="{StaticResource ButtonStyle}"
-                                        Content="重做" Tag="&#xE7A6;" />
+                                        Content="重做" Tag="&#xF16F;" />
                             </StackPanel>
                         </Border>
                         <Border Margin="5,0,0,0" Style="{StaticResource ContainerStyle}">
                             <StackPanel Orientation="Horizontal">
                                 <ToggleButton x:Name="MoreToggle"
                                               Style="{StaticResource ChevronToggleStyle}"
-                                              Click="MoreToggleClick" Tag="&#xE70E;" />
+                                              Click="MoreToggleClick" Tag="&#xF2B7;" />
                                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                                 <Button x:Name="ExitButton"
                                         Style="{StaticResource ButtonStyle}"
-                                        Click="ExitClick" Content="退出" Tag="&#xE7E8;" />
+                                        Click="ExitClick" Content="退出" Tag="&#xF08E6;" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -240,11 +240,11 @@
                 Panel.ZIndex="64"
                 Style="{StaticResource ContainerStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource ButtonStyle}" Click="PrevClick" Tag="&#xE76B;" />
+                <Button Style="{StaticResource ButtonStyle}" Click="PrevClick" Tag="&#xF2AB;" />
                 <Button x:Name="LeftPageButton"
                         Style="{StaticResource PageButtonStyle}"
                         Click="PageClick" Content="1 / 1" />
-                <Button Style="{StaticResource ButtonStyle}" Click="NextClick" Tag="&#xE76C;" />
+                <Button Style="{StaticResource ButtonStyle}" Click="NextClick" Tag="&#xF2B1;" />
             </StackPanel>
         </Border>
         <Border x:Name="RightPager"
@@ -252,11 +252,11 @@
                 Panel.ZIndex="64"
                 Style="{StaticResource ContainerStyle}">
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource ButtonStyle}" Click="PrevClick" Tag="&#xE76B;" />
+                <Button Style="{StaticResource ButtonStyle}" Click="PrevClick" Tag="&#xF2AB;" />
                 <Button x:Name="RightPageButton"
                         Style="{StaticResource PageButtonStyle}"
                         Click="PageClick" Content="1 / 1" />
-                <Button Style="{StaticResource ButtonStyle}" Click="NextClick" Tag="&#xE76C;" />
+                <Button Style="{StaticResource ButtonStyle}" Click="NextClick" Tag="&#xF2B1;" />
             </StackPanel>
         </Border>
     </Grid>
