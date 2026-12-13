@@ -81,6 +81,8 @@ public class SettingsTests
         Assert.Equal(ExportFormat.Png, data.EffectiveExportFormat);
         Assert.Equal(SettingsLimits.ExportScaleDefault, data.EffectiveExportScale);
         Assert.Equal("", data.EffectiveExportPath);
+        Assert.True(data.EffectiveHideInkInScreenPassthrough);
+        Assert.True(data.EffectiveHideInkInSlideShowPassthrough);
     }
 
     [Fact]

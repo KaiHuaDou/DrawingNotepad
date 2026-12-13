@@ -12,7 +12,7 @@ using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace LightBoard.External;
 
-internal static class NativeMethods
+internal static partial class NativeMethods
 {
     private const string SlideShowWindowClass = "screenClass";
 

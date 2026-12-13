@@ -42,6 +42,8 @@ public class SettingsEditorTests
         Item<SettingsToggle>(editor, nameof(LightBoardSettings.ToolAutoRevert)).Checked = true;
         Item<SettingsField>(editor, nameof(LightBoardSettings.ToolAutoRevertCount)).Text = "2";
         Item<SettingsToggle>(editor, nameof(LightBoardSettings.ShowRevertCount)).Checked = false;
+        Item<SettingsToggle>(editor, nameof(LightBoardSettings.HideInkInScreenPassthrough)).Checked = false;
+        Item<SettingsToggle>(editor, nameof(LightBoardSettings.HideInkInSlideShowPassthrough)).Checked = false;
 
         var settings = editor.Build( );
 
@@ -59,6 +61,8 @@ public class SettingsEditorTests
         Assert.True(settings.ToolAutoRevert);
         Assert.Equal(2, settings.ToolAutoRevertCount);
         Assert.False(settings.ShowRevertCount);
+        Assert.False(settings.HideInkInScreenPassthrough);
+        Assert.False(settings.HideInkInSlideShowPassthrough);
         Assert.Null(settings.PinchLockDistance);
     }
 

@@ -201,6 +201,18 @@ internal static class SettingsSchema
                     (s, v) => s with { SwitchOutProcessName = string.IsNullOrWhiteSpace(v) ? null : v.Trim( ) }),
             ]),
 
+            new("批注",
+            [
+                new SettingsToggle("屏幕批注穿透时隐藏墨迹", nameof(LightBoardSettings.HideInkInScreenPassthrough),
+                    s => s.EffectiveHideInkInScreenPassthrough,
+                    s => s.HideInkInScreenPassthrough,
+                    (s, v) => s with { HideInkInScreenPassthrough = v }),
+                new SettingsToggle("放映批注穿透时隐藏墨迹", nameof(LightBoardSettings.HideInkInSlideShowPassthrough),
+                    s => s.EffectiveHideInkInSlideShowPassthrough,
+                    s => s.HideInkInSlideShowPassthrough,
+                    (s, v) => s with { HideInkInSlideShowPassthrough = v }),
+            ]),
+
             new("自动备份",
             [
                 new SettingsField("备份间隔", nameof(LightBoardSettings.RecoveryIntervalMinutes), "分钟",

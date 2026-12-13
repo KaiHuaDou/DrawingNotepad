@@ -37,6 +37,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Subset icon font
+        run: |
+          python -m pip install --quiet "fonttools>=4.50,<5"
+          python .github/scripts/subset_icon_font.py
+
+      - name: Upload icon font
+        uses: actions/upload-artifact@v7
+        with:
+          name: icon-font
+          path: LightBoard/FluentSystemIcons-Regular.ttf
+          retention-days: 1
+          if-no-files-found: error
+
       - name: Read version from project
         id: version
         shell: bash
@@ -73,6 +91,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      - name: Download icon font
+        uses: actions/download-artifact@v8
+        with:
+          name: icon-font
+          path: LightBoard
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6

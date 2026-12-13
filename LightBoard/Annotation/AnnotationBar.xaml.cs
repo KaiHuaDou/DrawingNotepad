@@ -49,7 +49,11 @@ public sealed partial class AnnotationBar : Window
     public StrokeCollection Strokes
     {
         get => Ink.Strokes;
-        set => Ink.Strokes = value;
+        set
+        {
+            Ink.Strokes = value;
+            UpdateInkOverlay( );
+        }
     }
 
     // 只经 Open 创建：批注栏同一时刻只能有一个
@@ -106,7 +110,11 @@ public sealed partial class AnnotationBar : Window
         SelectionColorBar.Tools = Tools;
         RenderTools( );
 
-        Loaded += (_, _) => PlaceBar( );
+        Loaded += (_, _) =>
+        {
+            PlaceBar( );
+            UpdateInkOverlay( );
+        };
 
         // 进入批注时先让点击落到下层窗口，拨开关或换工具再接管
         ApplyCursorMode(true);
@@ -170,6 +178,7 @@ public sealed partial class AnnotationBar : Window
         if (NativeMethods.TryGetWindowBounds(show, out var bounds))
         {
             NativeMethods.PinTopmost(new WindowInteropHelper(this).Handle, bounds);
+            FollowInkOverlay( );
         }
     }
 
@@ -195,6 +204,7 @@ public sealed partial class AnnotationBar : Window
     {
         Normalize( );
         Ink.Strokes = ink;
+        UpdateInkOverlay( );
 
         var label = $"{index} / {count}";
         LeftPageButton.Content = label;
@@ -238,9 +248,12 @@ public sealed partial class AnnotationBar : Window
         if (cursor)
         {
             UpdateWindowRegion( );
+            UpdateInkOverlay( );
         }
         else
         {
+            // 先收掉覆盖层，再放整窗，避免两处墨迹同时出现
+            UpdateInkOverlay( );
             NativeMethods.ClearWindowRegion(new WindowInteropHelper(this).Handle);
         }
     }
@@ -293,6 +306,7 @@ public sealed partial class AnnotationBar : Window
     private void WindowClosing(object o, CancelEventArgs e)
     {
         follow?.Stop( );
+        CloseInkOverlay( );
         Normalize( );
     }
 

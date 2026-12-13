@@ -1,0 +1,28 @@
+<Window x:Class="LightBoard.InkOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="1920"
+        Height="1080"
+        AllowsTransparency="True"
+        Background="Transparent"
+        IsHitTestVisible="False"
+        ResizeMode="NoResize"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        SizeToContent="Manual"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        WindowStyle="None">
+    <Window.Template>
+        <ControlTemplate TargetType="{x:Type Window}">
+            <Border Background="{TemplateBinding Background}">
+                <ContentPresenter ClipToBounds="True" />
+            </Border>
+        </ControlTemplate>
+    </Window.Template>
+    <InkCanvas x:Name="InkHost"
+               HorizontalAlignment="Left" VerticalAlignment="Top"
+               Background="Transparent"
+               EditingMode="None"
+               IsHitTestVisible="False" />
+</Window>

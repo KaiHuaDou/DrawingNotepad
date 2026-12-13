@@ -95,6 +95,7 @@ public partial class AnnotationBar
         }
 
         NativeMethods.SetWindowRegion(new WindowInteropHelper(this).Handle, rects, VisualTreeHelper.GetDpi(this));
+        FollowInkOverlay( );
     }
 
     // 用 Visibility 而不是 IsVisible：窗口刚出现时 IsVisible 仍为 false，区域会被算成空
@@ -116,7 +117,7 @@ public partial class AnnotationBar
     private void ApplyExpand(bool expanded)
     {
         MoreToggle.IsChecked = expanded;
-        MoreToggle.Tag = expanded ? "\uE70D" : "\uE70E";
+        MoreToggle.Tag = expanded ? "\uF2A4" : "\uF2B7";
         rowExpanded = expanded;
 
         if (collapsed)

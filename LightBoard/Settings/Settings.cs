@@ -41,7 +41,9 @@ public record LightBoardSettings(
     int? RecoveryIntervalMinutes = null,
     ExportFormat? LastExportFormat = null,
     int? LastExportScale = null,
-    string? LastExportPath = null
+    string? LastExportPath = null,
+    bool? HideInkInScreenPassthrough = null,
+    bool? HideInkInSlideShowPassthrough = null
 )
 {
     public const double ToolbarScaleDefault = SettingsLimits.ToolbarScaleDefault;
@@ -162,6 +164,12 @@ public record LightBoardSettings(
 
     internal string EffectiveExportPath
         => string.IsNullOrWhiteSpace(LastExportPath) ? string.Empty : LastExportPath.Trim( );
+
+    internal bool EffectiveHideInkInScreenPassthrough
+        => HideInkInScreenPassthrough ?? SettingsLimits.PassthroughHideInkDefault;
+
+    internal bool EffectiveHideInkInSlideShowPassthrough
+        => HideInkInSlideShowPassthrough ?? SettingsLimits.PassthroughHideInkDefault;
 }
 
 /// <summary>
@@ -186,6 +194,7 @@ internal static class SettingsLimits
     public const int RecoveryIntervalMax = 60;
     public const int ExportScaleDefault = 100;
     public static readonly int[] ExportScales = [25, 50, 100];
+    public const bool PassthroughHideInkDefault = true;
 #if DEBUG
     public const string SwitchOutProcessDefault = "thorium";
 #else
