@@ -70,7 +70,8 @@ DefaultGroupName={#AppDisplayName}
 UninstallDisplayIcon={app}\{#AppName}.exe
 OutputDir=Output
 OutputBaseFilename=LightBoard{#InstallerSuffix}-{#AppVersion}
-WizardStyle=modern
+; modern 外观 + polar 配色；dynamic 使浅色/深色跟随 Windows 系统主题设置
+WizardStyle=modern polar dynamic
 ; 引导程序为 x64（Inno Setup 的 SetupArchitecture 只有 x86、x64），Arm64 版本在 Arm64 Windows 上以 x64 模拟运行
 SetupArchitecture=x64
 ArchitecturesAllowed={#ArchitecturesValue}
