@@ -645,28 +645,67 @@
                    Foreground="#E6E6E6"
                    FontSize="24" />
         <Border x:Name="CameraBar"
-                Margin="0,0,0,68" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Margin="5,0,0,63" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                 Panel.ZIndex="64"
                 Visibility="Collapsed"
                 Style="{StaticResource ContainerStyle}">
             <Border.RenderTransform>
                 <TranslateTransform x:Name="CameraBarTransform" />
             </Border.RenderTransform>
-            <StackPanel Orientation="Horizontal">
-                <TextBlock x:Name="CameraDeviceText"
-                           Margin="12,0,3,0" VerticalAlignment="Center"
-                           Foreground="{DynamicResource ChromeTextBrush}"
-                           FontSize="15" />
-                <Button x:Name="CameraSwitchButton" Style="{StaticResource ButtonStyle}" Tag="&#xF25A;" />
-                <Button x:Name="CameraRotateButton" Style="{StaticResource ButtonStyle}" Tag="&#xF186;" />
-                <ToggleButton x:Name="CameraMirrorButton" Style="{StaticResource ToggleStyle}" Tag="&#xE62D;" />
-                <ToggleButton x:Name="CameraFreezeButton" Style="{StaticResource ToggleStyle}" Tag="&#xF5A2;" />
-                <Button x:Name="CameraPhotoButton" Style="{StaticResource ButtonStyle}" Tag="&#xF255;" />
-                <Button x:Name="CameraSettingsButton" Style="{StaticResource ButtonStyle}" Tag="&#xF6AA;" />
-                <Button x:Name="CameraCloseButton"
-                        Style="{StaticResource ButtonStyle}"
-                        Foreground="{DynamicResource ChromeDangerBrush}"
-                        Tag="&#xF36A;" />
+            <StackPanel Margin="4">
+                <ComboBox x:Name="CameraDeviceBox" Width="{Binding ActualWidth, ElementName=CameraButtonGrid}" Style="{StaticResource ToolComboBoxStyle}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ComboBox x:Name="CameraFormatBox"
+                          Width="{Binding ActualWidth, ElementName=CameraButtonGrid}"
+                          Margin="0,5,0,0"
+                          Style="{StaticResource ToolComboBoxStyle}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Grid Margin="4,6,4,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center"
+                               Foreground="{DynamicResource ChromeTextBrush}"
+                               FontSize="13"
+                               Text="亮度" />
+                    <Slider x:Name="CameraBrightnessSlider"
+                            Grid.Column="1"
+                            Margin="8,0,0,0"
+                            Style="{StaticResource ToolSliderStyle}"
+                            Maximum="1" Minimum="0" />
+                </Grid>
+                <UniformGrid x:Name="CameraButtonGrid" Margin="0,4,0,0" Columns="6">
+                    <Button x:Name="CameraRotateButton"
+                            Style="{StaticResource ButtonStyle}"
+                            Content="旋转" Tag="&#xF186;" />
+                    <ToggleButton x:Name="CameraMirrorButton"
+                                  Style="{StaticResource ToggleStyle}"
+                                  Content="镜像" Tag="&#xE62D;" />
+                    <ToggleButton x:Name="CameraFreezeButton"
+                                  Style="{StaticResource ToggleStyle}"
+                                  Content="冻结" Tag="&#xF5A2;" />
+                    <Button x:Name="CameraPhotoButton"
+                            Style="{StaticResource ButtonStyle}"
+                            Content="拍照" Tag="&#xF255;" />
+                    <Button x:Name="CameraSettingsButton"
+                            Style="{StaticResource ButtonStyle}"
+                            Content="设置" Tag="&#xF6AA;" />
+                    <Button x:Name="CameraCloseButton"
+                            Style="{StaticResource ButtonStyle}"
+                            Foreground="{DynamicResource ChromeDangerBrush}"
+                            Content="关闭" Tag="&#xF36A;" />
+                </UniformGrid>
             </StackPanel>
         </Border>
     </Grid>

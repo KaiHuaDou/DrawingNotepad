@@ -9,9 +9,12 @@ using Windows.Win32.Media.MediaFoundation;
 namespace LightBoard;
 
 /// <summary>
-/// 采集设备：枚举下标（OpenCV 按同一顺序开设备）、显示名与可申请的最大画面档
+/// 采集设备：枚举下标（OpenCV 按同一顺序开设备）、显示名与空闲时探测到的能力
 /// </summary>
-internal readonly record struct CameraDevice(int Index, string Name, CameraFormat Format);
+internal readonly record struct CameraDevice(int Index, string Name, CameraFormat[] Formats, CameraBrightness Brightness)
+{
+    public CameraFormat BestFormat => Formats.Length > 0 ? Formats[0] : default;
+}
 
 // 视频采集设备清单：顺序与 OpenCV 的 MSMF 后端设备索引一致（两者同出 MFEnumDeviceSources）
 // 失败时返回空表，调用方按无设备处理
@@ -21,8 +24,8 @@ internal static class CameraDevices
     private const uint MfVersion = 0x00020070;
     private const uint MfStartupLite = 0x00000001;
 
-    // 设备名 → 探测到的档位：设备被本进程占用时重测会失败，重进时直接用上次结果
-    private static readonly Dictionary<string, CameraFormat> Known = [with(StringComparer.OrdinalIgnoreCase)];
+    // 设备名 → 能力：设备被本进程占用时重测会失败，重进时直接用上次结果
+    private static readonly Dictionary<string, CameraCapabilities> Known = [with(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
     /// 枚举设备，只探测 <paramref name="preferred"/> 指向的那一台；其余用上次探测的结果
@@ -46,7 +49,7 @@ internal static class CameraDevices
                 PInvoke.MFEnumDeviceSources(created, out sources, out var count).ThrowOnFailure( );
 
                 deviceCount = (int) count;
-                var selected = deviceCount > 0 ? Resolve(preferred, deviceCount) : -1;
+                var selected = deviceCount > 0 ? Math.Clamp(preferred, 0, deviceCount - 1) : -1;
 
                 for (var i = 0; i < deviceCount; i++)
                 {
@@ -59,8 +62,10 @@ internal static class CameraDevices
 
                         // 表长必须与设备数一致：OpenCV 按同一次枚举的下标开设备，跳过空名会让两者错位
                         var deviceName = nameText.Length > 0 ? nameText : $"摄像头 {i + 1}";
-                        var format = i == selected ? Probe(deviceName, source) : Known.GetValueOrDefault(deviceName);
-                        devices.Add(new CameraDevice(i, deviceName, format));
+                        var capabilities = i == selected
+                            ? Probe(deviceName, source)
+                            : Known.GetValueOrDefault(deviceName, CameraCapabilities.Empty);
+                        devices.Add(new CameraDevice(i, deviceName, capabilities.Formats, capabilities.Brightness));
                     }
                     finally
                     {
@@ -101,28 +106,20 @@ internal static class CameraDevices
         return devices;
     }
 
-    /// <summary>
-    /// 把设备下标归一进 <paramref name="count"/> 台设备的表内，越界与负数都绕回；表为空时返回 0
-    /// </summary>
-    public static int Resolve(int preferred, int count)
-    {
-        return count > 0 ? (int) (((long) preferred % count + count) % count) : 0;
-    }
-
-    private static unsafe CameraFormat Probe(string name, IMFActivate_unmanaged* source)
+    private static unsafe CameraCapabilities Probe(string name, IMFActivate_unmanaged* source)
     {
         if (Known.TryGetValue(name, out var known))
         {
             return known;
         }
 
-        var format = CameraFormats.Best(source);
-        if (!format.IsEmpty)
+        var capabilities = CameraCapabilities.Probe(source);
+        if (capabilities.Formats.Length > 0)
         {
-            Known[name] = format;
+            Known[name] = capabilities;
         }
 
-        return format;
+        return capabilities;
     }
 }
 #endif

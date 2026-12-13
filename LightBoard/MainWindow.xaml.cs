@@ -62,13 +62,10 @@ public partial class MainWindow : Window
         InitializeCommands( );
 
         CanvasNext.EdgeHintsChanged += (_, _) => UpdateEdgeHintButtons( );
-        CenterBorder.SizeChanged += (_, _) =>
-        {
-            UpdateEdgeHintMargin( );
+        CenterBorder.SizeChanged += (_, _) => UpdateEdgeHintMargin( );
 #if OPENCV
-            UpdateCameraBarMargin( );
+        CameraBar.SizeChanged += (_, _) => SyncCameraBarOffset( );
 #endif
-        };
         UpdateEdgeHintMargin( );
 
         // 粗细滑动条的档位自 2 起、步长 2，默认笔宽取档位上的 4

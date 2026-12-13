@@ -1,5 +1,6 @@
 #if OPENCV
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -19,6 +20,11 @@ public partial class MainWindow
     private int cameraAngle;
     private int cameraDeviceIndex;
     private bool cameraSubscribed;
+
+    // 设备清单与当前选择：下拉框展开时刷新，当前设备走探测缓存
+    private List<CameraDevice> cameraDevices = [];
+    private CameraFormat cameraFormat;
+    private CameraBrightness cameraBrightness;
 
     // 视频背景仅在至多一页上生效；拍照时该页冻结为照片背景，新页接续视频
     private Page? videoPage;
@@ -42,7 +48,10 @@ public partial class MainWindow
     private void WireCameraOverlay( )
     {
         VideoMenuItem.Click += VideoMenuItemClick;
-        CameraSwitchButton.Click += CameraSwitchClick;
+        CameraDeviceBox.SelectionChanged += CameraDeviceBoxSelectionChanged;
+        CameraDeviceBox.DropDownOpened += CameraDeviceBoxDropDownOpened;
+        CameraFormatBox.SelectionChanged += CameraFormatBoxSelectionChanged;
+        CameraBrightnessSlider.ValueChanged += CameraBrightnessValueChanged;
         CameraRotateButton.Click += CameraRotateClick;
         CameraMirrorButton.Click += CameraMirrorClick;
         CameraFreezeButton.Click += CameraFreezeClick;
@@ -133,56 +142,93 @@ public partial class MainWindow
             return;   // 相机已在运行，仅把视频背景挪到当前页
         }
 
-        cameraGeneration++;
-        var generation = cameraGeneration;
+        await ConnectCameraAsync(cameraDeviceIndex, starting: true);
+    }
+
+    // 启动与换设备共用：枚举清单后按目标设备的最佳档打开
+    private async Task ConnectCameraAsync(int index, bool starting)
+    {
+        var generation = ++cameraGeneration;
         cameraOpening = true;
-        SetCameraButtonsEnabled(false);
-        ShowCameraTip("正在连接设备……");
+        SetCameraBarEnabled(false);
+        ShowCameraTip(starting ? "正在连接设备……" : "正在切换设备……");
 
         try
         {
-            var devices = await Task.Run(( ) => CameraDevices.Enumerate(cameraDeviceIndex));
-            // 无设备时没有下标可取，短路在 && 左侧
-            var opened = devices.Count > 0
-                && await OpenCameraAsync(CameraDevices.Resolve(cameraDeviceIndex, devices.Count), devices, generation);
+            var devices = await Task.Run(( ) => CameraDevices.Enumerate(index));
             if (generation != cameraGeneration)
             {
                 return;   // 期间已切走，界面归新会话管
             }
 
+            if (devices.Count == 0)
+            {
+                CameraConnectFailed(starting, "未找到摄像头设备");
+                return;
+            }
+
+            index = Math.Clamp(index, 0, devices.Count - 1);
+            var device = devices[index];
+
+            var opened = await OpenCameraAsync(device, device.BestFormat, generation);
+            if (generation != cameraGeneration)
+            {
+                return;
+            }
+
             if (opened)
             {
+                // 打开成功后才提交新的设备清单，失败时下拉框仍指向实际在用的设备
+                UpdateCameraDevices(devices, index);
                 HideCameraTip( );
                 return;
             }
 
-            // 打不开：回退进入前的背景并提示
-            StopVideo( );
-            App.ShowInfo(devices.Count == 0 ? "未找到摄像头设备" : "无法打开摄像头设备");
+            CameraConnectFailed(starting, "无法打开摄像头设备");
         }
         finally
         {
             if (generation == cameraGeneration)
             {
                 cameraOpening = false;
-                SetCameraButtonsEnabled(true);
+                SetCameraBarEnabled(true);
             }
         }
+    }
+
+    // 启动失败要退出展台；换设备失败保留原画面，只把下拉框恢复成实际在用的设备
+    private void CameraConnectFailed(bool starting, string message)
+    {
+        if (starting)
+        {
+            StopVideo( );
+            App.ShowInfo(message);
+            return;
+        }
+
+        ShowCameraTip(message, autoHide: true);
+        SyncCameraBarSelection( );
+    }
+
+    private void StopCapture( )
+    {
+        UnsubscribeCameraRendering( );
+        camera?.Dispose( );
+        camera = null;
+        cameraBitmap = null;
+        cameraFrameId = -1;
+        cameraBrightness = default;
     }
 
     private void StopVideoStand( )
     {
         cameraGeneration++;
         cameraOpening = false;
-        UnsubscribeCameraRendering( );
-        camera?.Dispose( );
-        camera = null;
-        cameraBitmap = null;
-        cameraFrameId = -1;
+        StopCapture( );
         videoArea = Rect.Empty;
         CameraBar.Visibility = Visibility.Collapsed;
         cameraTip = null;
-        SetCameraButtonsEnabled(true);
+        SetCameraBarEnabled(true);
     }
 
     private void StopVideo( )
@@ -210,21 +256,38 @@ public partial class MainWindow
         }
     }
 
-    // 展台工具栏恰在 CenterBorder 上方：两者都不遮挡，随 CenterBorder 折叠位移与倍率一起移动
+    // 展台工具栏恰在左侧工具栏上方：高度是本地尺寸，屏幕高度要乘倍率
     private void UpdateCameraBarMargin( )
     {
-        CameraBar.Margin = new Thickness(0, 0, 0, EdgeHintGap(CenterBorder.ActualHeight, CenterBorder.Margin.Bottom, toolbarScale));
+        CameraBar.Margin = new Thickness(
+            LeftBorder.Margin.Left,
+            0,
+            0,
+            EdgeHintGap(LeftBorder.ActualHeight, LeftBorder.Margin.Bottom, toolbarScale));
     }
 
-    // 打开期间不可用的按钮统一开关；关闭按钮始终可用
-    private void SetCameraButtonsEnabled(bool enabled)
+    // 收起工具栏时展台栏整体滑出屏幕；宽度按实测值取，首次显示后 SizeChanged 再对齐一次
+    private void SyncCameraBarOffset( )
     {
-        CameraSwitchButton.IsEnabled = enabled;
+        var offset = CollapseExpandButton.IsChecked == true
+            ? -(CameraBar.ActualWidth + CameraBar.Margin.Left)
+            : 0;
+
+        CameraBarTransform.BeginAnimation(TranslateTransform.XProperty, null);
+        CameraBarTransform.X = offset;
+    }
+
+    // 打开期间控件统一开关；关闭按钮始终可用
+    private void SetCameraBarEnabled(bool enabled)
+    {
         CameraRotateButton.IsEnabled = enabled;
         CameraMirrorButton.IsEnabled = enabled;
         CameraFreezeButton.IsEnabled = enabled;
         CameraPhotoButton.IsEnabled = enabled;
         CameraSettingsButton.IsEnabled = enabled;
+        CameraDeviceBox.IsEnabled = enabled && cameraDevices.Count > 0;
+        CameraFormatBox.IsEnabled = enabled && CameraFormatBox.Items.Count > 0;
+        CameraBrightnessSlider.IsEnabled = enabled && !cameraBrightness.IsEmpty;
     }
 
     // 冻结中换取向时用它让画面马上跟上

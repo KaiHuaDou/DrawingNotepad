@@ -1,5 +1,7 @@
 #if OPENCV
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 using Windows.Win32;
@@ -13,75 +15,64 @@ namespace LightBoard;
 internal readonly record struct CameraFormat(int Width, int Height, double Fps, bool Mjpg)
 {
     public bool IsEmpty => Width <= 0 || Height <= 0;
+
+    /// <summary>
+    /// 分辨率下拉框的显示文本
+    /// </summary>
+    public string Label => Fps > 0 ? $"{Width} × {Height}  {Fps:0.##}fps" : $"{Width} × {Height}";
 }
 
-// 设备的原生媒体类型：分辨率优先，同一尺寸优先 MJPG，再取最高帧率
+// 设备的原生媒体类型：按分辨率与帧率去重，同一档优先 MJPG
 internal static class CameraFormats
 {
     // MF_SOURCE_READER_FIRST_VIDEO_STREAM
     private const uint FirstVideoStream = 0xFFFF_FFFC;
+
     /// <summary>
-    /// 设备可申请的最大画面档；探测失败（设备被占用、没有视频流）时返回空值
+    /// 同一分辨率与帧率只留一个档：MJPG 优先；结果按像素总数、帧率从高到低
     /// </summary>
-    public static unsafe CameraFormat Best(IMFActivate_unmanaged* activate)
+    internal static CameraFormat[] Distinct(IEnumerable<CameraFormat> formats)
     {
-        try
+        Dictionary<(int Width, int Height, double Fps), CameraFormat> best = [];
+        foreach (var format in formats)
         {
-            var pointer = activate->ActivateObject(typeof(IMFMediaSource).GUID);
-            if (pointer is null)
+            if (format.IsEmpty)
             {
-                return default;
+                continue;
             }
 
-            // GetObjectForIUnknown 自带一次引用，原始指针另需释放
-            var source = (IMFMediaSource) Marshal.GetObjectForIUnknown((nint) pointer);
-            Marshal.Release((nint) pointer);
-
-            try
+            var key = (format.Width, format.Height, format.Fps);
+            if (!best.TryGetValue(key, out var current) || IsBetter(format, current))
             {
-                if (PInvoke.MFCreateSourceReaderFromMediaSource(source, null, out var reader).Failed)
-                {
-                    return default;
-                }
-
-                try
-                {
-                    return Best(reader);
-                }
-                finally
-                {
-                    Marshal.ReleaseComObject(reader);
-                }
-            }
-            finally
-            {
-                Marshal.ReleaseComObject(source);
+                best[key] = format;
             }
         }
-        catch (Exception e)
-        {
-            App.LogException(e);
-            return default;
-        }
+
+        return
+        [
+            .. best.Values
+                .OrderByDescending(format => (long) format.Width * format.Height)
+                .ThenByDescending(format => format.Fps)
+                .ThenByDescending(format => format.Width)
+        ];
     }
 
-    private static CameraFormat Best(IMFSourceReader reader)
+    /// <summary>
+    /// 源读取器声明的全部画面档，无视频流时返回空表
+    /// </summary>
+    internal static CameraFormat[] All(IMFSourceReader reader)
     {
-        var best = default(CameraFormat);
+        List<CameraFormat> formats = [];
         for (uint index = 0; ; index++)
         {
             if (!TryGetType(reader, index, out var type))
             {
-                return best;
+                return Distinct(formats);
             }
 
             try
             {
-                var format = Read(type);
-                if (IsBetter(format, best))
-                {
-                    best = format;
-                }
+                formats.Add(Read(type));
             }
             catch (COMException)
             {

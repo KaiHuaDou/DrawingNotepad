@@ -1,6 +1,5 @@
 #if OPENCV
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls.Primitives;
@@ -14,48 +13,6 @@ namespace LightBoard;
 public partial class MainWindow
 {
 #if OPENCV
-    private async void CameraSwitchClick(object o, RoutedEventArgs e)
-    {
-        if (camera is null || cameraOpening)
-        {
-            return;
-        }
-
-        cameraGeneration++;
-        var generation = cameraGeneration;
-        cameraOpening = true;
-        SetCameraButtonsEnabled(false);
-        ShowCameraTip("正在切换设备……");
-
-        try
-        {
-            var devices = await Task.Run(( ) => CameraDevices.Enumerate(cameraDeviceIndex + 1));
-            var opened = devices.Count > 0
-                && await OpenCameraAsync(CameraDevices.Resolve(cameraDeviceIndex + 1, devices.Count), devices, generation);
-            if (generation != cameraGeneration)
-            {
-                return;
-            }
-
-            if (opened)
-            {
-                HideCameraTip( );
-            }
-            else
-            {
-                ShowCameraTip("无法打开摄像头设备", autoHide: true);
-            }
-        }
-        finally
-        {
-            if (generation == cameraGeneration)
-            {
-                cameraOpening = false;
-                SetCameraButtonsEnabled(true);
-            }
-        }
-    }
-
     private void CameraRotateClick(object o, RoutedEventArgs e)
     {
         cameraAngle = (cameraAngle + 90) % 360;
@@ -176,15 +133,14 @@ public partial class MainWindow
         }
     }
 
-    // 换设备共用：新设备开成功后才换下旧实例，打开失败时原设备继续出帧
+    // 新设备开成功后才换下旧实例（跨设备时两者可并存）；同设备换档由调用方先释放旧采流
     // 打开期间退出展台（代次变化）时，迟到的结果就地销毁
-    private async Task<bool> OpenCameraAsync(int index, List<CameraDevice> devices, int generation)
+    private async Task<bool> OpenCameraAsync(CameraDevice device, CameraFormat format, int generation)
     {
-        var device = devices[index];
         var capture = new CameraCapture( );
         try
         {
-            if (!await capture.OpenAsync(device.Index, device.Format) || generation != cameraGeneration)
+            if (!await capture.OpenAsync(device.Index, format) || generation != cameraGeneration)
             {
                 capture.Dispose( );
                 return false;
@@ -201,6 +157,7 @@ public partial class MainWindow
         var (width, height) = CameraOrientation.PixelSize(capture.FrameWidth, capture.FrameHeight, cameraAngle);
         var bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgr24, null);
         capture.Stopped += OnCameraStopped;
+        capture.BrightnessRejected += ( ) => OnCameraBrightnessRejected(capture);
         capture.SetOrientation(cameraAngle, CameraMirrorButton.IsChecked == true);
 
         UnsubscribeCameraRendering( );
@@ -208,19 +165,12 @@ public partial class MainWindow
         camera = capture;
         cameraBitmap = bitmap;
         cameraFrameId = -1;
-        cameraDeviceIndex = index;
-        CameraDeviceText.Text = DeviceLabel(device.Name, capture);
+        cameraDeviceIndex = device.Index;
+        cameraFormat = format;
+        cameraBrightness = device.Brightness.WithRaw(capture.Brightness);
         SetCameraFreeze(false);
         SubscribeCameraRendering( );
         return true;
-    }
-
-    // 设备名后带上协商结果，实际拿到的档与设备最大档不一致时一眼能看出
-    private static string DeviceLabel(string name, CameraCapture capture)
-    {
-        return capture.FrameRate > 0
-            ? $"{name}  {capture.FrameWidth}×{capture.FrameHeight} {capture.FrameRate:0}fps"
-            : $"{name}  {capture.FrameWidth}×{capture.FrameHeight}";
     }
 
     // 拍照落页：原页没有背景时照片成为原页背景，新页接续视频并切过去；

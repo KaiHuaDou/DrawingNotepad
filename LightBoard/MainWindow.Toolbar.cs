@@ -190,11 +190,11 @@ public partial class MainWindow
             Duration = TimeSpan.FromSeconds(0.1),
             EasingFunction = ease
         };
-        // 展台工具栏钉在 CenterBorder 上方，随折叠位移一起滑动
+        // 展台工具栏钉在左侧工具栏上方，随折叠位移一起滑出屏幕
         var animationCameraBar = new DoubleAnimation
         {
-            From = CameraBarTransform.Y,
-            To = flag ? CenterBorder.ActualHeight * toolbarScale : 0,
+            From = CameraBarTransform.X,
+            To = flag ? -(CameraBar.ActualWidth + CameraBar.Margin.Left) : 0,
             Duration = TimeSpan.FromSeconds(0.1),
             EasingFunction = ease
         };
@@ -202,7 +202,7 @@ public partial class MainWindow
         LeftTransform.BeginAnimation(TranslateTransform.XProperty, animationLeft);
         CenterTransform.BeginAnimation(TranslateTransform.YProperty, animationCenter);
         RightTransform.BeginAnimation(TranslateTransform.XProperty, animationRight);
-        CameraBarTransform.BeginAnimation(TranslateTransform.YProperty, animationCameraBar);
+        CameraBarTransform.BeginAnimation(TranslateTransform.XProperty, animationCameraBar);
     }
 
     private void MoreToggleClick(object o, RoutedEventArgs e)

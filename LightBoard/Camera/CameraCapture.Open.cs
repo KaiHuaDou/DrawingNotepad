@@ -53,6 +53,8 @@ internal sealed partial class CameraCapture
         FrameWidth = (int) capture.Get(VideoCaptureProperties.FrameWidth);
         FrameHeight = (int) capture.Get(VideoCaptureProperties.FrameHeight);
         FrameRate = capture.Get(VideoCaptureProperties.Fps);
+        Brightness = (long) capture.Get(VideoCaptureProperties.Brightness);
+        brightnessRejected = false;
         if (FrameWidth <= 0 || FrameHeight <= 0)
         {
             capture.Dispose( );

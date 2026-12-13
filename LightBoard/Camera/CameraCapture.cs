@@ -44,17 +44,36 @@ internal sealed partial class CameraCapture : IDisposable
     private int angle;
     private bool mirror;
 
+    // 亮度原始值由界面提交、采集线程在下一帧读取后应用；与 Read 同线程，避免并发操作采集对象
+    private long? pendingBrightness;
+    private bool brightnessRejected;
+
     // 每次换帧自增，渲染节拍用它跳过重复帧
     public int FrameId { get; private set; }
     public int FrameWidth { get; private set; }
     public int FrameHeight { get; private set; }
     public double FrameRate { get; private set; }
 
+    // 打开后回读的亮度原始值，设备支持时有效
+    public long Brightness { get; private set; }
+
     // 实际打开设备用的后端；属性页只有 DSHOW 的采集滤波器能提供
     public VideoCaptureAPIs Backend { get; private set; }
 
     // 设备断开（读取失败或被占用）时触发一次，回调在采集线程
     public event Action? Stopped;
+
+    // 亮度写入被驱动拒绝时触发一次，回调在采集线程
+    public event Action? BrightnessRejected;
+
+    // 提交亮度原始值，采集线程在下一帧应用
+    public void RequestBrightness(long raw)
+    {
+        lock (gate)
+        {
+            pendingBrightness = raw;
+        }
+    }
 
     // 预览取向；采集线程从下一帧起生效
     public void SetOrientation(int newAngle, bool newMirror)
@@ -191,6 +210,43 @@ internal sealed partial class CameraCapture : IDisposable
         return frame;
     }
 
+    // 采集线程在帧间应用亮度；驱动拒绝时只通知一次，界面据此禁用滑块
+    private void ApplyPendingBrightness(VideoCapture capture)
+    {
+        long? raw;
+        lock (gate)
+        {
+            raw = pendingBrightness;
+            pendingBrightness = null;
+        }
+
+        if (raw is not { } value)
+        {
+            return;
+        }
+
+        try
+        {
+            if (capture.Set(VideoCaptureProperties.Brightness, value))
+            {
+                Brightness = value;
+                return;
+            }
+
+            App.LogException(new NotSupportedException($"摄像头亮度 {value} 无法设置"));
+        }
+        catch (Exception e)
+        {
+            App.LogException(e);
+        }
+
+        if (!brightnessRejected)
+        {
+            brightnessRejected = true;
+            BrightnessRejected?.Invoke( );
+        }
+    }
+
     private void ReleaseResources( )
     {
         VideoCapture? capture;
@@ -248,6 +304,11 @@ internal sealed partial class CameraCapture : IDisposable
                 if (!read || buffer.Empty( ))
                 {
                     break;
+                }
+
+                if (capture is { } active)
+                {
+                    ApplyPendingBrightness(active);
                 }
 
                 Mat oriented;

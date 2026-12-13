@@ -286,7 +286,9 @@ public partial class MainWindow
                 ],
                 [
                     // 视频展台工具栏只在展台页显示，其余页目标不可见、自动跳过
-                    new(CameraSwitchButton, "切换摄像头"),
+                    new(CameraDeviceBox, "选择摄像头"),
+                    new(CameraFormatBox, "分辨率与帧率"),
+                    new(CameraBrightnessSlider, "亮度"),
                     new(CameraRotateButton, "旋转 90°"),
                     new(CameraMirrorButton, "镜像"),
                     new(CameraFreezeButton, "冻结画面"),
