@@ -177,7 +177,7 @@ public partial class InkCanvasNext
         Dispatcher.InvokeAsync(( ) =>
         {
             selectionHaloPending = false;
-            if (selection.HasSelection && selectionGesture == SelectionGesture.None && State != TouchState.Selection)
+            if (selection.HasSelection && selectionGesture == SelectionGesture.None && !IsSelectionSession)
             {
                 selection.Invalidate( );
             }

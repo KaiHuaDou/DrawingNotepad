@@ -29,7 +29,7 @@ public class StampTouchTests
 
             Assert.Equal(2, host.Canvas.Strokes.Count);
             AssertStampCenter(host.Canvas.Strokes[1], End1);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -43,7 +43,7 @@ public class StampTouchTests
 
             finger.Down(host.Target, P1);
             finger.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
             finger.Up(host.Target, End1);
 
             Assert.Equal(2, host.Canvas.Strokes.Count);
@@ -62,7 +62,7 @@ public class StampTouchTests
 
             finger1.Down(host.Target, P1);
             finger2.Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             finger1.Move(host.Target, new Point(120, 80));
             finger2.Move(host.Target, new Point(220, 160));
@@ -71,7 +71,7 @@ public class StampTouchTests
 
             // 双指捏合缩放照常可用，全程不落章
             Assert.Single(host.Canvas.Strokes);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -87,7 +87,7 @@ public class StampTouchTests
 
             finger1.Down(host.Target, P1);
             finger2.Down(host.Target, farPoint);
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
 
             finger1.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
             finger2.Move(host.Target, new Point(farPoint.X, farPoint.Y + 500));
@@ -96,7 +96,7 @@ public class StampTouchTests
 
             // MultiDraw 在盖章期间被排除：不创建笔画，抬手也不残留落章
             Assert.Single(host.Canvas.Strokes);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -114,7 +114,7 @@ public class StampTouchTests
 
             // 序列中途退出盖章：抬手不落章
             Assert.Single(host.Canvas.Strokes);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -131,11 +131,11 @@ public class StampTouchTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, secondPoint);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Up(host.Target, P1);
             b.Up(host.Target, secondPoint);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
 
             var finger = host.Device( );

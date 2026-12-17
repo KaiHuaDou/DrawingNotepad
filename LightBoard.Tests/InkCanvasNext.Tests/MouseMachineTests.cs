@@ -26,10 +26,10 @@ public class MouseMachineTests
             host.Shape = ShapeKind.Line;
 
             host.Target.RaiseEvent(LeftButton(Mouse.PreviewMouseDownEvent));
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
 
             host.Target.RaiseEvent(LeftButton(Mouse.PreviewMouseUpEvent));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -42,7 +42,7 @@ public class MouseMachineTests
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Ink };
 
             host.Target.RaiseEvent(LeftButton(Mouse.PreviewMouseDownEvent));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -60,10 +60,10 @@ public class MouseMachineTests
 
             pointer.Down(P1);
             pointer.Move(moved);
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
             pointer.Up(moved);
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
         });
     }
@@ -81,11 +81,11 @@ public class MouseMachineTests
             var downAt = RootOf(host, new Point(155, 100));
 
             pointer.Down(downAt);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
 
             pointer.Up(downAt);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
         });
     }
@@ -107,7 +107,7 @@ public class MouseMachineTests
             pointer.Move(RootOf(host, new Point(150, 100)));
             pointer.Up(RootOf(host, new Point(150, 100)));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.NotNull(host.Canvas.GetSelectionScreenBounds(host.Canvas));
         });
     }
@@ -128,12 +128,12 @@ public class MouseMachineTests
 
             var downAt = RootOf(host, P1);
             pointer.Down(downAt);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             Assert.Single(host.Canvas.Strokes); // 按下不落章
 
             pointer.Up(TestPoints.CloseTo(host, downAt));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(2, host.Canvas.Strokes.Count); // 抬手落章，克隆一份
         });
     }
@@ -148,13 +148,13 @@ public class MouseMachineTests
             var start = new Point(100, 100);
 
             host.Canvas.MousePointer.Down(start);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
 
             host.Canvas.ResetTouchState( );
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
 
             host.Canvas.MousePointer.Down(start);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             host.Canvas.MousePointer.Up(start);
         });
     }
@@ -176,7 +176,7 @@ public class MouseMachineTests
             Assert.False(pointer.IsDown);
 
             pointer.Down(start);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             pointer.Up(start);
         });
     }
@@ -191,7 +191,7 @@ public class MouseMachineTests
         pointer.Move(RootOf(host, new Point(150, 100)));
         pointer.Up(RootOf(host, new Point(150, 100)));
 
-        Assert.Equal(TouchState.Idle, host.Canvas.State);
+        Assert.True(SessionAssert.Idle(host.Canvas));
         Assert.True(host.Canvas.HasSelection);
     }
 

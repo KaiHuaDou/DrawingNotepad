@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
@@ -9,19 +10,19 @@ using System.Windows.Media;
 namespace InkCanvasNext;
 
 /// <summary>
-/// 激光笔轨迹控制器：持有全部轨迹、单调时钟与帧订阅
+/// 激光笔轨迹控制器：按指针持有当前轨迹，并持有全部轨迹、单调时钟与帧订阅
 /// </summary>
 internal sealed class LaserPen
 {
-    private const int LayerZIndex = 64;
+    private const int LaserLayerZIndex = 64;
 
     // 激光层整体半透明，段间共用的端点不会因两段各画一次而叠深
     private const double LaserOpacity = 0.75;
 
     private readonly VisualCanvas layer;
     private readonly List<LaserStroke> strokes = [];
+    private readonly Dictionary<int, LaserStroke> current = [];
     private readonly Stopwatch clock = Stopwatch.StartNew( );
-    private LaserStroke? current;
     private Vector offset;
 
     internal LaserPen(Panel host, double lifetime)
@@ -29,7 +30,7 @@ internal sealed class LaserPen
         Lifetime = lifetime;
 
         layer = new VisualCanvas { IsHitTestVisible = false, Opacity = LaserOpacity };
-        Panel.SetZIndex(layer, LayerZIndex);
+        Panel.SetZIndex(layer, LaserLayerZIndex);
         host.Children.Add(layer);
     }
 
@@ -63,28 +64,39 @@ internal sealed class LaserPen
         }
     }
 
-    internal void Start(DrawingAttributes attributes, Point point)
+    internal bool HasCurrent(int id)
     {
-        if (current is not null)
-        {
-            End( );
-        }
+        return current.ContainsKey(id);
+    }
+
+    internal void Start(int id, DrawingAttributes attributes, Point point)
+    {
+        current.Remove(id);
 
         var stroke = new LaserStroke(layer, attributes);
         strokes.Add(stroke);
-        current = stroke;
+        current[id] = stroke;
         stroke.Add(point, Now);
         HookFrame( );
     }
 
-    internal void Append(Point point)
+    internal bool Append(int id, Point point)
     {
-        current?.Add(point, Now);
+        if (!current.TryGetValue(id, out var stroke))
+        {
+            return false;
+        }
+
+        stroke.Add(point, Now);
+        return true;
     }
 
-    internal void End( )
+    internal void End(int id)
     {
-        current = null;
+        if (!current.Remove(id))
+        {
+            return;
+        }
 
         if (strokes.Count == 0)
         {
@@ -93,18 +105,49 @@ internal sealed class LaserPen
     }
 
     /// <summary>
-    /// 放弃当前轨迹：第二指在起笔阈值内落下时调用
+    /// 追加最后一点后结束该指针的当前轨迹
     /// </summary>
-    internal void CancelCurrent( )
+    internal void End(int id, Point point)
     {
-        if (current is null)
+        if (!current.ContainsKey(id))
         {
             return;
         }
 
+        Append(id, point);
+        End(id);
+    }
+
+    internal void EndActive( )
+    {
         current.Clear( );
-        strokes.Remove(current);
-        current = null;
+
+        if (strokes.Count == 0)
+        {
+            UnhookFrame( );
+        }
+    }
+
+    /// <summary>
+    /// 放弃全部仍在途的轨迹
+    /// </summary>
+    internal void CancelActive( )
+    {
+        if (current.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var id in current.Keys.ToArray( ))
+        {
+            if (!current.Remove(id, out var stroke))
+            {
+                continue;
+            }
+
+            stroke.Clear( );
+            strokes.Remove(stroke);
+        }
 
         if (strokes.Count == 0)
         {
@@ -120,7 +163,7 @@ internal sealed class LaserPen
         }
 
         strokes.Clear( );
-        current = null;
+        current.Clear( );
         UnhookFrame( );
     }
 
@@ -149,7 +192,7 @@ internal sealed class LaserPen
             var stroke = strokes[i];
             stroke.Expire(cutoff);
 
-            if (stroke.IsEmpty && !ReferenceEquals(stroke, current))
+            if (stroke.IsEmpty && !current.ContainsValue(stroke))
             {
                 strokes.RemoveAt(i);
             }

@@ -50,10 +50,10 @@ public class PenMachineTests
 
             pointer.Down(start);
             pointer.Move(moved);
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
             pointer.Up(moved);
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
         });
     }
@@ -71,10 +71,10 @@ public class PenMachineTests
 
             pointer.Down(start);
             pointer.Move(moved);
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
             pointer.Up(moved);
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
         });
     }
@@ -91,11 +91,11 @@ public class PenMachineTests
             var downAt = RootOf(host, new Point(155, 100));
 
             pointer.Down(downAt);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
 
             pointer.Up(downAt);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
         });
     }
@@ -117,7 +117,7 @@ public class PenMachineTests
             pointer.Move(RootOf(host, new Point(150, 100)));
             pointer.Up(RootOf(host, new Point(150, 100)));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.True(host.Canvas.HasSelection);
         });
     }
@@ -140,7 +140,7 @@ public class PenMachineTests
             pointer.Up(RootOf(host, new Point(270, 280)));
 
             var after = host.Canvas.Strokes[0].GetBounds( );
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(before.X + 50, after.X, 2);
             Assert.Equal(before.Y + 30, after.Y, 2);
         });
@@ -161,12 +161,12 @@ public class PenMachineTests
 
             var downAt = RootOf(host, P1);
             pointer.Down(downAt);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
 
             pointer.Up(TestPoints.CloseTo(host, downAt));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(2, host.Canvas.Strokes.Count);
         });
     }
@@ -217,7 +217,7 @@ public class PenMachineTests
         pointer.Move(RootOf(host, new Point(150, 100)));
         pointer.Up(RootOf(host, new Point(150, 100)));
 
-        Assert.Equal(TouchState.Idle, host.Canvas.State);
+        Assert.True(SessionAssert.Idle(host.Canvas));
         Assert.True(host.Canvas.HasSelection);
     }
 

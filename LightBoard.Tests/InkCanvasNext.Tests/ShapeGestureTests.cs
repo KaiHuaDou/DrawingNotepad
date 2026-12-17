@@ -45,7 +45,7 @@ public class ShapeGestureTests
             finger.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
             finger.Up(host.Target, TestPoints.BeyondDisplacement(host, P1));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
         });
     }
@@ -109,7 +109,7 @@ public class ShapeGestureTests
             var a = host.Device( );
             a.Down(host.Target, P1);
             host.Device( ).Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Up(host.Target, P1);
             Assert.Empty(host.Canvas.Strokes);

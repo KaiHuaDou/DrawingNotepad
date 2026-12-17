@@ -144,7 +144,7 @@ public partial class InkCanvasNext : UserControl
     internal void RaiseViewOrSelectionChanged( )
     {
         // 手势中每帧都会走到这里：边缘提示要遍历全画布笔画，留到手势结束补一次
-        if (State == TouchState.Idle)
+        if (!HasSession)
         {
             UpdateEdgeHints( );
         }
@@ -220,7 +220,7 @@ public partial class InkCanvasNext : UserControl
 
     private void ApplyEditingMode(InkCanvasNextMode mode)
     {
-        if (State != TouchState.Idle)
+        if (HasSession)
         {
             // 手势接管期间切换工具：放弃进行中的形状，避免抬手时把过时形状提交；
             // 橡皮反馈平时只在触摸尾声刷新，工具变化必须立即按新判定隐藏

@@ -10,44 +10,44 @@ namespace InkCanvasNext;
 
 public partial class InkCanvasNext
 {
-    private Point shapeStart;
-    private Point shapeEnd;
-    private ShapeKind shapeKind;
-    private bool shapeActive;
     private SolidColorBrush? shapeBrush;
     private Color shapeBrushColor;
 
-    private void StartShape(Point point)
+    private void StartShape(PrimaryState primary, int pointerId, Point point)
     {
-        shapeStart = point;
-        shapeEnd = point;
-        shapeKind = Snapshot.ShapeKind;
-        shapeActive = true;
-        ShowShapePreview( );
+        var shape = new ShapeDraft
+        {
+            PointerId = pointerId,
+            Start = point,
+            End = point,
+            Kind = Snapshot.ShapeKind
+        };
+        primary.Shape = shape;
+        ShowShapePreview(shape);
     }
 
-    private void UpdateShape(Point point)
+    private void UpdateShape(int pointerId, Point point)
     {
-        if (!shapeActive)
+        if (Session?.Primary?.Shape is not { } shape || shape.PointerId != pointerId)
         {
             return;
         }
 
-        shapeEnd = ShapeEnd(shapeKind, shapeStart, point, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
-        ShowShapePreview( );
+        shape.End = ShapeEnd(shape.Kind, shape.Start, point, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+        ShowShapePreview(shape);
     }
 
     private void CommitShape( )
     {
-        if (!shapeActive)
+        if (Session?.Primary is not { } primary || primary.Shape is not { } shape)
         {
             return;
         }
 
-        shapeActive = false;
+        primary.Shape = null;
         ShapePreviewPolyline.Visibility = Visibility.Collapsed;
 
-        if (Distance(shapeStart, shapeEnd) < ShapeCommitMinDistance)
+        if (Distance(shape.Start, shape.End) < ShapeCommitMinDistance)
         {
             return;
         }
@@ -56,7 +56,7 @@ public partial class InkCanvasNext
         attributes.FitToCurve = false;
         attributes.IsHighlighter = false;
 
-        var outline = ShapeOutline(shapeKind, shapeStart, shapeEnd);
+        var outline = ShapeOutline(shape.Kind, shape.Start, shape.End);
         var points = new StylusPointCollection(outline.Length);
         foreach (var point in outline)
         {
@@ -68,15 +68,19 @@ public partial class InkCanvasNext
 
     private void CancelShape( )
     {
-        shapeActive = false;
+        if (Session?.Primary is { } primary)
+        {
+            primary.Shape = null;
+        }
+
         ShapePreviewPolyline.Visibility = Visibility.Collapsed;
     }
 
-    private void ShowShapePreview( )
+    private void ShowShapePreview(ShapeDraft shape)
     {
         var attributes = InnerCanvas.DefaultDrawingAttributes;
 
-        ShapePreviewPolyline.Points = [.. ShapeOutline(shapeKind, shapeStart, shapeEnd)];
+        ShapePreviewPolyline.Points = [.. ShapeOutline(shape.Kind, shape.Start, shape.End)];
         ShapePreviewPolyline.Stroke = ShapeBrush(attributes.Color);
         ShapePreviewPolyline.StrokeThickness = Math.Max(attributes.Width, ShapeMinStrokeWidth);
         ShapePreviewPolyline.Visibility = Visibility.Visible;
@@ -122,7 +126,7 @@ public partial class InkCanvasNext
         var dx = end.X - start.X;
         var dy = end.Y - start.Y;
         var angle = Math.Atan2(dy, dx);
-        var snapped = Math.Round(angle / (Math.PI / 4)) * (Math.PI / 4);
+        var snapped = Math.Round(angle / ShapeSnapAngle) * ShapeSnapAngle;
         var length = Math.Sqrt(dx * dx + dy * dy);
         return new Point(start.X + length * Math.Cos(snapped), start.Y + length * Math.Sin(snapped));
     }

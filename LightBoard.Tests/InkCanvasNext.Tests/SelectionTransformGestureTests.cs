@@ -59,7 +59,7 @@ public class SelectionTransformGestureTests
             b.Down(host.Target, new Point(300, 100));
 
             b.Up(host.Target, new Point(300, 100));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             a.Move(host.Target, new Point(210, 110));
             a.Up(host.Target, new Point(210, 110));
@@ -132,7 +132,7 @@ public class SelectionTransformGestureTests
             a.Down(host.Target, new Point(200, 100));
             b.Down(host.Target, new Point(205, 100));
             c.Down(host.Target, new Point(210, 100));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             a.Move(host.Target, new Point(250, 100));
             a.Up(host.Target, new Point(250, 100));
@@ -155,17 +155,17 @@ public class SelectionTransformGestureTests
 
             var a = host.Device( );
             a.Down(host.Target, new Point(200, 100));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             // 第二指落在选区外：横跨内外，不升级为双指变换
             var b = host.Device( );
             b.Down(host.Target, new Point(500, 100));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             // 第三指仍在选区外：横跨内外，不迁入平移评估
             var c = host.Device( );
             c.Down(host.Target, new Point(505, 100));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             a.Move(host.Target, new Point(250, 100));
             a.Up(host.Target, new Point(250, 100));
@@ -191,11 +191,11 @@ public class SelectionTransformGestureTests
             var inside = host.Device( );
 
             outside.Down(host.Target, new Point(600, 600));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
             Assert.NotNull(host.Canvas.GetSelectionScreenBounds(host.Canvas));
 
             inside.Down(host.Target, new Point(250, 105));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             inside.Move(host.Target, new Point(290, 105));
             inside.Up(host.Target, new Point(290, 105));
@@ -220,14 +220,14 @@ public class SelectionTransformGestureTests
             var outside = new Point(600, 600);
 
             a.Down(host.Target, outside);
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             b.Down(host.Target, TestPoints.CloseTo(host, outside));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Up(host.Target, outside);
             b.Up(host.Target, TestPoints.CloseTo(host, outside));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.NotNull(host.Canvas.GetSelectionScreenBounds(host.Canvas));
         });
     }
@@ -246,7 +246,7 @@ public class SelectionTransformGestureTests
 
             host.Canvas.ResetTouchState( );
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.True(host.Canvas.CanUndo);
 
             host.Canvas.Undo( );
@@ -269,7 +269,7 @@ public class SelectionTransformGestureTests
             a.Down(host.Target, new Point(200, 100));
             outside.Down(host.Target, new Point(600, 600));
             c.Down(host.Target, new Point(300, 100));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             a.Up(host.Target, new Point(200, 100));
             c.Move(host.Target, new Point(340, 100));
@@ -295,16 +295,16 @@ public class SelectionTransformGestureTests
 
             var a = host.Device( );
             a.Down(host.Target, handle);
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             var bPoint = TestPoints.CloseTo(host, handle);
             var cPoint = TestPoints.CloseTo(host, bPoint);
             var b = host.Device( );
             var c = host.Device( );
             b.Down(host.Target, bPoint);
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
             c.Down(host.Target, cPoint);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Up(host.Target, handle);
             b.Up(host.Target, bPoint);

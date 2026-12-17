@@ -30,9 +30,10 @@ public partial class InkCanvasNext
                 return EmptyPalmDebug( );
             }
 
-            var geometry = GetPalmGeometry( );
-            var final = areaEraseCycle && frozenPalmDiameter > 0
-                ? frozenPalmDiameter
+            var erase = Session?.Erase ?? new EraseState( );
+            var geometry = GetPalmGeometry(erase);
+            var final = erase is { AreaEraseCycle: true, FrozenPalmDiameter: > 0 }
+                ? erase.FrozenPalmDiameter
                 : geometry.RawDiameter;
 
             return new(
@@ -45,7 +46,7 @@ public partial class InkCanvasNext
                 geometry.AreaDiameter,
                 geometry.EnvelopeDiameter,
                 final,
-                areaEraseCycle,
+                erase.AreaEraseCycle,
                 options.PalmMinWidth,
                 options.PalmMinHeight);
         }

@@ -147,6 +147,11 @@ public partial class InkCanvasNext
     /// 箭翼相对箭杆的夹角，弧度
     /// </summary>
     public const double ArrowHeadAngle = Math.PI / 6;
+
+    /// <summary>
+    /// 直线与箭头按住 Shift 时的角度吸附步长，弧度
+    /// </summary>
+    public const double ShapeSnapAngle = Math.PI / 4;
 }
 
 internal sealed partial class SelectionVisual

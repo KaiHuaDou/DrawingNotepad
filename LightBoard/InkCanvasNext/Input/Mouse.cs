@@ -59,7 +59,7 @@ public partial class InkCanvasNext
         }
 
         // 触摸手势进行中不接受鼠标序列；单指针会话由合成触点进入状态机
-        if (State != TouchState.Idle || touches.Count > 0)
+        if (HasSession || touches.Count > 0)
         {
             e.Handled = true;
             return;

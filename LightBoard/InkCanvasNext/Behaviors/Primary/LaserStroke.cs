@@ -11,7 +11,7 @@ namespace InkCanvasNext;
 /// </summary>
 internal sealed class LaserStroke
 {
-    internal const int ChunkPoints = 16;
+    internal const int LaserChunkPoints = 16;
 
     /// <summary>
     /// 采样点去重距离的平方，0.5 内容 DIP
@@ -76,7 +76,7 @@ internal sealed class LaserStroke
             return;
         }
 
-        if (chunk is null || chunk.Points.Count >= ChunkPoints)
+        if (chunk is null || chunk.Points.Count >= LaserChunkPoints)
         {
             var carry = chunk?.Points[^1];
             chunk = new LaserChunk(layer, transform);

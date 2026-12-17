@@ -15,7 +15,7 @@ public partial class InkCanvasNext
         set
         {
             var prefetch = CanRebase && !IsEdgeScrolling;
-            ApplyView(value, prefetch, prefetch);
+            WriteExternalView(value, prefetch, prefetch);
         }
     }
 
@@ -31,7 +31,21 @@ public partial class InkCanvasNext
     /// </summary>
     public void PanViewport(Vector viewportDelta)
     {
-        ApplyView(CurrentView.Pan(viewportDelta), prefetchRightBottom: false, prefetchLeftTop: false);
+        WriteExternalView(CurrentView.Pan(viewportDelta), prefetchRightBottom: false, prefetchLeftTop: false);
+    }
+
+    /// <summary>
+    /// 外部写入视口的统一入口：写入后视图确有变化且存在会话时，通知当前行为重建基线
+    /// </summary>
+    private void WriteExternalView(View view, bool prefetchRightBottom = true, bool prefetchLeftTop = true)
+    {
+        var previous = CurrentView;
+        ApplyView(view, prefetchRightBottom, prefetchLeftTop);
+
+        if (CurrentView != previous && Session is not null)
+        {
+            OnExternalViewChanged(previous, CurrentView);
+        }
     }
 
     /// <summary>

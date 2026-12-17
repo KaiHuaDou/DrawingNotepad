@@ -21,7 +21,7 @@ public class ShapeTouchTests
     }
 
     [Fact]
-    public void Draw_SecondFinger_CommitsShapeAndTurnsMultiDraw( )
+    public void Draw_SecondFinger_ShapeStaysOwnedByFirstPointer( )
     {
         StaTest.Run(( ) =>
         {
@@ -34,28 +34,24 @@ public class ShapeTouchTests
             finger1.Move(host.Target, TestPoints.BeyondDisplacement(host, P1)); // EvalDraw -> Draw，形状在途
             finger2.Down(host.Target, TestPoints.CloseTo(host, P1));
 
-            // 第二指落下即升级 MultiDraw（擦除模式外）：在途形状按预览提交，两指转入多指画笔
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            // 附加指没有输出也不触发提交，形状草稿仍由开始草稿的指针驱动
+            Assert.True(SessionAssert.Draw(host.Canvas));
 
             finger2.Move(host.Target, Stray2);
             finger2.Up(host.Target, Stray2);
+            Assert.Empty(host.Canvas.Strokes);
             finger1.Move(host.Target, End1);
             finger1.Up(host.Target, End1);
 
-            // 形状笔画（P1 -> TestPoints.BeyondDisplacement(host, P1)）先提交；f2 抬起后仍留在 MultiDraw，
-            // f1 继续画到 End1，抬手时提交自己的多指笔画
-            Assert.Equal(3, host.Canvas.Strokes.Count);
-            Assert.Equal(P1, host.Canvas.Strokes[0].StylusPoints[0].ToPoint( ));
-            Assert.Equal(TestPoints.BeyondDisplacement(host, P1), EndOf(host.Canvas.Strokes[0]));
-            Assert.Equal(TestPoints.CloseTo(host, P1), host.Canvas.Strokes[1].StylusPoints[0].ToPoint( ));
-            Assert.Equal(Stray2, EndOf(host.Canvas.Strokes[1]));
-            Assert.Equal(End1, EndOf(host.Canvas.Strokes[2]));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            var stroke = Assert.Single(host.Canvas.Strokes);
+            Assert.Equal(P1, stroke.StylusPoints[0].ToPoint( ));
+            Assert.Equal(End1, EndOf(stroke));
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
     [Fact]
-    public void Draw_MoreFingers_AllTurnMultiDraw( )
+    public void Draw_MoreFingers_ShapeCommitsOnOwnerLift( )
     {
         StaTest.Run(( ) =>
         {
@@ -73,15 +69,15 @@ public class ShapeTouchTests
             finger1.Move(host.Target, End1);
             finger1.Up(host.Target, End1);
 
-            // 形状按预览提交（P1 -> TestPoints.BeyondDisplacement(host, P1)）；f1 的多指笔画续接到 End1；f2/f3 仍在途不提交
-            Assert.Equal(2, host.Canvas.Strokes.Count);
-            Assert.Equal(P1, host.Canvas.Strokes[0].StylusPoints[0].ToPoint( ));
-            Assert.Equal(End1, EndOf(host.Canvas.Strokes[1]));
+            // 附加指没有输出，所属指抬手按终点提交形状
+            var stroke = Assert.Single(host.Canvas.Strokes);
+            Assert.Equal(P1, stroke.StylusPoints[0].ToPoint( ));
+            Assert.Equal(End1, EndOf(stroke));
         });
     }
 
     [Fact]
-    public void Draw_SecondFinger_CommitsCircle( )
+    public void Draw_SecondFinger_CircleCommitsOnOwnerLift( )
     {
         StaTest.Run(( ) =>
         {
@@ -97,9 +93,10 @@ public class ShapeTouchTests
             finger1.Up(host.Target, new Point(200, 100));
             finger2.Up(host.Target, Stray2);
 
-            // 圆形笔画（CircleSegments + 1 点）按预览提交，另有两指的多指笔画
-            Assert.Equal(3, host.Canvas.Strokes.Count);
-            Assert.Contains(host.Canvas.Strokes, stroke => stroke.StylusPoints.Count == InkCanvasNext.CircleSegments + 1);
+            // 附加指没有输出，所属指抬手提交唯一的圆形笔画
+            var stroke = Assert.Single(host.Canvas.Strokes);
+            Assert.Equal(InkCanvasNext.CircleSegments + 1, stroke.StylusPoints.Count);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -132,7 +129,7 @@ public class ShapeTouchTests
             host.Device( ).Down(host.Target, TestPoints.CloseTo(host, P1));
 
             // 未移动即落第二指：捏合缩放优先，形状预览放弃
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
         });
     }

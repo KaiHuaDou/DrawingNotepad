@@ -123,16 +123,16 @@ public class OperationTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            var cluster = TestPoints.CloseCluster(host, Palm, 5);
-            var center = cluster[2];
-            host.Canvas.Strokes.Add(HorizontalLine(center.Y, center.X, TestPoints.Spacing(host) / 16));
+            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseArea };
+            var step = TestPoints.Spacing(host) + 1;
+            host.Canvas.Strokes.Add(HorizontalLine(Palm.Y, Palm.X, TestPoints.Spacing(host) / 16));
             var operations = Track(host);
 
             var fingers = new List<MockTouchDevice>( );
-            foreach (var point in cluster)
+            for (var i = 0; i < 5; i++)
             {
                 var finger = host.Device( );
-                finger.Down(host.Target, point);
+                finger.Down(host.Target, new Point(Palm.X + (i - 2) * step, Palm.Y));
                 fingers.Add(finger);
             }
 

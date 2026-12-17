@@ -178,6 +178,29 @@ public partial class InkCanvasNext
         return m;
     }
 
+    /// <summary>
+    /// 视图被外部写入后按当前触点重建手势原点，清空段内基线矩阵
+    /// </summary>
+    private void RebaseSelectionGesture( )
+    {
+        switch (selectionGesture)
+        {
+            case SelectionGesture.Move:
+            case SelectionGesture.Scale:
+            case SelectionGesture.Rotate:
+                selectionStartPoint = GetDriverCanvasPoint( );
+                selectionAbs = Matrix.Identity;
+                selectionBoundsBase = selection.Bounds;
+                break;
+
+            case SelectionGesture.Pinch:
+                RefreshPinchBaseline( );
+                selectionAbs = Matrix.Identity;
+                selectionBoundsBase = selection.Bounds;
+                break;
+        }
+    }
+
     // 帧节拍：位移按渲染帧合并
 
     /// <summary>

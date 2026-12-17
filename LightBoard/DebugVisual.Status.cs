@@ -12,9 +12,7 @@ internal sealed partial class DebugVisual
 {
     private static StatusGroup[] BuildStatus(CanvasStatus status)
     {
-        // 指距与位移只在平移组内有意义；其余状态用占位符，避免误读上一次手势的残留值
-        var panGroup = status.State is TouchState.EvalPan or TouchState.PanZoom or TouchState.Pan;
-        var panning = status.State is TouchState.EvalPan or TouchState.Pan;
+        var view = status.Kind == BehaviorKind.ViewTransform;
         var tool = status.Tool;
         var pen = status.Pen;
         var palm = status.Palm;
@@ -22,12 +20,17 @@ internal sealed partial class DebugVisual
         return
         [
             new("手势", [
-                new("State", status.State.ToString( )),
+                new("Kind", status.Kind?.ToString( ) ?? Dash),
+                new("Phase", status.Phase?.ToString( ) ?? Dash),
+                new("Source", status.Source?.ToString( ) ?? Dash),
+                new("CustomPipeline", YesNo(status.CustomPipeline)),
+                new("Pointers", $"{status.Pointers}"),
                 new("IsGestureActive", YesNo(status.IsGestureActive)),
-                new("zoomLocked", panGroup ? YesNo(status.ZoomLocked) : Dash),
-                new("distance", panGroup ? $"{status.Distance:0.0} DIP" : Dash),
-                new("distance0", panGroup ? $"{status.Distance0:0.0} DIP" : Dash),
-                new("PanDisplacement", panning ? $"({status.Pan.X:0.0}, {status.Pan.Y:0.0})" : Dash),
+                new("LockKind", status.LockKind.ToString( )),
+                new("zoomLocked", view ? YesNo(status.ZoomLocked) : Dash),
+                new("distance", view ? $"{status.Distance:0.0} DIP" : Dash),
+                new("distance0", view ? $"{status.Distance0:0.0} DIP" : Dash),
+                new("PanDisplacement", view ? $"({status.Pan.X:0.0}, {status.Pan.Y:0.0})" : Dash),
             ]),
             new("状态特征", [
                 new("BlocksNativeInput", YesNo(status.Traits.BlocksNativeInput)),
@@ -106,10 +109,29 @@ internal sealed partial class DebugVisual
     private CanvasStatus ReadStatus( )
     {
         var a = canvas.DrawingAttributes.DrawingAttributes;
+        var session = canvas.Session;
         return new(
-            canvas.ActiveTouchCount, canvas.Strokes.Count, canvas.CurrentScale,
-            canvas.State, canvas.IsGestureActive, canvas.ZoomLocked, canvas.PinchDistance, canvas.PinchDistance0, canvas.PanDisplacement, canvas.Snapshot, canvas.Traits, canvas.PalmDebug,
-            canvas.CanvasSize, canvas.ViewportSize, canvas.OffsetX, canvas.OffsetY,
+            canvas.ActiveTouchCount,
+            canvas.Strokes.Count,
+            canvas.CurrentScale,
+            session?.Kind,
+            session?.Phase,
+            session?.Kind == BehaviorKind.Erase ? session.Erase?.Source : null,
+            session?.Primary?.CustomPipeline ?? false,
+            session?.Pointers.Count ?? 0,
+            canvas.LockKind,
+            canvas.IsGestureActive,
+            canvas.ZoomLocked,
+            canvas.PinchDistance,
+            canvas.PinchDistance0,
+            canvas.PanDisplacement,
+            canvas.Snapshot,
+            canvas.Traits,
+            canvas.PalmDebug,
+            canvas.CanvasSize,
+            canvas.ViewportSize,
+            canvas.OffsetX,
+            canvas.OffsetY,
             new PenStatus(a.Color, a.Width, a.Height, a.StylusTip, a.StylusTipTransform, a.FitToCurve, a.IgnorePressure, a.IsHighlighter));
     }
 
@@ -119,5 +141,27 @@ internal sealed partial class DebugVisual
 
     private readonly record struct PenStatus(Color Color, double Width, double Height, StylusTip StylusTip, Matrix Transform, bool FitToCurve, bool IgnorePressure, bool IsHighlighter);
 
-    private readonly record struct CanvasStatus(int Touches, int Strokes, double Scale, TouchState State, bool IsGestureActive, bool ZoomLocked, double Distance, double Distance0, Vector Pan, ToolSnapshot Tool, StateTraits Traits, PalmDebugSnapshot Palm, Size CanvasSize, Size ViewportSize, double OffsetX, double OffsetY, PenStatus Pen);
+    private readonly record struct CanvasStatus(
+        int Touches,
+        int Strokes,
+        double Scale,
+        BehaviorKind? Kind,
+        SessionPhase? Phase,
+        EraseSource? Source,
+        bool CustomPipeline,
+        int Pointers,
+        ViewLockKind LockKind,
+        bool IsGestureActive,
+        bool ZoomLocked,
+        double Distance,
+        double Distance0,
+        Vector Pan,
+        ToolSnapshot Tool,
+        SessionTraits Traits,
+        PalmDebugSnapshot Palm,
+        Size CanvasSize,
+        Size ViewportSize,
+        double OffsetX,
+        double OffsetY,
+        PenStatus Pen);
 }

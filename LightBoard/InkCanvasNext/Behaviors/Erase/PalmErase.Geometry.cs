@@ -21,6 +21,14 @@ internal readonly record struct PalmGeometry(
 
 public partial class InkCanvasNext
 {
+    private const double PalmDiagonalTier1 = 300;
+    private const double PalmDiagonalTier1Ratio = 1.5;
+    private const double PalmDiagonalTier2 = 720;
+    private const double PalmDiagonalTier2Ratio = 2.2;
+    private const double PalmDiagonalTier3 = 1000;
+    private const double PalmDiagonalTier3Ratio = 2.85;
+    private const double PalmDiagonalFallbackRatio = 3.5;
+
     /// <summary>
     /// 手掌簇的包围盒，尺寸参与边界计算
     /// </summary>
@@ -93,10 +101,10 @@ public partial class InkCanvasNext
     {
         return diagonal switch
         {
-            < 300 => 1.5,
-            < 720 => 2.2,
-            < 1000 => 2.85,
-            _ => 3.5,
+            < PalmDiagonalTier1 => PalmDiagonalTier1Ratio,
+            < PalmDiagonalTier2 => PalmDiagonalTier2Ratio,
+            < PalmDiagonalTier3 => PalmDiagonalTier3Ratio,
+            _ => PalmDiagonalFallbackRatio,
         };
     }
 }

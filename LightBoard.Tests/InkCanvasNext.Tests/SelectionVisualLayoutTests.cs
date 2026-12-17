@@ -27,7 +27,7 @@ public class SelectionVisualLayoutTests
             // 第二指并入把套索交给双指缩放：本次路径放弃，图层清空
             var second = host.Device( );
             second.Down(host.Target, TestPoints.CloseTo(host, new Point(60, 60)));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.False(HasVisiblePixel(host), "放弃的套索不应留在画面上");
         });
     }

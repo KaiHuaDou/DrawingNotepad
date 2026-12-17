@@ -30,13 +30,13 @@ public class PanZoomGestureTests
             var b = host.Device( );
             a.Down(host.Target, P1);           // (100, 100)
             b.Down(host.Target, baseB);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.Equal(1.0, host.Canvas.CurrentScale);
 
             // 两指围绕初始中点对称张开，中点位移为 0，不触发位移锁死
             a.Move(host.Target, new Point(P1.X - 20, P1.Y - 20));
             b.Move(host.Target, new Point(baseB.X + 20, baseB.Y + 20));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.True(host.Canvas.CurrentScale > 1.0, "对称张开应放大画布");
         });
     }
@@ -59,7 +59,7 @@ public class PanZoomGestureTests
             var b = host.Device( );
             a.Down(host.Target, baseA);
             b.Down(host.Target, baseB);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.Equal(1.0, host.Canvas.CurrentScale);
 
             // 两指同向上移超过平移锁死阈值：视为纯平移，缩放锁死
@@ -92,7 +92,7 @@ public class PanZoomGestureTests
             var b = host.Device( );
             a.Down(host.Target, baseA);
             b.Down(host.Target, baseB);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.Equal(1.0, host.Canvas.CurrentScale);
 
             // 收拢一帧：间距降至初始与锁死阈值之间，且中点位移低于平移锁死阈值 → 先产生缩放
@@ -128,7 +128,7 @@ public class PanZoomGestureTests
             var b = host.Device( );
             a.Down(host.Target, baseA);
             b.Down(host.Target, baseB);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             // 对称张开：中点不动不触发平移锁死，缩放等于末帧指距与基线之比
             a.Move(host.Target, new Point(baseA.X - 5, baseA.Y));

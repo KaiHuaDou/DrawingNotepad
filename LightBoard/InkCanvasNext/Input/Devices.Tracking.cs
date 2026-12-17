@@ -48,7 +48,7 @@ public partial class InkCanvasNext
         {
             TrackTouchUp(device.Id);
             UnsubscribeDeactivated(device);
-            UpdateState( );
+            UpdateSession( );
         }
     }
 
@@ -71,6 +71,7 @@ public partial class InkCanvasNext
     private void TrackTouchDown(int id, TouchDevice device, Point position, Size size, bool isPalm)
     {
         touches[id] = new TouchContact(device, position, size, isPalm ? TouchKind.Palm : TouchKind.Finger);
+        Session?.Pointers.Add(id);
 
         if (isPalm)
         {
@@ -79,11 +80,11 @@ public partial class InkCanvasNext
 
         touchStarts[id] = position;
 
-        if (State is TouchState.EvalPan or TouchState.Pan or TouchState.PanZoom)
+        if (Session is { Kind: BehaviorKind.ViewTransform })
         {
-            InitGesture( );
+            RebaseViewGesture( );
         }
-        else if (State == TouchState.Selection)
+        else if (Session is { Kind: BehaviorKind.SelectionTransform })
         {
             RefreshSelectionGesture( );
         }
@@ -98,18 +99,19 @@ public partial class InkCanvasNext
 
         touches.Remove(id);
         touchStarts.Remove(id);
+        Session?.Pointers.Remove(id);
 
-        // 手掌触点不参与手势基线；其移除只影响面积通道，由 UpdateState/UpdateAreaEraser 处理
+        // 手掌触点不参与手势基线；其移除只影响面积通道，由 UpdateSession/UpdateAreaEraser 处理
         if (!wasFinger)
         {
             return;
         }
 
-        if (State is TouchState.EvalPan or TouchState.Pan or TouchState.PanZoom)
+        if (Session is { Kind: BehaviorKind.ViewTransform })
         {
-            InitGesture( );
+            RebaseViewGesture( );
         }
-        else if (State == TouchState.Selection)
+        else if (Session is { Kind: BehaviorKind.SelectionTransform })
         {
             RefreshSelectionGesture( );
 

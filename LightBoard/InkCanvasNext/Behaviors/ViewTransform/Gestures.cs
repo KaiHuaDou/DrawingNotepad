@@ -14,9 +14,14 @@ public partial class InkCanvasNext
     private double initialScale = 1.0;
 
     /// <summary>
-    /// 本次手势是否已锁定缩放：两指位移或指距越过阈值后只平移不缩放
+    /// 本次视口会话的缩放锁
     /// </summary>
-    internal bool ZoomLocked { get; private set; }
+    internal ViewLockKind LockKind { get; private set; }
+
+    /// <summary>
+    /// 本次视口会话是否已锁定缩放
+    /// </summary>
+    internal bool ZoomLocked => LockKind != ViewLockKind.None;
 
     /// <summary>
     /// 当前两指距离，视口 DIP；不足两指时为 0
@@ -36,11 +41,20 @@ public partial class InkCanvasNext
     internal double PinchDistance0 { get; private set; }
 
     /// <summary>
-    /// 本次平移的累计手指位移，视口 DIP；从进入平移组起算，方向与手指移动一致
+    /// 本次平移的累计手指位移，视口 DIP；从进入视口会话起算，方向与手指移动一致
     /// </summary>
     internal Vector PanDisplacement { get; private set; }
 
     private void InitGesture( )
+    {
+        LockKind = ViewLockKind.None;
+        RebaseViewGesture( );
+    }
+
+    /// <summary>
+    /// 以当前视图与主触点重取基线，保留缩放锁
+    /// </summary>
+    private void RebaseViewGesture( )
     {
         (var first, var second) = GetMajorTouches(touches);
         if (first is null)
@@ -52,26 +66,43 @@ public partial class InkCanvasNext
         PinchDistance0 = second is null ? 0 : Distance(first.Value, second.Value);
         initialScale = CurrentScale;
         panZoomAnchor = second is null ? first.Value : MidPoint(first.Value, second.Value);
-        ZoomLocked = false;
     }
 
-    private void PanZoom( )
+    /// <summary>
+    /// 统一视口变换：两指且未锁定时缩放平移，其余情况平移
+    /// </summary>
+    private void UpdateViewTransform( )
     {
         (var first, var second) = GetMajorTouches(touches);
-        var firstPoint = first!.Value;
-
-        var span2 = second is null ? 0.0 : Distance2(firstPoint, second.Value);
-        var displ2 = second is null ? 0.0 : Distance2(MidPoint(firstPoint, second.Value), panZoomAnchor);
-
-        if (!ZoomLocked && (displ2 > options.PanZoomDisplaceThreshold2 || span2 < options.PinchLockDistance2))
+        if (first is null)
         {
-            ZoomLocked = true;
+            return;
+        }
+
+        var fingerCount = CountTouches(touches).Fingers;
+        if (fingerCount == 2 && second is not null && LockKind == ViewLockKind.None)
+        {
+            UpdatePinchTransform(first.Value, second.Value);
+            return;
+        }
+
+        UpdatePanTransform(first.Value);
+    }
+
+    private void UpdatePinchTransform(Point firstPoint, Point secondPoint)
+    {
+        var span2 = Distance2(firstPoint, secondPoint);
+        var displ2 = Distance2(MidPoint(firstPoint, secondPoint), panZoomAnchor);
+
+        if (displ2 > options.PanZoomDisplaceThreshold2 || span2 < options.PinchLockDistance2)
+        {
+            LockKind = ViewLockKind.Irreversible;
         }
 
         var current = CurrentView;
 
         double targetScale;
-        if (ZoomLocked)
+        if (LockKind != ViewLockKind.None)
         {
             targetScale = current.Scale;
         }
@@ -94,18 +125,12 @@ public partial class InkCanvasNext
         panPoint0 = firstPoint;
     }
 
-    private void Pan( )
+    private void UpdatePanTransform(Point firstPoint)
     {
-        (var first, _) = GetMajorTouches(touches);
-        if (first is null)
-        {
-            return;
-        }
-
         // 位移按手指移动方向累计（与 PanBy 的视口增量互为相反数）
-        PanDisplacement += first.Value - panPoint0;
-        PanBy(panPoint0 - first.Value);
-        panPoint0 = first.Value;
+        PanDisplacement += firstPoint - panPoint0;
+        PanBy(panPoint0 - firstPoint);
+        panPoint0 = firstPoint;
     }
 
     /// <summary>

@@ -247,10 +247,13 @@ public partial class InkCanvasNext
         var t = Math.Min(1, clock.Elapsed.TotalSeconds / EdgeScrollSeconds);
         var k = t * t * (3 - 2 * t);
 
-        CurrentView = new View(
-            edgeScrollTo.Scale,
-            edgeScrollFrom.OffsetX + (edgeScrollTo.OffsetX - edgeScrollFrom.OffsetX) * k,
-            edgeScrollFrom.OffsetY + (edgeScrollTo.OffsetY - edgeScrollFrom.OffsetY) * k);
+        WriteExternalView(
+            new View(
+                edgeScrollTo.Scale,
+                edgeScrollFrom.OffsetX + (edgeScrollTo.OffsetX - edgeScrollFrom.OffsetX) * k,
+                edgeScrollFrom.OffsetY + (edgeScrollTo.OffsetY - edgeScrollFrom.OffsetY) * k),
+            prefetchRightBottom: false,
+            prefetchLeftTop: false);
 
         if (t >= 1)
         {

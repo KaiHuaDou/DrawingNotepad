@@ -151,7 +151,7 @@ public partial class InkCanvasNext
     public double CurrentScale
     {
         get => CanvasScale.ScaleX;
-        set => ApplyView(CurrentView with { Scale = value }, prefetchRightBottom: false, prefetchLeftTop: false);
+        set => WriteExternalView(CurrentView with { Scale = value }, prefetchRightBottom: false, prefetchLeftTop: false);
     }
 
     /// <summary>
@@ -164,7 +164,7 @@ public partial class InkCanvasNext
         {
             if (double.IsFinite(value))
             {
-                ApplyView(CurrentView with { OffsetX = value }, prefetchRightBottom: false, prefetchLeftTop: false);
+                WriteExternalView(CurrentView with { OffsetX = value }, prefetchRightBottom: false, prefetchLeftTop: false);
             }
         }
     }
@@ -179,7 +179,7 @@ public partial class InkCanvasNext
         {
             if (double.IsFinite(value))
             {
-                ApplyView(CurrentView with { OffsetY = value }, prefetchRightBottom: false, prefetchLeftTop: false);
+                WriteExternalView(CurrentView with { OffsetY = value }, prefetchRightBottom: false, prefetchLeftTop: false);
             }
         }
     }

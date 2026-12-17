@@ -31,7 +31,7 @@ public partial class InkCanvasNext
 
         SealEraseBatch( );
         eraser.End( );
-        EndAreaEraseCycle( );
+        EndAreaEraseCycle(Session?.Erase);
 
         if (active)
         {
@@ -39,41 +39,34 @@ public partial class InkCanvasNext
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool IsAreaEraserActive(TouchState state)
-    {
-        var traits = TraitsOf(state);
-        return traits.PalmErase || (Snapshot.IsAreaErase && traits.AreaEraseHost);
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void UpdateAreaEraser( )
     {
-        if (!IsAreaEraserActive(State))
+        if (!UsesEraserCycle(Session))
         {
             EndEraserCycle( );
             return;
         }
 
-        if (State == TouchState.Eraser)
+        if (IsPalmEraseSession && Session?.Erase is { } erase)
         {
             var (fingerCount, palmCount) = CountTouches(touches);
 
             if (palmCount > 0)
             {
-                var geometry = GetPalmGeometry( );
-                var restart = !areaEraseCycle || geometry.ClusterSignature != areaClusterSignature;
+                var geometry = GetPalmGeometry(erase);
+                var restart = !erase.AreaEraseCycle || geometry.ClusterSignature != erase.AreaClusterSignature;
 
                 // 手掌簇组成变化（新掌落下、种子掌抬起、碎片合并）意味着擦除主体换了：
                 // 命中测试器不能沿旧中心到新中心的线段扫过，必须在新中心原地重建；
                 // 同时重开调整窗口，让新主体重新决定直径
                 if (restart)
                 {
-                    BeginAreaEraseCycle( );
-                    areaClusterSignature = geometry.ClusterSignature;
+                    BeginAreaEraseCycle(erase);
+                    erase.AreaClusterSignature = geometry.ClusterSignature;
                 }
 
-                eraser.Diameter = ResolvePalmDiameter(geometry);
+                eraser.Diameter = ResolvePalmDiameter(erase, geometry);
                 eraser.Show(geometry.Center);
 
                 if (restart && eraser.Active)
@@ -86,7 +79,7 @@ public partial class InkCanvasNext
             }
 
             // 面积周期里手掌抬走后剩余手指停止擦除；手指也空时同样结束，避免空集合落到原点
-            if (areaEraseUsed || fingerCount == 0)
+            if (erase.AreaEraseUsed || fingerCount == 0)
             {
                 EndEraserCycle( );
                 return;

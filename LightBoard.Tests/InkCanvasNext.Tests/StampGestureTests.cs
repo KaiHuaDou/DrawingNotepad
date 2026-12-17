@@ -30,11 +30,11 @@ public class StampGestureTests
             var farPoint = TestPoints.FarFrom(host, P1);
             a.Down(host.Target, P1);
             b.Down(host.Target, farPoint);
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
 
             a.Up(host.Target, P1);
             b.Up(host.Target, farPoint);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
         });
     }
