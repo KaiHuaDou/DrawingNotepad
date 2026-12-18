@@ -45,11 +45,6 @@ internal readonly record struct SessionTraits(
 
 public partial class InkCanvasNext
 {
-    /// <summary>
-    /// 最早会话的特征；多会话下仅用于调试展示，不参与行为判定
-    /// </summary>
-    internal SessionTraits Traits => Session is { } session ? session.Traits : default;
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool UsesEraserCycle(InputSession? state)
     {

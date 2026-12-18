@@ -14,8 +14,6 @@ public partial class InkCanvasNext
 
     internal bool HasSession => sessions.Count > 0;
 
-    internal int SessionCount => sessions.Count;
-
     /// <summary>
     /// 内容平移会改动手势基线，只在没有会话时执行
     /// </summary>

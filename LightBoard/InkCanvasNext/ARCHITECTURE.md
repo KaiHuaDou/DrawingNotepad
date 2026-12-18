@@ -52,6 +52,7 @@ WPF Preview Events
 | `Core/EditingMode.cs` | `PenInverted`、`ActiveEditingMode` 与反转笔的 `EditingModeInverted` 映射 |
 | `Core/Touches.cs` | 触点集合上的纯函数：计数、抓主触点、包络、最大距离、捏合点、画布坐标质心等 |
 | `Core/DrawingAttributesNext.cs` | 工具配置（模式、形状、图章、颜色、宽度等）与 `InkCanvas` 默认绘制属性同步 |
+| `Core/DebugSnapshot.cs` | 调试快照：一次读取全部会话、指针归属、工具与画布状态 |
 | `Core/Options.cs` / `Parameters.cs` | 阈值、手势参数、橡皮/笔/笔锋参数 |
 | `Input/InputArbiter.cs` | 输入优先级仲裁（Touch > Mouse > Stylus）与渲染线程过滤 |
 | `Input/Mouse.cs` | 鼠标 Preview 事件、滚轮、合成鼠标触点入口 |
@@ -75,7 +76,7 @@ WPF Preview Events
 | `History/UndoRedo*.cs` | StrokesChanged 变化归并、撤销/重做栈、擦除批次、属性变化 |
 | `Strokes.cs` / `Operations.cs` / `Commands.cs` | 笔画操作、操作完成事件、命令绑定 |
 | `Extensibility.cs` / `Automation.cs` | 对外扩展属性、自动化接口 |
-| `DebugVisual` 相关（宿主侧） | 读取 `Session` / `Traits` / `PalmDebug` 的调试可视化 |
+| `DebugVisual` 相关（宿主侧） | 读取 `DebugSnapshot` 的调试浮层 |
 
 ---
 
@@ -409,4 +410,4 @@ PreviewTouchDown
 - **Palm 仍属于 Touch 分类**：依赖触点尺寸/聚类启发式，设备不报告尺寸时退化为手指数通道。
 - **选区手势状态仍在画布字段**：`SelectionGesture`、`SelectionDriverId` 等尚未进入独立会话状态对象。
 - **`Session` 兼容属性**：返回最早创建的会话，仅用于旧测试与调试展示；新逻辑应使用 `SessionManager` 的显式查询。
-- **调试展示**：`DebugVisual` 中的 `Kind / Phase / Source / Traits` 针对最早会话，多会话时需结合 `Sessions` 数量和 `PalmDebug` 解读。
+- **调试展示**：`DebugVisual` 读取 `DebugSnapshot`，按会话展示位置、特征、指针与行为状态。

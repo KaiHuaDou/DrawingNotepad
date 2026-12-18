@@ -7,43 +7,6 @@ namespace InkCanvasNext;
 
 public partial class InkCanvasNext
 {
-    /// <summary>
-    /// 当前视口会话的缩放锁；无视口会话时为 None
-    /// </summary>
-    internal ViewLockKind LockKind => ViewSession?.View?.LockKind ?? ViewLockKind.None;
-
-    /// <summary>
-    /// 本次视口会话是否已锁定缩放
-    /// </summary>
-    internal bool ZoomLocked => LockKind != ViewLockKind.None;
-
-    /// <summary>
-    /// 当前两指距离，视口 DIP；不足两指时为 0
-    /// </summary>
-    internal double PinchDistance
-    {
-        get
-        {
-            if (ViewSession is not { View: not null } session)
-            {
-                return 0;
-            }
-
-            var (first, second) = GetMajorTouches(session.Contacts);
-            return first is { } a && second is { } b ? Distance(a, b) : 0;
-        }
-    }
-
-    /// <summary>
-    /// 手势基线的两指距离，视口 DIP；建立基线时不足两指为 0
-    /// </summary>
-    internal double PinchDistance0 => ViewSession?.View?.PinchDistance0 ?? 0;
-
-    /// <summary>
-    /// 本次平移的累计手指位移，视口 DIP；从进入视口会话起算，方向与手指移动一致
-    /// </summary>
-    internal Vector PanDisplacement => ViewSession?.View?.PanDisplacement ?? default;
-
     private void InitGesture(InputSession session, ViewTransformState state)
     {
         state.Reset( );
