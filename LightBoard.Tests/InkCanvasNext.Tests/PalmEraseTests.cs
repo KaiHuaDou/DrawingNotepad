@@ -192,7 +192,7 @@ public class PalmEraseTests
             palm.Down(host.Target, P1, new Size(320, 240));
 
             Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.True(host.Canvas.EraserFeedback.Width >= EraserParameters.DiameterDefault);
+            Assert.True(host.Canvas.Eraser.Diameter >= EraserParameters.DiameterDefault);
         });
     }
 
@@ -207,7 +207,7 @@ public class PalmEraseTests
             palm.Down(host.Target, P1, Palm);
             finger.Down(host.Target, P2, Finger);
 
-            var firstWidth = host.Canvas.EraserFeedback.Width;
+            var firstWidth = host.Canvas.Eraser.Diameter;
 
             palm.Up(host.Target, P1);
             Assert.True(SessionAssert.PalmErase(host.Canvas));
@@ -216,7 +216,7 @@ public class PalmEraseTests
             host.Device( ).Down(host.Target, new Point(900, 300), second);
 
             Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.True(host.Canvas.EraserFeedback.Width > firstWidth);
+            Assert.True(host.Canvas.Eraser.Diameter > firstWidth);
         });
     }
 
@@ -271,15 +271,15 @@ public class PalmEraseTests
         {
             using var host = new TouchHost( );
             host.Device( ).Down(host.Target, P1, Palm);
-            var firstWidth = host.Canvas.EraserFeedback.Width;
+            var firstWidth = host.Canvas.Eraser.Diameter;
 
             var second = new Point(900, 300);
             host.Device( ).Down(host.Target, second, new Size(700, 500));
 
-            var feedback = host.Canvas.EraserFeedback;
+            var eraser = host.Canvas.Eraser;
             Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.Equal(second.X, Canvas.GetLeft(feedback) + feedback.Width / 2, 1);
-            Assert.True(feedback.Width > firstWidth);
+            Assert.Equal(second.X, eraser.FeedbackCenter.X, 1);
+            Assert.True(eraser.Diameter > firstWidth);
         });
     }
 
@@ -406,11 +406,11 @@ public class PalmEraseTests
             var palm = host.Device( );
 
             palm.Down(host.Target, P1, new Size(320, 240));
-            var first = host.Canvas.EraserFeedback.Width;
+            var first = host.Canvas.Eraser.Diameter;
 
             palm.Move(host.Target, P1, new Size(700, 500));
 
-            Assert.Equal(first, host.Canvas.EraserFeedback.Width, 0.5);
+            Assert.Equal(first, host.Canvas.Eraser.Diameter, 0.5);
         });
     }
 

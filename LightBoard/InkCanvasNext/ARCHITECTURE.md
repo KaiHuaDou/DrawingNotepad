@@ -351,7 +351,7 @@ PreviewTouchDown
       - `multiTouchCanvas`（多指自绘输出层）
     - SelectionLayer（`Panel.ZIndex=37`）
     - ShapePreviewLayer（`Panel.ZIndex=38`）
-  - EraserOverlayCanvas（ZIndex=1，擦除反馈圆/标签）
+  - EraserLayer（`VisualCanvas`，ZIndex=1，擦除反馈圆/标签的 `DrawingVisual`）
   - PenCursorLayer（ZIndex=64，悬浮笔光标）
 
 ### 8.2 湿墨与干墨

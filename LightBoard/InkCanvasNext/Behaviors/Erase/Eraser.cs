@@ -1,273 +1,33 @@
 using System;
-using System.Collections.Generic;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Ink;
-using System.Windows.Shapes;
+using System.Windows.Media;
 
 namespace InkCanvasNext;
 
-public partial class InkCanvasNext
+internal sealed class Eraser(InkCanvasNext owner, VisualCanvas host, EraserParameters parameters)
 {
-    private readonly Eraser eraser;
+    private const double LabelFontSize = 22;
 
-    private InputSession? primaryEraserOwner;
+    private static readonly SolidColorBrush FillBrush = CreateBrush(0xAA, 0xFE, 0xFE, 0xFE);
+    private static readonly SolidColorBrush BorderBrush = CreateBrush(0xAA, 0x33, 0x33, 0x33);
+    private static readonly Pen BorderPen = CreatePen(BorderBrush, 2);
+    private static readonly SolidColorBrush LabelBrush = CreateBrush(0xFF, 0x1E, 0x1E, 0x1E);
+    private static readonly Typeface LabelTypeface = new(SystemFonts.MessageFontFamily, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
 
-    internal bool EraserActive => IsAnyEraserActive( );
-
-    internal bool EraserRecording => IsAnyEraserRecording( );
-
-    /// <summary>
-    /// 橡皮反馈圆上显示的文本；null 或空串时不显示
-    /// </summary>
-    public string? EraserLabel
-    {
-        get;
-        set
-        {
-            field = value;
-            eraser.Label = value;
-
-            foreach (var session in sessions.All)
-            {
-                if (session.Eraser is { } sessionEraser)
-                {
-                    sessionEraser.Label = value;
-                }
-            }
-        }
-    }
-
-    private bool IsAnyEraserActive( )
-    {
-        foreach (var session in sessions.All)
-        {
-            if (session.Eraser is { Active: true })
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private bool IsAnyEraserRecording( )
-    {
-        foreach (var session in sessions.All)
-        {
-            if (session.Eraser is { Recording: true })
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void UpdateEraserScale(double scale)
-    {
-        eraser.Scale = scale;
-
-        foreach (var session in sessions.All)
-        {
-            if (session.Eraser is { } sessionEraser)
-            {
-                sessionEraser.Scale = scale;
-            }
-        }
-    }
-
-    private void EnsureSessionEraser(InputSession session)
-    {
-        if (session.Eraser is not null)
-        {
-            return;
-        }
-
-        if (primaryEraserOwner is null)
-        {
-            eraser.End( );
-            eraser.Scale = CurrentScale;
-            eraser.Label = EraserLabel;
-            primaryEraserOwner = session;
-            session.Eraser = eraser;
-            return;
-        }
-
-        session.Eraser = CreateSecondaryEraser( );
-    }
-
-    private Eraser CreateSecondaryEraser( )
-    {
-        var feedback = new Grid { Style = (Style)FindResource("EraserFeedbackStyle") };
-        feedback.Children.Add(new Ellipse { Style = (Style)FindResource("EraserFeedbackEllipseStyle") });
-
-        var label = new TextBlock { Style = (Style)FindResource("EraserFeedbackLabelStyle") };
-        feedback.Children.Add(label);
-        EraserOverlayCanvas.Children.Add(feedback);
-
-        return new Eraser(this, feedback, label, options.Eraser)
-        {
-            Scale = CurrentScale,
-            Label = EraserLabel
-        };
-    }
-
-    private void ReleaseSessionEraser(InputSession session)
-    {
-        if (session.Eraser is not { } sessionEraser)
-        {
-            return;
-        }
-
-        sessionEraser.End( );
-
-        if (ReferenceEquals(sessionEraser, eraser))
-        {
-            primaryEraserOwner = null;
-        }
-        else
-        {
-            EraserOverlayCanvas.Children.Remove(sessionEraser.FeedbackElement);
-        }
-
-        session.Eraser = null;
-    }
-
-    private void EndEraserCycle(InputSession session)
-    {
-        var active = session.Eraser?.Active ?? false;
-
-        SealEraseBatch( );
-        session.Eraser?.End( );
-        session.Erase?.EndAreaEraseCycle( );
-
-        if (active)
-        {
-            RaiseOperationCompleted(InkCanvasOperation.Erase);
-        }
-    }
-
-    private void UpdateAreaErasers( )
-    {
-        if (sessions.Count == 0)
-        {
-            return;
-        }
-
-        if (sessions.Count == 1)
-        {
-            UpdateAreaErasersCore(sessions.All[0]);
-            return;
-        }
-
-        var snapshot = sessions.Snapshot( );
-        foreach (var session in snapshot)
-        {
-            if (sessions.Contains(session))
-            {
-                UpdateAreaErasersCore(session);
-            }
-        }
-    }
-
-    private void UpdateAreaErasersCore(InputSession session)
-    {
-        if (UsesEraserCycle(session))
-        {
-            UpdateAreaEraser(session);
-        }
-        else if (session.Eraser is not null)
-        {
-            EndEraserCycle(session);
-            ReleaseSessionEraser(session);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private void UpdateAreaEraser(InputSession session)
-    {
-        if (!UsesEraserCycle(session))
-        {
-            EndEraserCycle(session);
-            return;
-        }
-
-        EnsureSessionEraser(session);
-        if (session.Eraser is not { } sessionEraser)
-        {
-            return;
-        }
-
-        var contacts = session.Contacts;
-
-        if (session.Position.IsPalmErase && session.Erase is { } erase)
-        {
-            var (fingerCount, palmCount) = CountTouches(contacts);
-
-            if (palmCount > 0)
-            {
-                var geometry = GetPalmGeometry(erase, contacts);
-                var restart = !erase.AreaEraseCycle || geometry.ClusterSignature != erase.AreaClusterSignature;
-
-                // 手掌簇组成变化（新掌落下、种子掌抬起、碎片合并）意味着擦除主体换了：
-                // 命中测试器不能沿旧中心到新中心的线段扫过，必须在新中心原地重建；
-                // 同时重开调整窗口，让新主体重新决定直径
-                if (restart)
-                {
-                    erase.BeginAreaEraseCycle( );
-                    erase.AreaClusterSignature = geometry.ClusterSignature;
-                }
-
-                sessionEraser.Diameter = ResolvePalmDiameter(erase, geometry);
-                sessionEraser.Show(geometry.Center);
-
-                if (restart && sessionEraser.Active)
-                {
-                    sessionEraser.Rebase(geometry.CanvasCenter);
-                }
-
-                sessionEraser.Update(geometry.CanvasCenter);
-                return;
-            }
-
-            // 面积周期里手掌抬走后剩余手指停止擦除；手指也空时同样结束，避免空集合落到原点
-            if (erase.AreaEraseUsed || fingerCount == 0)
-            {
-                EndEraserCycle(session);
-                return;
-            }
-
-            var (screenCenter, radius) = GetEnvelopeCircle(contacts, options.PalmEraseFingers);
-            sessionEraser.Diameter = radius * 2 + options.Eraser.PalmExtra;
-            sessionEraser.Show(screenCenter);
-            sessionEraser.Update(GetCanvasCenter(contacts, options.PalmEraseFingers, InnerCanvas));
-        }
-        else
-        {
-            if (!TryGetFirstFinger(contacts, out var contact))
-            {
-                EndEraserCycle(session);
-                return;
-            }
-
-            sessionEraser.Diameter = EraserDiameter;
-            sessionEraser.Show(contact.Position);
-            sessionEraser.Update(contact.Device.GetTouchPoint(InnerCanvas).Position);
-        }
-    }
-}
-
-internal sealed class Eraser(InkCanvasNext owner, FrameworkElement feedback, TextBlock label, EraserParameters parameters)
-{
+    private readonly DrawingVisual visual = new( );
     private readonly double rebuildThreshold = parameters.RebuildThreshold;
 
     private IncrementalStrokeHitTester? hitTester;
-
     private double hitTesterDiameter;
-
-    internal FrameworkElement FeedbackElement => feedback;
+    private FormattedText? labelLayout;
+    private string? labelLayoutText;
+    private double labelLayoutDpi;
+    private bool attached;
+    private Point center;
+    private double renderedDiameter = double.NaN;
 
     internal double Diameter { get; set; } = parameters.Diameter;
 
@@ -285,8 +45,10 @@ internal sealed class Eraser(InkCanvasNext owner, FrameworkElement feedback, Tex
             }
 
             field = value;
-            label.Text = value;
-            label.Visibility = Active && !string.IsNullOrEmpty(value) ? Visibility.Visible : Visibility.Collapsed;
+            if (FeedbackVisible)
+            {
+                Render( );
+            }
         }
     }
 
@@ -305,16 +67,24 @@ internal sealed class Eraser(InkCanvasNext owner, FrameworkElement feedback, Tex
     /// </summary>
     internal bool Recording { get; private set; }
 
+    internal bool FeedbackVisible { get; private set; }
+
+    internal Point FeedbackCenter => center;
+
+    internal bool FeedbackLabelVisible => FeedbackVisible && !string.IsNullOrEmpty(Label);
+
     private double LogicalDiameter { get => Math.Max(Diameter / Scale, field); } = parameters.MinLogicalDiameter;
 
     internal void Show(Point screenPosition)
     {
-        feedback.Width = Diameter;
-        feedback.Height = Diameter;
-        Canvas.SetLeft(feedback, screenPosition.X - Diameter / 2);
-        Canvas.SetTop(feedback, screenPosition.Y - Diameter / 2);
-        feedback.Visibility = Visibility.Visible;
-        label.Visibility = string.IsNullOrEmpty(Label) ? Visibility.Collapsed : Visibility.Visible;
+        if (FeedbackVisible && center == screenPosition && renderedDiameter == Diameter)
+        {
+            return;
+        }
+
+        FeedbackVisible = true;
+        center = screenPosition;
+        Render( );
     }
 
     private void Start(Point canvasPosition)
@@ -416,8 +186,7 @@ internal sealed class Eraser(InkCanvasNext owner, FrameworkElement feedback, Tex
     internal void End( )
     {
         // 未开擦除周期时也会调用：隐藏先于 Active 判定，否则橡皮圈残留到下一次擦除
-        feedback.Visibility = Visibility.Collapsed;
-        label.Visibility = Visibility.Collapsed;
+        Hide( );
 
         if (!Active)
         {
@@ -426,6 +195,76 @@ internal sealed class Eraser(InkCanvasNext owner, FrameworkElement feedback, Tex
 
         Active = false;
         DropHitTester( );
+    }
+
+    internal void Detach( )
+    {
+        Hide( );
+
+        if (!attached)
+        {
+            return;
+        }
+
+        host.RemoveVisual(visual);
+        attached = false;
+    }
+
+    private void Hide( )
+    {
+        if (!FeedbackVisible)
+        {
+            return;
+        }
+
+        FeedbackVisible = false;
+        using var dc = visual.RenderOpen( );
+    }
+
+    private void Render( )
+    {
+        if (!attached)
+        {
+            host.AddVisual(visual);
+            attached = true;
+        }
+
+        using var dc = visual.RenderOpen( );
+        var radius = Diameter / 2;
+        dc.DrawEllipse(FillBrush, BorderPen, center, radius, radius);
+        renderedDiameter = Diameter;
+
+        if (FormatLabel( ) is { } text)
+        {
+            dc.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));
+        }
+    }
+
+    private FormattedText? FormatLabel( )
+    {
+        var text = Label;
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        var dpi = VisualTreeHelper.GetDpi(host).PixelsPerDip;
+        if (labelLayout is not null && labelLayoutText == text && labelLayoutDpi == dpi)
+        {
+            return labelLayout;
+        }
+
+        labelLayout = new FormattedText(
+            text,
+            CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight,
+            LabelTypeface,
+            LabelFontSize,
+            LabelBrush,
+            dpi);
+        labelLayoutText = text;
+        labelLayoutDpi = dpi;
+        return labelLayout;
     }
 
     private void CreateHitTester(Point position)
@@ -448,5 +287,19 @@ internal sealed class Eraser(InkCanvasNext owner, FrameworkElement feedback, Tex
         }
 
         owner.ReplaceErasedStroke(hitStroke, e.GetPointEraseResults( ));
+    }
+
+    private static SolidColorBrush CreateBrush(byte alpha, byte red, byte green, byte blue)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(alpha, red, green, blue));
+        brush.Freeze( );
+        return brush;
+    }
+
+    private static Pen CreatePen(Brush brush, double thickness)
+    {
+        var pen = new Pen(brush, thickness);
+        pen.Freeze( );
+        return pen;
     }
 }

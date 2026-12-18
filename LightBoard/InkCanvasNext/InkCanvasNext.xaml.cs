@@ -50,7 +50,10 @@ public partial class InkCanvasNext : UserControl
         CanvasGrid.Width = canvasSize.Width;
         CanvasGrid.Height = canvasSize.Height;
 
-        eraser = new Eraser(this, EraserFeedback, EraserFeedbackLabel, this.options.Eraser);
+        eraserLayer = new VisualCanvas { IsHitTestVisible = false };
+        Panel.SetZIndex(eraserLayer, 1);
+        RootGrid.Children.Add(eraserLayer);
+        Eraser = new Eraser(this, eraserLayer, this.options.Eraser);
         EraserDiameter = this.options.Eraser.Diameter;
 
         MousePointer = new SyntheticTouchDevice(this, SyntheticTouchDevice.MouseId);

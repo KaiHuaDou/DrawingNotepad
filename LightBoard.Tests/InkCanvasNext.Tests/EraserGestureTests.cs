@@ -8,7 +8,7 @@ using System.Windows.Media;
 
 using static InkCanvasNext.Tests.SelectionTestHelpers;
 
-// 对应：LightBoard/InkCanvasNext/Eraser.cs
+// 对应：LightBoard/InkCanvasNext/Eraser.Session.cs
 namespace InkCanvasNext.Tests;
 
 /// <summary>擦除模式下的手势路由：面积擦、笔画擦与掌擦</summary>
@@ -36,7 +36,7 @@ public class EraserGestureTests
 
             finger.Up(host.Target, P1);
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
+            Assert.False(host.Canvas.Eraser.FeedbackVisible);
 
             host.Canvas.Undo( );
             Assert.Same(original, Assert.Single(host.Canvas.Strokes));
@@ -144,7 +144,7 @@ public class EraserGestureTests
             }
 
             Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.Equal(step * 4 + 20, host.Canvas.EraserFeedback.Width, 9);
+            Assert.Equal(step * 4 + 20, host.Canvas.Eraser.Diameter, 9);
         });
     }
 
@@ -164,7 +164,7 @@ public class EraserGestureTests
             }
 
             Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.Equal(4 * step + host.Canvas.options.Eraser.PalmExtra, host.Canvas.EraserFeedback.Width, 9);
+            Assert.Equal(4 * step + host.Canvas.options.Eraser.PalmExtra, host.Canvas.Eraser.Diameter, 9);
         });
     }
 
@@ -303,11 +303,11 @@ public class EraserGestureTests
 
             host.Device( ).Down(host.Target, P1);
             Assert.True(SessionAssert.Pending(host.Canvas));
-            Assert.Equal(Visibility.Visible, host.Canvas.EraserFeedback.Visibility);
+            Assert.True(host.Canvas.Eraser.FeedbackVisible);
 
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Ink };
 
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
+            Assert.False(host.Canvas.Eraser.FeedbackVisible);
         });
     }
 
@@ -334,7 +334,7 @@ public class EraserGestureTests
 
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Ink };
 
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
+            Assert.False(host.Canvas.Eraser.FeedbackVisible);
         });
     }
 
@@ -358,7 +358,7 @@ public class EraserGestureTests
             Assert.True(SessionAssert.PalmErase(host.Canvas));
 
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Ink };
-            Assert.Equal(Visibility.Visible, host.Canvas.EraserFeedback.Visibility);
+            Assert.True(host.Canvas.Eraser.FeedbackVisible);
 
             for (var i = 0; i < fingers.Length; i++)
             {
@@ -366,7 +366,7 @@ public class EraserGestureTests
             }
 
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
+            Assert.False(host.Canvas.Eraser.FeedbackVisible);
         });
     }
 }

@@ -185,7 +185,7 @@ public class EraseBatchTests
             host.Canvas.Strokes = replacement;
 
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
+            Assert.False(host.Canvas.Eraser.FeedbackVisible);
             Assert.False(host.Canvas.CanUndo);
 
             var fresh = HorizontalLine(300, target.X);

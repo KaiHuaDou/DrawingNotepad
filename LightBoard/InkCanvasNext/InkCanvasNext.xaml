@@ -1,27 +1,7 @@
 <UserControl x:Class="InkCanvasNext.InkCanvasNext"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <UserControl.Resources>
-        <Style x:Key="EraserFeedbackStyle" TargetType="Grid">
-            <Setter Property="Width" Value="0" />
-            <Setter Property="Height" Value="0" />
-            <Setter Property="Visibility" Value="Collapsed" />
-        </Style>
-        <Style x:Key="EraserFeedbackEllipseStyle" TargetType="Ellipse">
-            <Setter Property="Fill" Value="#AAFEFEFE" />
-            <Setter Property="Stroke" Value="#AA333333" />
-            <Setter Property="StrokeThickness" Value="2" />
-        </Style>
-        <Style x:Key="EraserFeedbackLabelStyle" TargetType="TextBlock">
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Visibility" Value="Collapsed" />
-            <Setter Property="Foreground" Value="#1E1E1E" />
-            <Setter Property="FontSize" Value="22" />
-            <Setter Property="FontWeight" Value="Bold" />
-        </Style>
-    </UserControl.Resources>
-    <Grid PreviewMouseWheel="CanvasPreviewMouseWheel">
+    <Grid x:Name="RootGrid" PreviewMouseWheel="CanvasPreviewMouseWheel">
         <Canvas x:Name="ViewportHost" ClipToBounds="True">
             <Grid x:Name="TranslateHost">
                 <Grid.RenderTransform>
@@ -42,13 +22,6 @@
                                   StrokeEndLineCap="Round" StrokeLineJoin="Round" StrokeStartLineCap="Round" />
                     </Canvas>
                 </Grid>
-            </Grid>
-        </Canvas>
-
-        <Canvas x:Name="EraserOverlayCanvas" Panel.ZIndex="1" IsHitTestVisible="False">
-            <Grid x:Name="EraserFeedback" Style="{StaticResource EraserFeedbackStyle}">
-                <Ellipse Style="{StaticResource EraserFeedbackEllipseStyle}" />
-                <TextBlock x:Name="EraserFeedbackLabel" Style="{StaticResource EraserFeedbackLabelStyle}" />
             </Grid>
         </Canvas>
 

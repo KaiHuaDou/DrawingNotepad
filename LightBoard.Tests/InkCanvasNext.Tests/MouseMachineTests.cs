@@ -86,7 +86,7 @@ public class MouseMachineTests
 
             pointer.Up(downAt);
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
+            Assert.False(host.Canvas.Eraser.FeedbackVisible);
         });
     }
 

@@ -332,7 +332,7 @@ public class TouchStateMachineTests
             host.Device( ).Down(host.Target, TestPoints.FarFrom(host, P1));
 
             Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.Equal(step * 3 + host.Canvas.options.Eraser.PalmExtra, host.Canvas.EraserFeedback.Width, 9);
+            Assert.Equal(step * 3 + host.Canvas.options.Eraser.PalmExtra, host.Canvas.Eraser.Diameter, 9);
         });
     }
 
