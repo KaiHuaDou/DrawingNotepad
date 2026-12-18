@@ -7,16 +7,10 @@ namespace InkCanvasNext;
 
 public partial class InkCanvasNext
 {
-    private Point panPoint0;
-
-    private Point panZoomAnchor;
-
-    private double initialScale = 1.0;
-
     /// <summary>
-    /// 本次视口会话的缩放锁
+    /// 当前视口会话的缩放锁；无视口会话时为 None
     /// </summary>
-    internal ViewLockKind LockKind { get; private set; }
+    internal ViewLockKind LockKind => ViewSession?.View?.LockKind ?? ViewLockKind.None;
 
     /// <summary>
     /// 本次视口会话是否已锁定缩放
@@ -30,7 +24,12 @@ public partial class InkCanvasNext
     {
         get
         {
-            var (first, second) = GetMajorTouches(touches);
+            if (ViewSession is not { View: not null } session)
+            {
+                return 0;
+            }
+
+            var (first, second) = GetMajorTouches(session.Contacts);
             return first is { } a && second is { } b ? Distance(a, b) : 0;
         }
     }
@@ -38,99 +37,112 @@ public partial class InkCanvasNext
     /// <summary>
     /// 手势基线的两指距离，视口 DIP；建立基线时不足两指为 0
     /// </summary>
-    internal double PinchDistance0 { get; private set; }
+    internal double PinchDistance0 => ViewSession?.View?.PinchDistance0 ?? 0;
 
     /// <summary>
     /// 本次平移的累计手指位移，视口 DIP；从进入视口会话起算，方向与手指移动一致
     /// </summary>
-    internal Vector PanDisplacement { get; private set; }
+    internal Vector PanDisplacement => ViewSession?.View?.PanDisplacement ?? default;
 
-    private void InitGesture( )
+    private void InitGesture(InputSession session, ViewTransformState state)
     {
-        LockKind = ViewLockKind.None;
-        RebaseViewGesture( );
+        state.Reset( );
+        RebaseViewGesture(session, state);
     }
 
     /// <summary>
     /// 以当前视图与主触点重取基线，保留缩放锁
     /// </summary>
-    private void RebaseViewGesture( )
+    private void RebaseViewGesture(InputSession session)
     {
-        (var first, var second) = GetMajorTouches(touches);
+        if (session.View is { } state)
+        {
+            RebaseViewGesture(session, state);
+        }
+    }
+
+    private void RebaseViewGesture(InputSession session, ViewTransformState state)
+    {
+        (var first, var second) = GetMajorTouches(session.Contacts);
         if (first is null)
         {
             return;
         }
 
-        panPoint0 = first.Value;
-        PinchDistance0 = second is null ? 0 : Distance(first.Value, second.Value);
-        initialScale = CurrentScale;
-        panZoomAnchor = second is null ? first.Value : MidPoint(first.Value, second.Value);
+        state.PanPoint0 = first.Value;
+        state.PinchDistance0 = second is null ? 0 : Distance(first.Value, second.Value);
+        state.InitialScale = CurrentScale;
+        state.PanZoomAnchor = second is null ? first.Value : MidPoint(first.Value, second.Value);
     }
 
     /// <summary>
     /// 统一视口变换：两指且未锁定时缩放平移，其余情况平移
     /// </summary>
-    private void UpdateViewTransform( )
+    private void UpdateViewTransform(InputSession session)
     {
-        (var first, var second) = GetMajorTouches(touches);
+        if (session.View is not { } state)
+        {
+            return;
+        }
+
+        (var first, var second) = GetMajorTouches(session.Contacts);
         if (first is null)
         {
             return;
         }
 
-        var fingerCount = CountTouches(touches).Fingers;
-        if (fingerCount == 2 && second is not null && LockKind == ViewLockKind.None)
+        var fingerCount = CountTouches(session.Contacts).Fingers;
+        if (fingerCount == 2 && second is not null && state.LockKind == ViewLockKind.None)
         {
-            UpdatePinchTransform(first.Value, second.Value);
+            UpdatePinchTransform(state, first.Value, second.Value);
             return;
         }
 
-        UpdatePanTransform(first.Value);
+        UpdatePanTransform(state, first.Value);
     }
 
-    private void UpdatePinchTransform(Point firstPoint, Point secondPoint)
+    private void UpdatePinchTransform(ViewTransformState state, Point firstPoint, Point secondPoint)
     {
         var span2 = Distance2(firstPoint, secondPoint);
-        var displ2 = Distance2(MidPoint(firstPoint, secondPoint), panZoomAnchor);
+        var displ2 = Distance2(MidPoint(firstPoint, secondPoint), state.PanZoomAnchor);
 
         if (displ2 > options.PanZoomDisplaceThreshold2 || span2 < options.PinchLockDistance2)
         {
-            LockKind = ViewLockKind.Irreversible;
+            state.LockKind = ViewLockKind.Irreversible;
         }
 
         var current = CurrentView;
 
         double targetScale;
-        if (LockKind != ViewLockKind.None)
+        if (state.LockKind != ViewLockKind.None)
         {
             targetScale = current.Scale;
         }
         else
         {
             var distance = Math.Sqrt(span2);
-            var ratio = PinchDistance0 > 0 && distance > 0 ? distance / PinchDistance0 : 1.0;
+            var ratio = state.PinchDistance0 > 0 && distance > 0 ? distance / state.PinchDistance0 : 1.0;
             var k = options.SmoothZoom ? Smooth(ratio, options.SmoothLag) : ratio;
 
-            targetScale = Math.Clamp(initialScale * k, MinScale, MaxScale);
+            targetScale = Math.Clamp(state.InitialScale * k, MinScale, MaxScale);
         }
 
         // 先把基线指位下的内容点钉住，再按两指位移平移：等价于把基线两指映射到当前两指
-        var anchor = new Point(panPoint0.X - viewportOrigin.X, panPoint0.Y - viewportOrigin.Y);
+        var anchor = new Point(state.PanPoint0.X - viewportOrigin.X, state.PanPoint0.Y - viewportOrigin.Y);
         ApplyView(
-            current.ZoomAt(anchor, targetScale).Pan(panPoint0 - firstPoint),
+            current.ZoomAt(anchor, targetScale).Pan(state.PanPoint0 - firstPoint),
             prefetchRightBottom: false,
             prefetchLeftTop: false);
 
-        panPoint0 = firstPoint;
+        state.PanPoint0 = firstPoint;
     }
 
-    private void UpdatePanTransform(Point firstPoint)
+    private void UpdatePanTransform(ViewTransformState state, Point firstPoint)
     {
         // 位移按手指移动方向累计（与 PanBy 的视口增量互为相反数）
-        PanDisplacement += firstPoint - panPoint0;
-        PanBy(panPoint0 - firstPoint);
-        panPoint0 = firstPoint;
+        state.PanDisplacement += firstPoint - state.PanPoint0;
+        PanBy(state.PanPoint0 - firstPoint);
+        state.PanPoint0 = firstPoint;
     }
 
     /// <summary>

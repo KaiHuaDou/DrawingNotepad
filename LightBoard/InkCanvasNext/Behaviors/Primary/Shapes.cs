@@ -22,13 +22,14 @@ public partial class InkCanvasNext
             End = point,
             Kind = Snapshot.ShapeKind
         };
+
         primary.Shape = shape;
         ShowShapePreview(shape);
     }
 
-    private void UpdateShape(int pointerId, Point point)
+    private void UpdateShape(InputSession session, int pointerId, Point point)
     {
-        if (Session?.Primary?.Shape is not { } shape || shape.PointerId != pointerId)
+        if (session.Primary?.Shape is not { } shape || shape.PointerId != pointerId)
         {
             return;
         }
@@ -37,9 +38,9 @@ public partial class InkCanvasNext
         ShowShapePreview(shape);
     }
 
-    private void CommitShape( )
+    private void CommitShape(InputSession session)
     {
-        if (Session?.Primary is not { } primary || primary.Shape is not { } shape)
+        if (session.Primary is not { } primary || primary.Shape is not { } shape)
         {
             return;
         }
@@ -66,11 +67,24 @@ public partial class InkCanvasNext
         InnerCanvas.Strokes.Add(new Stroke(points, attributes));
     }
 
-    private void CancelShape( )
+    private void CancelShape(InputSession session)
     {
-        if (Session?.Primary is { } primary)
+        if (session.Primary is { } primary)
         {
             primary.Shape = null;
+        }
+
+        ShapePreviewPolyline.Visibility = Visibility.Collapsed;
+    }
+
+    private void CancelShapes( )
+    {
+        foreach (var session in sessions.All)
+        {
+            if (session.Primary is { Shape: not null } primary)
+            {
+                primary.Shape = null;
+            }
         }
 
         ShapePreviewPolyline.Visibility = Visibility.Collapsed;

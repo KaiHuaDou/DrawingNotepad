@@ -30,24 +30,38 @@ public partial class InkCanvasNext
                 contact.Device.Capture(null);
             }
 
+            var snapshot = sessions.Snapshot( );
+            foreach (var session in snapshot)
+            {
+                session.ResetPalmState( );
+            }
+
+            foreach (var session in snapshot)
+            {
+                if (sessions.Contains(session))
+                {
+                    Transition(session, null);
+                }
+            }
+
+            foreach (var session in snapshot)
+            {
+                session.Contacts.Clear( );
+                session.Pointers.Clear( );
+            }
+
+            sessions.Clear( );
             touches.Clear( );
             touchStarts.Clear( );
-            Session?.Pointers.Clear( );
-            ResetPalmState( );
             MousePointer.Reset( );
             PenPointer.Reset( );
             HidePenCursor( );
             arbiter.Reset( );
             PenInverted = false;
             ReleasePenCapture( );
-            if (Session is not null)
-            {
-                Transition(Session, null);
-            }
-
             InnerCanvas.AbortWetInk( );
             CancelSelectionGesture( );
-            CancelShape( );
+            CancelShapes( );
             CancelEdgeScroll( );
         }
         finally
@@ -70,7 +84,7 @@ public partial class InkCanvasNext
             pointer.Reset( );
         }
 
-        UpdateAreaEraser( );
+        UpdateAreaErasers( );
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -104,46 +118,15 @@ public partial class InkCanvasNext
         }
 
         var id = e.TouchDevice.Id;
-        var wasPrimaryActive = Session is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Active };
         TrackTouchDown(id, e.TouchDevice, touchPoint.Position, touchPoint.Size, isPalm);
         SubscribeDeactivated(e.TouchDevice);
-        UpdateSession( );
 
-        // 接管判定由 HandlesEvent 统一给出；手掌触点在普通绘制上下文也需要拦截，避免落墨
-        e.Handled = HandlesEvent(Session) || isPalm;
+        var canvasPos = e.GetTouchPoint(InnerCanvas).Position;
+        var admission = AdmitPointer(id, isPalm, canvasPos);
+        UpdateSessions( );
 
-        if (!isPalm)
-        {
-            if (IsSelectionSession)
-            {
-                // 选区手势中新落的手指同样要捕获，否则移出画布边界会触发 TouchLeave 被移除
-                e.TouchDevice.Capture(InnerCanvas);
-            }
-            else if (wasPrimaryActive
-                && Session is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Active, Primary: { } activePrimary })
-            {
-                e.TouchDevice.Capture(InnerCanvas);
-                JoinPrimaryPointer(activePrimary, id, e.GetTouchPoint(InnerCanvas).Position);
-                e.Handled = true;
-            }
-            else if (Session is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Pending, Primary: { } pendingPrimary })
-            {
-                if (Snapshot.IsShape && pendingPrimary.Shape is null)
-                {
-                    StartShape(pendingPrimary, id, e.GetTouchPoint(InnerCanvas).Position);
-                    e.TouchDevice.Capture(InnerCanvas);
-                    e.Handled = true;
-                }
-                else if (Snapshot.IsLaser)
-                {
-                    Laser.Start(id, InnerCanvas.DefaultDrawingAttributes, e.GetTouchPoint(InnerCanvas).Position);
-                    e.TouchDevice.Capture(InnerCanvas);
-                    e.Handled = true;
-                }
-            }
-        }
-
-        UpdateAreaEraser( );
+        e.Handled = RoutePointerDown(admission.Session, id, isPalm, e, admission.JoinedPrimaryActive);
+        UpdateAreaErasers( );
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -160,37 +143,47 @@ public partial class InkCanvasNext
         touch = touch with { Position = touchPoint.Position, Size = touchPoint.Size };
         touches[id] = touch;
 
+        var owner = sessions.FindOwner(id);
+        owner?.UpdateContact(id, touch);
+
         // 手掌移动也重评迁移：选区内落掌、绘制结束后滞留的手掌都能在移动时回到正确位置
         if (touch.IsPalm)
         {
-            UpdateSession( );
+            if (owner is null)
+            {
+                AdmitPalm(id, touch, e.GetTouchPoint(InnerCanvas).Position);
+            }
+
+            UpdateSessions( );
             e.Handled = true;
-            UpdateAreaEraser( );
+            UpdateAreaErasers( );
             return;
         }
 
-        DispatchMove(e);
+        if (owner is not null)
+        {
+            DispatchMove(owner, e);
+        }
 
-        if (HandlesEvent(Session))
+        if (owner is not null && HandlesEvent(owner))
         {
             e.Handled = true;
         }
 
-        UpdateAreaEraser( );
+        UpdateAreaErasers( );
     }
 
     /// <summary>
     /// 主操作下的形状路由：形状在途时仅所属指针更新预览并拦截事件
     /// </summary>
-    private void UpdateShapeIfActive(TouchEventArgs e)
+    private void UpdateShapeIfActive(InputSession session, TouchEventArgs e)
     {
-        if (Session is not { Kind: BehaviorKind.Primary, Primary.Shape: { } shape }
-            || shape.PointerId != e.TouchDevice.Id)
+        if (session.Primary?.Shape is not { } shape || shape.PointerId != e.TouchDevice.Id)
         {
             return;
         }
 
-        UpdateShape(shape.PointerId, e.GetTouchPoint(InnerCanvas).Position);
+        UpdateShape(session, shape.PointerId, e.GetTouchPoint(InnerCanvas).Position);
         e.Handled = true;
     }
 
@@ -217,18 +210,22 @@ public partial class InkCanvasNext
         FlushSelectionFrame( );
 
         var id = e.TouchDevice.Id;
-        var wasHandled = HandlesEvent(Session);
+        var owner = sessions.FindOwner(id);
+        var wasHandled = owner is not null && HandlesEvent(owner);
         var isPalm = IsPalmTouch(touches, id);
         var endedOutput = false;
 
-        if (!isPalm && Session is { Kind: BehaviorKind.Primary, Primary: { } primary })
+        if (!isPalm
+            && owner is not null
+            && owner.Position.Kind == BehaviorKind.Primary
+            && owner.Primary is { } primary)
         {
             var position = e.GetTouchPoint(InnerCanvas).Position;
 
             if (primary.Shape is { } shape && shape.PointerId == id)
             {
-                UpdateShape(id, position);
-                CommitShape( );
+                UpdateShape(owner, id, position);
+                CommitShape(owner);
                 e.Handled = true;
             }
 
@@ -251,12 +248,12 @@ public partial class InkCanvasNext
                 e.Handled = true;
             }
 
-            endedOutput = EndPrimaryPointer(primary, id);
+            endedOutput = EndPrimaryPointer(owner, id);
         }
 
         RemoveDevice(e.TouchDevice);
         e.Handled |= wasHandled || endedOutput;
-        UpdateAreaEraser( );
+        UpdateAreaErasers( );
     }
 
     private void CanvasTouchLeave(object? o, TouchEventArgs e)
@@ -267,6 +264,6 @@ public partial class InkCanvasNext
         }
 
         RemoveDevice(e.TouchDevice);
-        UpdateAreaEraser( );
+        UpdateAreaErasers( );
     }
 }

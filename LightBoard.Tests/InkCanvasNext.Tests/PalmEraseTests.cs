@@ -233,7 +233,8 @@ public class PalmEraseTests
 
             var palm = host.Device( );
             palm.Down(host.Target, P2, Palm);
-            Assert.True(SessionAssert.Draw(host.Canvas));
+            // 多会话下掌擦另开会话，原主操作会话移交自绘管线继续绘制
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
 
             finger.Up(host.Target, TestPoints.BeyondDisplacement(host, P1));
 

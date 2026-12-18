@@ -18,7 +18,7 @@ internal static class SessionAssert
     internal static bool Draw(InkCanvasNext canvas)
     {
         return canvas.Session is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Active, Primary.CustomPipeline: false }
-            or { Kind: BehaviorKind.Erase, Phase: SessionPhase.Active, Erase.Source: EraseSource.Tool };
+            or { Position: { Kind: BehaviorKind.Erase, Phase: SessionPhase.Active, Source: EraseSource.Tool } };
     }
 
     internal static bool MultiDraw(InkCanvasNext canvas)

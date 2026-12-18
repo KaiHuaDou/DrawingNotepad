@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
@@ -118,9 +117,31 @@ internal sealed class LaserPen
         End(id);
     }
 
-    internal void EndActive( )
+    /// <summary>
+    /// 结束指定指针的当前轨迹，已画部分保留并淡出
+    /// </summary>
+    internal void EndActive(IReadOnlyCollection<int> ids)
     {
-        current.Clear( );
+        foreach (var id in ids)
+        {
+            current.Remove(id);
+        }
+
+        if (current.Count == 0 && strokes.Count == 0)
+        {
+            UnhookFrame( );
+        }
+    }
+
+    /// <summary>
+    /// 放弃指定指针仍在途的轨迹
+    /// </summary>
+    internal void CancelActive(IReadOnlyCollection<int> ids)
+    {
+        foreach (var id in ids)
+        {
+            ClearCurrent(id);
+        }
 
         if (strokes.Count == 0)
         {
@@ -128,31 +149,15 @@ internal sealed class LaserPen
         }
     }
 
-    /// <summary>
-    /// 放弃全部仍在途的轨迹
-    /// </summary>
-    internal void CancelActive( )
+    private void ClearCurrent(int id)
     {
-        if (current.Count == 0)
+        if (!current.Remove(id, out var stroke))
         {
             return;
         }
 
-        foreach (var id in current.Keys.ToArray( ))
-        {
-            if (!current.Remove(id, out var stroke))
-            {
-                continue;
-            }
-
-            stroke.Clear( );
-            strokes.Remove(stroke);
-        }
-
-        if (strokes.Count == 0)
-        {
-            UnhookFrame( );
-        }
+        stroke.Clear( );
+        strokes.Remove(stroke);
     }
 
     internal void Clear( )

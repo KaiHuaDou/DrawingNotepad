@@ -6,108 +6,188 @@ namespace InkCanvasNext;
 
 public partial class InkCanvasNext
 {
-    private void Transition(InputSession? from, (BehaviorKind Kind, SessionPhase Phase, EraseSource Source)? to)
+    /// <summary>
+    /// 创建并进入一个新会话；调用前 session 已带好初始指针/联系人且尚未加入管理器
+    /// </summary>
+    private void StartSession(InputSession session, SessionPosition target)
     {
+        session.Position = target;
+        session.Primary = target.Kind == BehaviorKind.Primary ? new PrimaryState( ) : null;
+        session.Erase = target.Kind == BehaviorKind.Erase ? new EraseState( ) : null;
+        session.View = target.Kind == BehaviorKind.ViewTransform ? new ViewTransformState( ) : null;
+
+        sessions.Add(session);
+
+        EnterSlots(
+            null,
+            target,
+            false,
+            session,
+            session.Primary,
+            session.Erase,
+            session.View);
+    }
+
+    private void Transition(InputSession session, SessionPosition? to)
+    {
+        var from = session.Position;
+
         if (to is null)
         {
-            if (from is null)
+            var lastSession = sessions.Count == 1;
+            var hadOverride = session.OverridesEditing;
+
+            ExitSlots(session, null, multiEntry: false);
+            ReleaseSessionResources(session);
+            sessions.Remove(session);
+
+            if (lastSession)
             {
-                return;
+                ApplyModeToEditing(DrawingAttributes.Mode);
+
+                // 手势期间不补余量也不刷新提示，全部会话结束时统一结算平移、补一屏余量并刷新一次
+                ApplyView(CurrentView.Shifted(ApplyPendingRebase( )));
+                UpdateEdgeHints( );
+            }
+            else if (hadOverride && !AnySessionOverrides( ))
+            {
+                ApplyModeToEditing(DrawingAttributes.Mode, cancelShapes: false);
             }
 
-            ExitSlots(from, null, multiEntry: false);
-            ReleaseState(from);
-            Session = null;
             return;
         }
 
         var target = to.Value;
-        Debug.Assert(ClaimOf(target.Kind) != ResourceClaim.None);
-
-        var multiEntry = IsPrimaryMultiEntry(from, target);
-        if (from is not null)
+        if (from == target)
         {
-            ExitSlots(from, target, multiEntry);
+            return;
         }
 
-        var sameBehavior = from is not null && from.Kind == target.Kind;
-        var primary = target.Kind == BehaviorKind.Primary
-            ? (sameBehavior ? from!.Primary : null) ?? new PrimaryState( )
-            : null;
-        var erase = target.Kind == BehaviorKind.Erase
-            ? (sameBehavior ? from!.Erase : null) ?? new EraseState( )
-            : null;
+        Debug.Assert(target.Claim != ResourceClaim.None);
 
-        if (target.Kind == BehaviorKind.Primary && target.Phase == SessionPhase.Pending && !sameBehavior)
+        var wasOverride = session.OverridesEditing;
+        var multiEntry = IsPrimaryMultiEntry(session, target);
+
+        ExitSlots(session, target, multiEntry);
+
+        var sameBehavior = from.Kind == target.Kind;
+        PrimaryState? primary = null;
+        EraseState? erase = null;
+        ViewTransformState? view = null;
+
+        if (target.Kind == BehaviorKind.Primary)
         {
-            SeedNativePointers(primary!);
+            primary = (sameBehavior ? session.Primary : null) ?? new PrimaryState( );
+        }
+        else if (target.Kind == BehaviorKind.Erase)
+        {
+            erase = (sameBehavior ? session.Erase : null) ?? new EraseState( );
+        }
+        else if (target.Kind == BehaviorKind.ViewTransform)
+        {
+            view = (sameBehavior ? session.View : null) ?? new ViewTransformState( );
         }
 
-        EnterSlots(from, target, multiEntry, primary, erase);
-
-        if (from is not null && !sameBehavior)
+        if (!sameBehavior)
         {
-            ReleaseState(from);
+            ReleaseBehaviorState(session, from.Kind);
         }
 
-        erase?.Source = target.Source;
+        // 先写入新位置与新行为状态：EnterSlots 及其回调统一观察到迁移后的会话状态
+        session.Position = target;
+        session.Primary = primary;
+        session.Erase = erase;
+        session.View = view;
 
-        if (from is null)
+        EnterSlots(
+            from,
+            target,
+            multiEntry,
+            session,
+            primary,
+            erase,
+            view);
+
+        if (wasOverride && !session.OverridesEditing && !AnySessionOverrides( ))
         {
-            var created = new InputSession
+            ApplyModeToEditing(DrawingAttributes.Mode, cancelShapes: false);
+        }
+    }
+
+    /// <summary>
+    /// 只能存在一个掌擦会话：已有掌擦会话时把当前会话的触点并入并结束当前会话
+    /// </summary>
+    private void MergeIntoPalmErase(InputSession source, InputSession target)
+    {
+        var ids = source.SnapshotPointerIds( );
+        Transition(source, null);
+
+        foreach (var id in ids)
+        {
+            if (!touches.TryGetValue(id, out var contact))
             {
-                Kind = target.Kind,
-                Phase = target.Phase,
-                Primary = primary,
-                Erase = erase
-            };
-            created.Pointers.AddRange(touches.Keys);
+                continue;
+            }
 
-            Session = created;
-        }
-        else
-        {
-            from.Kind = target.Kind;
-            from.Phase = target.Phase;
-            from.Primary = primary;
-            from.Erase = erase;
-            SyncPointers(from);
+            AddPointerToSession(target, id);
+            contact.Device.Capture(InnerCanvas);
         }
     }
 
-    private static void ReleaseState(InputSession state)
+    private bool AnySessionOverrides( )
     {
-        if (state.Kind == BehaviorKind.Primary)
+        foreach (var session in sessions.All)
         {
-            state.Primary = null;
+            if (session.OverridesEditing)
+            {
+                return true;
+            }
         }
-        else if (state.Kind == BehaviorKind.Erase)
-        {
-            state.Erase = null;
-        }
+
+        return false;
     }
 
-    private void SyncPointers(InputSession state)
+    private void ReleaseBehaviorState(InputSession session, BehaviorKind oldKind)
     {
-        state.Pointers.Clear( );
-        state.Pointers.AddRange(touches.Keys);
+        switch (oldKind)
+        {
+            case BehaviorKind.Primary:
+                session.Primary = null;
+                break;
+            case BehaviorKind.Erase:
+                session.Erase = null;
+                ReleaseSessionEraser(session);
+                break;
+            case BehaviorKind.ViewTransform:
+                session.View = null;
+                break;
+        }
     }
 
-    private bool IsPrimaryMultiEntry(InputSession? from, (BehaviorKind Kind, SessionPhase Phase, EraseSource Source) to)
+    private void ReleaseSessionResources(InputSession session)
+    {
+        ReleaseBehaviorState(session, session.Position.Kind);
+        session.Primary = null;
+        session.Erase = null;
+        session.View = null;
+        ReleaseSessionEraser(session);
+    }
+
+    private static bool IsPrimaryMultiEntry(InputSession session, SessionPosition to)
     {
         if (to.Kind != BehaviorKind.Primary || to.Phase != SessionPhase.Active)
         {
             return false;
         }
 
-        if (from is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Active })
+        if (session.Position.Kind == BehaviorKind.Primary && session.Position.Phase == SessionPhase.Active)
         {
             return false;
         }
 
-        if (from is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Pending })
+        if (session.Position.Kind == BehaviorKind.Primary && session.Position.Phase == SessionPhase.Pending)
         {
-            return CountTouches(touches).Fingers > 1;
+            return CountTouches(session.Contacts).Fingers > 1;
         }
 
         return true;
@@ -115,15 +195,15 @@ public partial class InkCanvasNext
 
     private void ExitSlots(
         InputSession from,
-        (BehaviorKind Kind, SessionPhase Phase, EraseSource Source)? to,
+        SessionPosition? to,
         bool multiEntry)
     {
-        if (from.Kind == BehaviorKind.Primary && from.Primary is { CustomPipeline: true } primary)
+        if (from.Position.Kind == BehaviorKind.Primary && from.Primary is { CustomPipeline: true })
         {
-            EndMultiTouch(primary);
+            EndMultiTouch(from);
         }
 
-        if (from.Kind == BehaviorKind.SelectionTransform)
+        if (from.Position.Kind == BehaviorKind.SelectionTransform)
         {
             // 套索被手势接管时放弃路径，保留进入前的选区
             if (to is not null && IsPathGesture)
@@ -137,45 +217,39 @@ public partial class InkCanvasNext
 
         // 擦除周期先于编辑模式恢复结算：周期结束的回调可能换工具，恢复须按新工具执行
         var fromCycle = UsesEraserCycle(from);
-        var toCycle = to is not null && UsesEraserCycle(to.Value.Kind, to.Value.Source);
+        var toCycle = to is not null && UsesEraserCycle(to.Value);
         if (fromCycle && !toCycle)
         {
-            EndEraserCycle( );
+            EndEraserCycle(from);
         }
 
-        if (from is { Kind: BehaviorKind.Erase, Phase: SessionPhase.Active } && SourceOf(from) == EraseSource.Palm)
+        if (from.Position.IsPalmErase && from.Position.Phase == SessionPhase.Active)
         {
-            ResetPalmEraseLifetime( );
+            from.ResetPalmEraseLifetime( );
         }
 
         if (to is null)
         {
-            ReleaseAll( );
-            ApplyModeToEditing(DrawingAttributes.Mode);
-
-            // 手势期间不补余量也不刷新提示，结束时统一结算平移、补一屏余量并刷新一次
-            ApplyView(CurrentView.Shifted(ApplyPendingRebase( )));
-            UpdateEdgeHints( );
-        }
-        else if (OverridesEditing(from) && !TargetOverridesEditing(to.Value.Kind, to.Value.Phase, to.Value.Source, multiEntry))
-        {
-            ApplyModeToEditing(DrawingAttributes.Mode);
+            ReleaseAll(from);
         }
 
-        if (from.Kind == BehaviorKind.Primary && from.Primary is { } leaving && (to is null || to.Value.Kind != BehaviorKind.Primary))
+        if (from.Position.Kind == BehaviorKind.Primary
+            && from.Primary is { } leaving
+            && (to is null || to.Value.Kind != BehaviorKind.Primary))
         {
             if (leaving.Shape is not null)
             {
-                CancelShape( );
+                CancelShape(from);
             }
 
-            if (from.Phase == SessionPhase.Pending && to is not null)
+            var ids = from.SnapshotPointerIds( );
+            if (from.Position.Phase == SessionPhase.Pending && to is not null)
             {
-                Laser.CancelActive( );
+                Laser.CancelActive(ids);
             }
             else
             {
-                Laser.EndActive( );
+                Laser.EndActive(ids);
             }
 
             leaving.StampArmed = false;
@@ -183,101 +257,129 @@ public partial class InkCanvasNext
     }
 
     private void EnterSlots(
-        InputSession? from,
-        (BehaviorKind Kind, SessionPhase Phase, EraseSource Source) to,
+        SessionPosition? from,
+        SessionPosition to,
         bool multiEntry,
+        InputSession session,
         PrimaryState? primary,
-        EraseState? erase)
+        EraseState? erase,
+        ViewTransformState? view)
     {
-        if (from is null && to.Kind == BehaviorKind.Primary && to.Phase == SessionPhase.Pending && Snapshot.IsStamp)
+        if (from is null
+            && to.Kind == BehaviorKind.Primary
+            && to.Phase == SessionPhase.Pending
+            && Snapshot.IsStamp
+            && primary is not null)
         {
-            primary!.StampArmed = true;
+            primary.StampArmed = true;
         }
 
         if (to.Phase == SessionPhase.Pending
             && to.Kind is BehaviorKind.Primary or BehaviorKind.Erase
             && Snapshot.WantsPreemptiveCapture)
         {
-            CaptureAll( );
+            CaptureAll(session);
         }
 
-        var activation = (from is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Pending }
+        var fromPosition = from.GetValueOrDefault( );
+        var activation = (from is not null
+                && fromPosition.Kind == BehaviorKind.Primary && fromPosition.Phase == SessionPhase.Pending
                 && to.Kind == BehaviorKind.Primary && to.Phase == SessionPhase.Active)
-            || (from is { Kind: BehaviorKind.Erase, Phase: SessionPhase.Pending }
+            || (from is not null
+                && fromPosition.Kind == BehaviorKind.Erase && fromPosition.Phase == SessionPhase.Pending
+                && fromPosition.Source == EraseSource.Tool
                 && to.Kind == BehaviorKind.Erase && to.Phase == SessionPhase.Active && to.Source == EraseSource.Tool);
         if (activation && Snapshot.WantsPreemptiveCapture)
         {
-            CaptureAll( );
+            CaptureAll(session);
         }
 
         switch (to.Kind)
         {
             case BehaviorKind.SelectionTransform:
                 InnerCanvas.ClearWet( );
-                CaptureAll( );
+                CaptureAll(session);
                 BeginSelectionTouch( );
                 break;
+
             case BehaviorKind.ViewTransform:
-                if (from is not { Kind: BehaviorKind.ViewTransform })
+                if (from is null || fromPosition.Kind != BehaviorKind.ViewTransform)
                 {
-                    ReleaseAll( );
+                    HandOffNativePrimarySessions(session);
+                    ReleaseAll(session);
                     InnerCanvas.EditingMode = InkCanvasEditingMode.None;
                     InnerCanvas.ClearWet( );
-                    CaptureAll( );
+                    CaptureAll(session);
 
-                    // 新平移累计位移清零，基线重立与手势中换指不清空
-                    PanDisplacement = default;
+                    view?.PanDisplacement = default;
 
                     // 手势开始补一屏余量，左/上已有空闲期补足的余量，这里只补右/下
                     ApplyView(CurrentView, prefetchLeftTop: false);
                 }
 
-                InitGesture( );
-                break;
-            case BehaviorKind.Erase when to.Phase == SessionPhase.Active && to.Source == EraseSource.Palm:
-                HandOffDrawingStroke(from);
-                BeginPalmEraseLifetime(erase!);
-                ReleaseAll( );
-                InnerCanvas.EditingMode = InkCanvasEditingMode.None;
-                InnerCanvas.ClearWet( );
-                CaptureAll( );
-                break;
-            case BehaviorKind.Primary when to.Phase == SessionPhase.Active && multiEntry:
-                // 原绘制指在多指笔画里从触点续接，收笔处不渐细
-                HandOffDrawingStroke(from, continues: true);
-                ReleaseAll( );
-                InnerCanvas.EditingMode = InkCanvasEditingMode.None;
-                InnerCanvas.ClearWet( );
-                CaptureAll( );
-                StartPrimaryOutputs(primary!);
-                primary!.CustomPipeline = true;
-
-                if (Snapshot.IsStamp)
+                if (view is not null)
                 {
-                    primary.StampArmed = false;
+                    InitGesture(session, view);
+                }
+
+                break;
+
+            case BehaviorKind.Erase when to.Phase == SessionPhase.Active && to.Source == EraseSource.Palm:
+                HandOffDrawingStroke(from, continues: false);
+                HandOffNativePrimarySessions(session);
+                session.BeginPalmEraseLifetime(erase!);
+                ReleaseAll(session);
+                InnerCanvas.EditingMode = InkCanvasEditingMode.None;
+                InnerCanvas.ClearWet( );
+                CaptureAll(session);
+                break;
+
+            case BehaviorKind.Primary when to.Phase == SessionPhase.Active && multiEntry && primary is not null:
+                // 原绘制指在多指笔画里从触点续接，收笔处不渐细
+                EnterCustomPrimaryPipeline(session, primary, from);
+                break;
+
+            case BehaviorKind.Primary when to.Phase == SessionPhase.Active && activation && primary is not null:
+                // Pending 提交通常沿用原生笔画；若原生管线已被别的会话让位，则改由自绘输出承接
+                if (InnerCanvas.EditingMode == InkCanvasEditingMode.None
+                    && !Snapshot.IsReadOnly
+                    && !Snapshot.IsErase
+                    && !Snapshot.IsCustomTool
+                    && !primary.CustomPipeline)
+                {
+                    EnterCustomPrimaryPipeline(session, primary, from);
                 }
 
                 break;
         }
     }
 
-    private void SeedNativePointers(PrimaryState primary)
+    /// <summary>
+    /// 其他原生主操作会话仍在使用 InkCanvas 原生收笔时，先切到自绘多指输出，避免被新会话的 EditingMode=None 丢弃
+    /// </summary>
+    private void HandOffNativePrimarySessions(InputSession? excluding)
     {
-        if (Snapshot.IsReadOnly || Snapshot.IsErase || Snapshot.IsCustomTool)
+        foreach (var other in sessions.Snapshot( ))
         {
-            return;
-        }
-
-        foreach (var (id, contact) in touches)
-        {
-            if (!contact.IsPalm)
+            if (ReferenceEquals(other, excluding)
+                || other.Position.Kind != BehaviorKind.Primary
+                || other.Position.Phase != SessionPhase.Active
+                || other.Primary is not { } primary
+                || primary.CustomPipeline)
             {
-                primary.Pointers[id] = new PrimaryPointer { Native = true };
+                continue;
             }
+
+            if (Snapshot.IsReadOnly || Snapshot.IsErase || Snapshot.IsCustomTool)
+            {
+                continue;
+            }
+
+            EnterCustomPrimaryPipeline(other, primary, other.Position);
         }
     }
 
-    private void JoinPrimaryPointer(PrimaryState primary, int touchId, Point canvasPoint)
+    private void JoinPrimaryPointer(InputSession session, PrimaryState primary, int touchId, Point canvasPoint)
     {
         if (Snapshot.IsShape || Snapshot.IsStamp)
         {
@@ -307,17 +409,11 @@ public partial class InkCanvasNext
 
         if (!primary.CustomPipeline)
         {
-            HandOffDrawingStroke(Session, continues: true);
-            ReleaseAll( );
-            InnerCanvas.EditingMode = InkCanvasEditingMode.None;
-            InnerCanvas.ClearWet( );
-            CaptureAll( );
-            StartPrimaryOutputs(primary);
-            primary.CustomPipeline = true;
+            EnterCustomPrimaryPipeline(session, primary, session.Position);
         }
-        else if (!primary.Pointers.TryGetValue(touchId, out var output) || output.Stroke is null)
+        else if (!session.TryGetPointer(touchId, out var pointer) || pointer.Primary?.Stroke is null)
         {
-            StartPrimaryStroke(primary, touchId, canvasPoint);
+            StartPrimaryStroke(session, touchId, canvasPoint);
         }
     }
 }

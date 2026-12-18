@@ -5,177 +5,201 @@ namespace InkCanvasNext;
 
 public partial class InkCanvasNext
 {
-    internal InputSession? Session { get; set; }
+    private readonly SessionManager sessions = new( );
 
-    internal bool HasSession => Session is not null;
+    /// <summary>
+    /// 兼容旧单一会话读取：返回最早创建的会话
+    /// </summary>
+    internal InputSession? Session => sessions.Oldest;
+
+    internal bool HasSession => sessions.Count > 0;
+
+    internal int SessionCount => sessions.Count;
 
     /// <summary>
     /// 内容平移会改动手势基线，只在没有会话时执行
     /// </summary>
-    internal bool CanRebase => Session is null;
+    internal bool CanRebase => sessions.Count == 0;
 
     /// <summary>
     /// 是否有输入序列在途：存在会话，或原生墨迹画布持有笔捕获
     /// </summary>
-    public bool IsGestureActive => Session is not null || InnerCanvas.IsStylusCaptured;
+    public bool IsGestureActive => sessions.Count > 0 || InnerCanvas.IsStylusCaptured;
 
-    internal bool IsSelectionSession => Session is { Kind: BehaviorKind.SelectionTransform };
+    internal bool IsSelectionSession => sessions.Has(BehaviorKind.SelectionTransform);
 
-    internal bool IsPalmEraseSession => Session is { Kind: BehaviorKind.Erase, Erase.Source: EraseSource.Palm };
+    internal bool IsPalmEraseSession => sessions.HasPalmErase( );
 
     /// <summary>
     /// 当前工具快照，工具差异判定的唯一读取入口
     /// </summary>
     internal ToolSnapshot Snapshot => new(DrawingAttributes.Mode, DrawingAttributes.ShapeKind, DrawingAttributes.Stamp, IsReadOnly);
 
+    internal InputSession? ViewSession => sessions.FindByKind(BehaviorKind.ViewTransform);
+
+    internal InputSession? SelectionSession => sessions.FindByKind(BehaviorKind.SelectionTransform);
+
     /// <summary>
-    /// 会话迁移入口：手掌接管先于各行为规则，规则表见 SessionArbiter.Rules
+    /// 屏幕/外部视图写入时通知当前所有视口与选区会话重建基线
+    /// </summary>
+    private void OnExternalViewChanged( )
+    {
+        foreach (var session in sessions.Snapshot( ))
+        {
+            if (session.Position.Kind == BehaviorKind.ViewTransform)
+            {
+                RebaseViewGesture(session);
+            }
+            else if (session.Position.Kind == BehaviorKind.SelectionTransform)
+            {
+                RebaseSelectionGesture( );
+            }
+        }
+    }
+
+    /// <summary>
+    /// 多会话迁移入口：对每个在册会话按自身联系人集合重算目标位置
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private void UpdateSession( )
+    private void UpdateSessions( )
     {
-        var (count, palmCount) = CountTouches(touches);
-
-        if (IsPalmTakeover(Session, count, palmCount))
+        var snapshot = sessions.Snapshot( );
+        foreach (var session in snapshot)
         {
-            ApplyTarget((BehaviorKind.Erase, SessionPhase.Active, EraseSource.Palm));
+            if (!sessions.Contains(session))
+            {
+                continue;
+            }
+
+            UpdateSession(session);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private void UpdateSession(InputSession session)
+    {
+        if (session.Contacts.Count == 0)
+        {
+            Transition(session, null);
             return;
         }
 
-        var d2 = GetMaxDistance2(touches, count);
+        var contacts = session.Contacts;
+        var (count, palmCount) = CountTouches(contacts);
+
+        if (IsPalmTakeover(session, count, palmCount))
+        {
+            ApplyTarget(session, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
+            return;
+        }
+
+        var d2 = GetMaxDistance2(contacts, count);
         var l2 = options.TouchSpacingThreshold2;
         var c2 = options.TouchDisplacementThreshold2;
-        var x2 = Get1stFingerDispl2(touches, touchStarts);
+        var x2 = Get1stFingerDispl2(contacts, touchStarts);
         var tool = Snapshot;
         var multiDrawFromDrawOnly = options.MultiDrawFromDrawOnly;
         var canEnterMultiDraw = tool.AllowsMultiDraw
-            && (!multiDrawFromDrawOnly || Session is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Active });
+            && (!multiDrawFromDrawOnly
+                || (session.Position.Kind == BehaviorKind.Primary && session.Position.Phase == SessionPhase.Active));
         var palm = tool.EraseByPalm && count >= options.PalmEraseFingers;
         var (selectionAllInside, selectionMixed) = tool.IsSelectionEntry && count >= 2
-            ? ClassifyTouchesAgainstSelection( )
+            ? ClassifyTouchesAgainstSelection(contacts)
             : (false, false);
         var selectionAllOutside = !selectionAllInside && !selectionMixed;
-
-        var target = Session switch
+        var target = session.Position.Kind switch
         {
-            null => ReconcileEmpty(
-                count,
-                d2,
-                l2,
-                palm,
-                canEnterMultiDraw,
-                tool,
-                selectionMixed,
-                selectionAllInside),
-
-            { Kind: BehaviorKind.Primary } current => ReconcilePrimary(
-                current,
-                count,
-                d2,
-                l2,
-                c2,
-                x2,
-                palm,
-                canEnterMultiDraw,
-                multiDrawFromDrawOnly,
-                tool),
-
-            { Kind: BehaviorKind.Erase } current => ReconcileErase(
-                current,
-                count,
-                touches.Count,
-                d2,
-                l2,
-                c2,
-                x2,
-                palm,
-                canEnterMultiDraw,
-                multiDrawFromDrawOnly,
-                tool),
-
-            { Kind: BehaviorKind.ViewTransform } current => ReconcileView(current, count),
-
-            { Kind: BehaviorKind.SelectionTransform } => ReconcileSelection(
-                count,
-                d2,
-                l2,
-                selectionMixed,
-                selectionAllOutside,
-                palm,
-                canEnterMultiDraw,
-                IsPathGesture),
-
+            BehaviorKind.Primary => ReconcilePrimary(
+                                session,
+                                count,
+                                d2,
+                                l2,
+                                c2,
+                                x2,
+                                palm,
+                                canEnterMultiDraw,
+                                multiDrawFromDrawOnly,
+                                tool),
+            BehaviorKind.Erase => ReconcileErase(
+                                session,
+                                count,
+                                contacts.Count,
+                                d2,
+                                l2,
+                                c2,
+                                x2,
+                                palm,
+                                canEnterMultiDraw,
+                                multiDrawFromDrawOnly,
+                                tool),
+            BehaviorKind.ViewTransform => ReconcileView(count),
+            BehaviorKind.SelectionTransform => ReconcileSelection(
+                                count,
+                                d2,
+                                l2,
+                                selectionMixed,
+                                selectionAllOutside,
+                                palm,
+                                canEnterMultiDraw,
+                                IsPathGesture),
             _ => null,
         };
-
-        ApplyTarget(target);
+        ApplyTarget(session, target);
     }
 
-    private void ApplyTarget((BehaviorKind Kind, SessionPhase Phase, EraseSource Source)? target)
+    private void ApplyTarget(InputSession session, SessionPosition? target)
     {
         if (target is null)
         {
-            if (Session is not null)
-            {
-                Transition(Session, null);
-            }
-
+            Transition(session, null);
             return;
         }
 
-        if (Session is not null && SamePosition(Session, target.Value))
+        if (session.Position == target.Value)
         {
             return;
         }
 
-        Transition(Session, target);
-    }
-
-    private static bool SamePosition(InputSession state, (BehaviorKind Kind, SessionPhase Phase, EraseSource Source) target)
-    {
-        if (state.Kind != target.Kind || state.Phase != target.Phase)
+        if (sessions.HasExclusiveConflict(session, target.Value))
         {
-            return false;
+            return;
         }
 
-        return target.Kind != BehaviorKind.Erase || SourceOf(state) == target.Source;
-    }
-
-    private static EraseSource SourceOf(InputSession state)
-    {
-        return state.Kind == BehaviorKind.Erase
-            ? state.Erase?.Source ?? EraseSource.Tool
-            : EraseSource.Tool;
-    }
-
-    private static ResourceClaim ClaimOf(BehaviorKind kind)
-    {
-        return kind switch
+        if (target.Value.IsPalmErase
+            && sessions.FindPalmErase( ) is { } existingPalm
+            && !ReferenceEquals(existingPalm, session))
         {
-            BehaviorKind.Primary or BehaviorKind.Erase => ResourceClaim.InkWrite,
-            BehaviorKind.ViewTransform => ResourceClaim.View,
-            BehaviorKind.SelectionTransform => ResourceClaim.Selection,
-            _ => ResourceClaim.None,
-        };
+            MergeIntoPalmErase(session, existingPalm);
+            return;
+        }
+
+        Transition(session, target);
     }
 
     /// <summary>
-    /// 把当前行为的在途输出提交为完整单元
+    /// 把当前所有行为的在途输出提交为完整单元
     /// </summary>
     private void FlushCurrent( )
     {
-        if (Session is not { } current)
+        var snapshot = sessions.Snapshot( );
+        foreach (var session in snapshot)
         {
-            return;
+            if (sessions.Contains(session))
+            {
+                FlushSession(session);
+            }
         }
+    }
 
-        switch (current.Kind)
+    private void FlushSession(InputSession current)
+    {
+        switch (current.Position.Kind)
         {
             case BehaviorKind.Primary:
                 FlushPrimary(current);
                 break;
             case BehaviorKind.Erase:
-                EndEraserCycle( );
+                EndEraserCycle(current);
                 break;
             case BehaviorKind.SelectionTransform:
                 EndSelectionTouch( );
@@ -186,29 +210,29 @@ public partial class InkCanvasNext
     private void FlushPrimary(InputSession current)
     {
         InnerCanvas.CommitStroke( );
-        if (current.Primary is { CustomPipeline: true } primary)
+        if (current.Primary is { CustomPipeline: true })
         {
-            EndMultiTouch(primary);
+            EndMultiTouch(current);
         }
     }
 
-    private void DispatchMove(TouchEventArgs e)
+    private void DispatchMove(InputSession current, TouchEventArgs e)
     {
-        if (Session is not { } current)
+        if (!sessions.Contains(current))
         {
             return;
         }
 
-        switch (current.Kind)
+        switch (current.Position.Kind)
         {
             case BehaviorKind.Primary:
-                UpdateShapeIfActive(e);
+                UpdateShapeIfActive(current, e);
                 UpdateLaserIfActive(e);
-                if (current.Phase == SessionPhase.Pending)
+                if (current.Position.Phase == SessionPhase.Pending)
                 {
-                    UpdateSession( );
+                    UpdateSession(current);
                 }
-                else if (ContinueMultiTouchStroke(e.TouchDevice.Id, e.GetTouchPoint(InnerCanvas).Position))
+                else if (ContinueMultiTouchStroke(current, e.TouchDevice.Id, e.GetTouchPoint(InnerCanvas).Position))
                 {
                     e.Handled = true;
                 }
@@ -216,34 +240,20 @@ public partial class InkCanvasNext
                 break;
 
             case BehaviorKind.Erase:
-                if (current.Phase == SessionPhase.Pending)
+                if (current.Position.Phase == SessionPhase.Pending)
                 {
-                    UpdateSession( );
+                    UpdateSession(current);
                 }
 
                 break;
 
             case BehaviorKind.ViewTransform:
-                UpdateViewTransform( );
+                UpdateViewTransform(current);
                 break;
 
             case BehaviorKind.SelectionTransform:
                 UpdateSelectionTouch( );
                 break;
-        }
-    }
-
-    private void OnExternalViewChanged(View previous, View current)
-    {
-        if (Session is { Kind: BehaviorKind.ViewTransform })
-        {
-            RebaseViewGesture( );
-            return;
-        }
-
-        if (Session is { Kind: BehaviorKind.SelectionTransform })
-        {
-            RebaseSelectionGesture( );
         }
     }
 }

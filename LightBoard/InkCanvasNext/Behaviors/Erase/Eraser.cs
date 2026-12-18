@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
+using System.Windows.Shapes;
 
 namespace InkCanvasNext;
 
@@ -10,7 +12,11 @@ public partial class InkCanvasNext
 {
     private readonly Eraser eraser;
 
-    internal bool EraserActive => eraser.Active;
+    private InputSession? primaryEraserOwner;
+
+    internal bool EraserActive => IsAnyEraserActive( );
+
+    internal bool EraserRecording => IsAnyEraserRecording( );
 
     /// <summary>
     /// 橡皮反馈圆上显示的文本；null 或空串时不显示
@@ -22,16 +28,120 @@ public partial class InkCanvasNext
         {
             field = value;
             eraser.Label = value;
+
+            foreach (var session in sessions.All)
+            {
+                if (session.Eraser is { } sessionEraser)
+                {
+                    sessionEraser.Label = value;
+                }
+            }
         }
     }
 
-    private void EndEraserCycle( )
+    private bool IsAnyEraserActive( )
     {
-        var active = eraser.Active;
+        foreach (var session in sessions.All)
+        {
+            if (session.Eraser is { Active: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool IsAnyEraserRecording( )
+    {
+        foreach (var session in sessions.All)
+        {
+            if (session.Eraser is { Recording: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void UpdateEraserScale(double scale)
+    {
+        eraser.Scale = scale;
+
+        foreach (var session in sessions.All)
+        {
+            if (session.Eraser is { } sessionEraser)
+            {
+                sessionEraser.Scale = scale;
+            }
+        }
+    }
+
+    private void EnsureSessionEraser(InputSession session)
+    {
+        if (session.Eraser is not null)
+        {
+            return;
+        }
+
+        if (primaryEraserOwner is null)
+        {
+            eraser.End( );
+            eraser.Scale = CurrentScale;
+            eraser.Label = EraserLabel;
+            primaryEraserOwner = session;
+            session.Eraser = eraser;
+            return;
+        }
+
+        session.Eraser = CreateSecondaryEraser( );
+    }
+
+    private Eraser CreateSecondaryEraser( )
+    {
+        var feedback = new Grid { Style = (Style)FindResource("EraserFeedbackStyle") };
+        feedback.Children.Add(new Ellipse { Style = (Style)FindResource("EraserFeedbackEllipseStyle") });
+
+        var label = new TextBlock { Style = (Style)FindResource("EraserFeedbackLabelStyle") };
+        feedback.Children.Add(label);
+        EraserOverlayCanvas.Children.Add(feedback);
+
+        return new Eraser(this, feedback, label, options.Eraser)
+        {
+            Scale = CurrentScale,
+            Label = EraserLabel
+        };
+    }
+
+    private void ReleaseSessionEraser(InputSession session)
+    {
+        if (session.Eraser is not { } sessionEraser)
+        {
+            return;
+        }
+
+        sessionEraser.End( );
+
+        if (ReferenceEquals(sessionEraser, eraser))
+        {
+            primaryEraserOwner = null;
+        }
+        else
+        {
+            EraserOverlayCanvas.Children.Remove(sessionEraser.FeedbackElement);
+        }
+
+        session.Eraser = null;
+    }
+
+    private void EndEraserCycle(InputSession session)
+    {
+        var active = session.Eraser?.Active ?? false;
 
         SealEraseBatch( );
-        eraser.End( );
-        EndAreaEraseCycle(Session?.Erase);
+        session.Eraser?.End( );
+        session.Erase?.EndAreaEraseCycle( );
 
         if (active)
         {
@@ -39,22 +149,66 @@ public partial class InkCanvasNext
         }
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private void UpdateAreaEraser( )
+    private void UpdateAreaErasers( )
     {
-        if (!UsesEraserCycle(Session))
+        if (sessions.Count == 0)
         {
-            EndEraserCycle( );
             return;
         }
 
-        if (IsPalmEraseSession && Session?.Erase is { } erase)
+        if (sessions.Count == 1)
         {
-            var (fingerCount, palmCount) = CountTouches(touches);
+            UpdateAreaErasersCore(sessions.All[0]);
+            return;
+        }
+
+        var snapshot = sessions.Snapshot( );
+        foreach (var session in snapshot)
+        {
+            if (sessions.Contains(session))
+            {
+                UpdateAreaErasersCore(session);
+            }
+        }
+    }
+
+    private void UpdateAreaErasersCore(InputSession session)
+    {
+        if (UsesEraserCycle(session))
+        {
+            UpdateAreaEraser(session);
+        }
+        else if (session.Eraser is not null)
+        {
+            EndEraserCycle(session);
+            ReleaseSessionEraser(session);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private void UpdateAreaEraser(InputSession session)
+    {
+        if (!UsesEraserCycle(session))
+        {
+            EndEraserCycle(session);
+            return;
+        }
+
+        EnsureSessionEraser(session);
+        if (session.Eraser is not { } sessionEraser)
+        {
+            return;
+        }
+
+        var contacts = session.Contacts;
+
+        if (session.Position.IsPalmErase && session.Erase is { } erase)
+        {
+            var (fingerCount, palmCount) = CountTouches(contacts);
 
             if (palmCount > 0)
             {
-                var geometry = GetPalmGeometry(erase);
+                var geometry = GetPalmGeometry(erase, contacts);
                 var restart = !erase.AreaEraseCycle || geometry.ClusterSignature != erase.AreaClusterSignature;
 
                 // 手掌簇组成变化（新掌落下、种子掌抬起、碎片合并）意味着擦除主体换了：
@@ -62,45 +216,45 @@ public partial class InkCanvasNext
                 // 同时重开调整窗口，让新主体重新决定直径
                 if (restart)
                 {
-                    BeginAreaEraseCycle(erase);
+                    erase.BeginAreaEraseCycle( );
                     erase.AreaClusterSignature = geometry.ClusterSignature;
                 }
 
-                eraser.Diameter = ResolvePalmDiameter(erase, geometry);
-                eraser.Show(geometry.Center);
+                sessionEraser.Diameter = ResolvePalmDiameter(erase, geometry);
+                sessionEraser.Show(geometry.Center);
 
-                if (restart && eraser.Active)
+                if (restart && sessionEraser.Active)
                 {
-                    eraser.Rebase(geometry.CanvasCenter);
+                    sessionEraser.Rebase(geometry.CanvasCenter);
                 }
 
-                eraser.Update(geometry.CanvasCenter);
+                sessionEraser.Update(geometry.CanvasCenter);
                 return;
             }
 
             // 面积周期里手掌抬走后剩余手指停止擦除；手指也空时同样结束，避免空集合落到原点
             if (erase.AreaEraseUsed || fingerCount == 0)
             {
-                EndEraserCycle( );
+                EndEraserCycle(session);
                 return;
             }
 
-            var (screenCenter, radius) = GetEnvelopeCircle(touches, options.PalmEraseFingers);
-            eraser.Diameter = radius * 2 + options.Eraser.PalmExtra;
-            eraser.Show(screenCenter);
-            eraser.Update(GetCanvasCenter(touches, options.PalmEraseFingers, InnerCanvas));
+            var (screenCenter, radius) = GetEnvelopeCircle(contacts, options.PalmEraseFingers);
+            sessionEraser.Diameter = radius * 2 + options.Eraser.PalmExtra;
+            sessionEraser.Show(screenCenter);
+            sessionEraser.Update(GetCanvasCenter(contacts, options.PalmEraseFingers, InnerCanvas));
         }
         else
         {
-            if (!TryGetFirstFinger(touches, out var contact))
+            if (!TryGetFirstFinger(contacts, out var contact))
             {
-                EndEraserCycle( );
+                EndEraserCycle(session);
                 return;
             }
 
-            eraser.Diameter = EraserDiameter;
-            eraser.Show(contact.Position);
-            eraser.Update(contact.Device.GetTouchPoint(InnerCanvas).Position);
+            sessionEraser.Diameter = EraserDiameter;
+            sessionEraser.Show(contact.Position);
+            sessionEraser.Update(contact.Device.GetTouchPoint(InnerCanvas).Position);
         }
     }
 }
@@ -112,6 +266,8 @@ internal sealed class Eraser(InkCanvasNext owner, FrameworkElement feedback, Tex
     private IncrementalStrokeHitTester? hitTester;
 
     private double hitTesterDiameter;
+
+    internal FrameworkElement FeedbackElement => feedback;
 
     internal double Diameter { get; set; } = parameters.Diameter;
 

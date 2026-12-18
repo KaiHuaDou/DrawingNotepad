@@ -224,18 +224,22 @@ public partial class InkCanvasNext : UserControl
         {
             // 手势接管期间切换工具：放弃进行中的形状，避免抬手时把过时形状提交；
             // 橡皮反馈平时只在触摸尾声刷新，工具变化必须立即按新判定隐藏
-            CancelShape( );
-            UpdateAreaEraser( );
+            CancelShapes( );
+            UpdateAreaErasers( );
             return;
         }
 
         ApplyModeToEditing(mode);
     }
 
-    private void ApplyModeToEditing(InkCanvasNextMode mode)
+    private void ApplyModeToEditing(InkCanvasNextMode mode, bool cancelShapes = true)
     {
         // 切换工具即中断形状绘制（鼠标路径同样经过状态机，形状取消依赖此处）
-        CancelShape( );
+        if (cancelShapes)
+        {
+            CancelShapes( );
+        }
+
         InnerCanvas.EditingModeInverted = ResolveInvertedEditingMode( );
 
         if (IsReadOnly)

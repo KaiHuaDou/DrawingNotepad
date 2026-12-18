@@ -42,9 +42,9 @@ public partial class InkCanvasNext
         var previous = CurrentView;
         ApplyView(view, prefetchRightBottom, prefetchLeftTop);
 
-        if (CurrentView != previous && Session is not null)
+        if (CurrentView != previous && HasSession)
         {
-            OnExternalViewChanged(previous, CurrentView);
+            OnExternalViewChanged( );
         }
     }
 
@@ -66,7 +66,7 @@ public partial class InkCanvasNext
         if (CanvasScale.ScaleX != view.Scale)
         {
             CanvasScale.ScaleX = CanvasScale.ScaleY = view.Scale;
-            eraser.Scale = view.Scale;
+            UpdateEraserScale(view.Scale);
         }
 
         WriteOffset(EnsureCanvasFill(view, prefetchRightBottom, prefetchLeftTop));

@@ -20,6 +20,7 @@ internal sealed partial class DebugVisual
         return
         [
             new("手势", [
+                new("Sessions", $"{status.Sessions}"),
                 new("Kind", status.Kind?.ToString( ) ?? Dash),
                 new("Phase", status.Phase?.ToString( ) ?? Dash),
                 new("Source", status.Source?.ToString( ) ?? Dash),
@@ -32,7 +33,7 @@ internal sealed partial class DebugVisual
                 new("distance0", view ? $"{status.Distance0:0.0} DIP" : Dash),
                 new("PanDisplacement", view ? $"({status.Pan.X:0.0}, {status.Pan.Y:0.0})" : Dash),
             ]),
-            new("状态特征", [
+            new("状态特征（最早会话）", [
                 new("BlocksNativeInput", YesNo(status.Traits.BlocksNativeInput)),
                 new("OverridesEditing", YesNo(status.Traits.OverridesEditing)),
                 new("PalmErase", YesNo(status.Traits.PalmErase)),
@@ -112,11 +113,12 @@ internal sealed partial class DebugVisual
         var session = canvas.Session;
         return new(
             canvas.ActiveTouchCount,
+            canvas.SessionCount,
             canvas.Strokes.Count,
             canvas.CurrentScale,
             session?.Kind,
             session?.Phase,
-            session?.Kind == BehaviorKind.Erase ? session.Erase?.Source : null,
+            session is { } activeSession ? activeSession.Position.Source : null,
             session?.Primary?.CustomPipeline ?? false,
             session?.Pointers.Count ?? 0,
             canvas.LockKind,
@@ -143,6 +145,7 @@ internal sealed partial class DebugVisual
 
     private readonly record struct CanvasStatus(
         int Touches,
+        int Sessions,
         int Strokes,
         double Scale,
         BehaviorKind? Kind,

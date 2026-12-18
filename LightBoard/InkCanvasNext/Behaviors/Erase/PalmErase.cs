@@ -123,8 +123,10 @@ public partial class InkCanvasNext
         }
 
         CancelMultiTouchStroke(id);
-        touches[id] = contact with { Kind = TouchKind.Palm };
+        var palmContact = contact with { Kind = TouchKind.Palm };
+        touches[id] = palmContact;
         touchStarts.Remove(id);
+        sessions.FindOwner(id)?.UpdateContact(id, palmContact);
 
         if (SelectionDriverId == id)
         {
@@ -138,41 +140,56 @@ public partial class InkCanvasNext
     /// </summary>
     private void RefreshGestureAfterPalmMove( )
     {
-        if (Session is { Kind: BehaviorKind.ViewTransform })
+        foreach (var session in sessions.Snapshot( ))
         {
-            RebaseViewGesture( );
-        }
-        else if (Session is { Kind: BehaviorKind.SelectionTransform })
-        {
-            RefreshSelectionGesture( );
+            if (session.Position.Kind == BehaviorKind.ViewTransform)
+            {
+                RebaseViewGesture(session);
+            }
+            else if (session.Position.Kind == BehaviorKind.SelectionTransform)
+            {
+                RefreshSelectionGesture( );
+            }
         }
     }
 
     /// <summary>
     /// 手掌接管判定：集中一处，规则表只保留手指数逻辑
     /// </summary>
-    private bool IsPalmTakeover(InputSession? state, int fingerCount, int palmCount)
+    private bool IsPalmTakeover(InputSession state, int fingerCount, int palmCount)
     {
         if (palmCount == 0 || !Snapshot.EraseByPalm)
         {
             return false;
         }
 
-        if (state is null)
+        var position = state.Position;
+        if (position.Kind == BehaviorKind.SelectionTransform)
+        {
+            return AllContactsOutsideSelection(state.Contacts);
+        }
+
+        if (position.Phase == SessionPhase.Pending)
         {
             return true;
         }
 
-        return state switch
+        if (position.Kind == BehaviorKind.ViewTransform)
         {
-            { Kind: BehaviorKind.Primary, Phase: SessionPhase.Pending } => true,
-            { Kind: BehaviorKind.Erase, Phase: SessionPhase.Pending } => true,
-            { Kind: BehaviorKind.Primary, Phase: SessionPhase.Active } => fingerCount == 0,
-            { Kind: BehaviorKind.Erase, Phase: SessionPhase.Active, Erase.Source: EraseSource.Tool } => fingerCount == 0,
-            { Kind: BehaviorKind.ViewTransform } => fingerCount == 0,
-            { Kind: BehaviorKind.SelectionTransform } => AllContactsOutsideSelection( ),
-            _ => false,
-        };
+            return fingerCount == 0;
+        }
+
+        if (position.Kind == BehaviorKind.Primary && position.Phase == SessionPhase.Active)
+        {
+            return fingerCount == 0;
+        }
+
+        if (position.IsToolErase && position.Phase == SessionPhase.Active)
+        {
+            return fingerCount == 0;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -180,12 +197,12 @@ public partial class InkCanvasNext
     /// 不会被拉到两掌中间，也不会按两只手掌的并集放大直径
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private void BuildPalmCluster(EraseState erase)
+    private void BuildPalmCluster(EraseState erase, OrderedDictionary<int, TouchContact> contacts)
     {
         erase.PalmCluster.Clear( );
 
         TouchContact? seed = null;
-        foreach (var contact in touches.Values)
+        foreach (var contact in contacts.Values)
         {
             if (contact.IsPalm)
             {
@@ -205,7 +222,7 @@ public partial class InkCanvasNext
         {
             changed = false;
 
-            foreach (var contact in touches.Values)
+            foreach (var contact in contacts.Values)
             {
                 if (!contact.IsPalm || ClusterContains(erase.PalmCluster, contact.Device))
                 {
@@ -244,9 +261,9 @@ public partial class InkCanvasNext
     /// 手掌几何一次算全：生产路径与调试快照共用，避免公式分叉
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private PalmGeometry GetPalmGeometry(EraseState erase)
+    private PalmGeometry GetPalmGeometry(EraseState erase, OrderedDictionary<int, TouchContact> contacts)
     {
-        BuildPalmCluster(erase);
+        BuildPalmCluster(erase, contacts);
         if (erase.PalmCluster.Count == 0)
         {
             return default;
@@ -292,60 +309,6 @@ public partial class InkCanvasNext
         return erase.FrozenPalmDiameter;
     }
 
-    /// <summary>
-    /// 开始或重启面积擦除周期：重置冻结直径，并从当前时刻重开调整窗口
-    /// </summary>
-    private static void BeginAreaEraseCycle(EraseState erase)
-    {
-        erase.AreaEraseCycle = true;
-        erase.AreaEraseUsed = true;
-        erase.AreaCycleStart = Stopwatch.GetTimestamp( );
-        erase.FrozenPalmDiameter = 0;
-    }
-
-    private static void EndAreaEraseCycle(EraseState? erase)
-    {
-        if (erase is null)
-        {
-            return;
-        }
-
-        erase.AreaEraseCycle = false;
-        erase.AreaClusterSignature = 0;
-        erase.FrozenPalmDiameter = 0;
-    }
-
-    /// <summary>
-    /// 进入掌擦时按当时的手掌集合开启生命周期：有手掌走面积周期，否则留给手指数通道
-    /// </summary>
-    private void BeginPalmEraseLifetime(EraseState erase)
-    {
-        erase.AreaEraseUsed = CountTouches(touches).Palms > 0;
-
-        if (erase.AreaEraseUsed)
-        {
-            BeginAreaEraseCycle(erase);
-        }
-        else
-        {
-            EndAreaEraseCycle(erase);
-        }
-    }
-
-    /// <summary>
-    /// 结束一次掌擦生命周期：不可再由剩余手指续擦，下一次进入掌擦重新判定
-    /// </summary>
-    private void ResetPalmEraseLifetime( )
-    {
-        if (Session?.Erase is not { } erase)
-        {
-            return;
-        }
-
-        erase.AreaEraseUsed = false;
-        EndAreaEraseCycle(erase);
-    }
-
     private double PalmScreenWidth( )
     {
         if (palmScreenWidthPx <= 0)
@@ -354,15 +317,5 @@ public partial class InkCanvasNext
         }
 
         return palmScreenWidthPx;
-    }
-
-    private void ResetPalmState( )
-    {
-        if (Session?.Erase is { } erase)
-        {
-            erase.PalmCluster.Clear( );
-        }
-
-        ResetPalmEraseLifetime( );
     }
 }

@@ -2,70 +2,7 @@ namespace InkCanvasNext;
 
 public partial class InkCanvasNext
 {
-    private static (BehaviorKind Kind, SessionPhase Phase, EraseSource Source)? ReconcileEmpty(
-        int count,
-        double d2,
-        double l2,
-        bool palm,
-        bool canEnterMultiDraw,
-        in ToolSnapshot tool,
-        bool selectionMixed,
-        bool selectionAllInside)
-    {
-        if (count == 0)
-        {
-            return null;
-        }
-
-        if (count == 1 && tool.IsSelectionEntry)
-        {
-            return (BehaviorKind.SelectionTransform, SessionPhase.Active, EraseSource.Tool);
-        }
-
-        if (count >= 2 && tool.IsSelectionEntry && selectionMixed)
-        {
-            return (BehaviorKind.SelectionTransform, SessionPhase.Active, EraseSource.Tool);
-        }
-
-        if (count == 2 && tool.IsSelectionEntry && selectionAllInside)
-        {
-            return (BehaviorKind.SelectionTransform, SessionPhase.Active, EraseSource.Tool);
-        }
-
-        if (count == 1 && tool.IsErase)
-        {
-            return (BehaviorKind.Erase, SessionPhase.Pending, EraseSource.Tool);
-        }
-
-        if (count == 1)
-        {
-            return (BehaviorKind.Primary, SessionPhase.Pending, EraseSource.Tool);
-        }
-
-        if (count == 2 && d2 <= l2)
-        {
-            return (BehaviorKind.ViewTransform, SessionPhase.Active, EraseSource.Tool);
-        }
-
-        if (count >= 3 && palm && d2 <= l2)
-        {
-            return (BehaviorKind.Erase, SessionPhase.Active, EraseSource.Palm);
-        }
-
-        if (count >= 3 && d2 <= l2)
-        {
-            return (BehaviorKind.ViewTransform, SessionPhase.Active, EraseSource.Tool);
-        }
-
-        if (count >= 2 && d2 > l2 && canEnterMultiDraw)
-        {
-            return (BehaviorKind.Primary, SessionPhase.Active, EraseSource.Tool);
-        }
-
-        return null;
-    }
-
-    private static (BehaviorKind Kind, SessionPhase Phase, EraseSource Source)? ReconcilePending(
+    private static SessionPosition? ReconcilePending(
         BehaviorKind kind,
         int count,
         double d2,
@@ -84,38 +21,42 @@ public partial class InkCanvasNext
 
         if (count == 1 && x2 > c2)
         {
-            return (kind, SessionPhase.Active, EraseSource.Tool);
+            return kind == BehaviorKind.Erase
+                ? SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool)
+                : SessionPosition.Primary(SessionPhase.Active);
         }
 
         if (count >= 3 && palm && (d2 <= l2 || tool.IsErase))
         {
-            return (BehaviorKind.Erase, SessionPhase.Active, EraseSource.Palm);
+            return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
         }
 
         if (count == 2 && d2 <= l2)
         {
-            return (BehaviorKind.ViewTransform, SessionPhase.Active, EraseSource.Tool);
+            return SessionPosition.ViewActive;
         }
 
         if (count >= 3 && d2 <= l2)
         {
-            return (BehaviorKind.ViewTransform, SessionPhase.Active, EraseSource.Tool);
+            return SessionPosition.ViewActive;
         }
 
         if (count >= 2 && d2 > l2 && canEnterMultiDraw)
         {
-            return (BehaviorKind.Primary, SessionPhase.Active, EraseSource.Tool);
+            return SessionPosition.Primary(SessionPhase.Active);
         }
 
         if (count >= 2 && d2 > l2 && multiDrawFromDrawOnly && tool.AllowsMultiDraw)
         {
-            return (BehaviorKind.ViewTransform, SessionPhase.Active, EraseSource.Tool);
+            return SessionPosition.ViewActive;
         }
 
-        return (kind, SessionPhase.Pending, EraseSource.Tool);
+        return kind == BehaviorKind.Erase
+            ? SessionPosition.Erase(SessionPhase.Pending, EraseSource.Tool)
+            : SessionPosition.Primary(SessionPhase.Pending);
     }
 
-    private static (BehaviorKind Kind, SessionPhase Phase, EraseSource Source)? ReconcilePrimary(
+    private static SessionPosition? ReconcilePrimary(
         InputSession state,
         int count,
         double d2,
@@ -127,7 +68,7 @@ public partial class InkCanvasNext
         bool multiDrawFromDrawOnly,
         in ToolSnapshot tool)
     {
-        if (state.Phase == SessionPhase.Pending)
+        if (state.Position.Phase == SessionPhase.Pending)
         {
             return ReconcilePending(
                 BehaviorKind.Primary,
@@ -142,12 +83,10 @@ public partial class InkCanvasNext
                 tool);
         }
 
-        return count == 0
-            ? null
-            : (BehaviorKind.Primary, SessionPhase.Active, EraseSource.Tool);
+        return count == 0 ? null : SessionPosition.Primary(SessionPhase.Active);
     }
 
-    private static (BehaviorKind Kind, SessionPhase Phase, EraseSource Source)? ReconcileErase(
+    private static SessionPosition? ReconcileErase(
         InputSession state,
         int count,
         int touchCount,
@@ -160,7 +99,7 @@ public partial class InkCanvasNext
         bool multiDrawFromDrawOnly,
         in ToolSnapshot tool)
     {
-        if (state.Phase == SessionPhase.Pending)
+        if (state.Position.Phase == SessionPhase.Pending)
         {
             return ReconcilePending(
                 BehaviorKind.Erase,
@@ -175,28 +114,20 @@ public partial class InkCanvasNext
                 tool);
         }
 
-        if (SourceOf(state) == EraseSource.Palm)
+        if (state.Position.Source == EraseSource.Palm)
         {
-            return touchCount == 0
-                ? null
-                : (BehaviorKind.Erase, SessionPhase.Active, EraseSource.Palm);
+            return touchCount == 0 ? null : SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
         }
 
-        return count == 0
-            ? null
-            : (BehaviorKind.Erase, SessionPhase.Active, EraseSource.Tool);
+        return count == 0 ? null : SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool);
     }
 
-    private static (BehaviorKind Kind, SessionPhase Phase, EraseSource Source)? ReconcileView(
-        InputSession state,
-        int count)
+    private static SessionPosition? ReconcileView(int count)
     {
-        return count == 0
-            ? null
-            : (BehaviorKind.ViewTransform, SessionPhase.Active, EraseSource.Tool);
+        return count == 0 ? null : SessionPosition.ViewActive;
     }
 
-    private static (BehaviorKind Kind, SessionPhase Phase, EraseSource Source)? ReconcileSelection(
+    private static SessionPosition? ReconcileSelection(
         int count,
         double d2,
         double l2,
@@ -213,29 +144,29 @@ public partial class InkCanvasNext
 
         if (count >= 3 && selectionMixed)
         {
-            return (BehaviorKind.SelectionTransform, SessionPhase.Active, EraseSource.Tool);
+            return SessionPosition.SelectionActive;
         }
 
         if (count >= 3 && selectionAllOutside && palm && d2 <= l2)
         {
-            return (BehaviorKind.Erase, SessionPhase.Active, EraseSource.Palm);
+            return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
         }
 
         if (count >= 3 && selectionAllOutside && d2 <= l2)
         {
-            return (BehaviorKind.ViewTransform, SessionPhase.Active, EraseSource.Tool);
+            return SessionPosition.ViewActive;
         }
 
         if (count == 2 && selectionAllOutside && d2 <= l2 && isPathGesture)
         {
-            return (BehaviorKind.ViewTransform, SessionPhase.Active, EraseSource.Tool);
+            return SessionPosition.ViewActive;
         }
 
         if (count >= 2 && selectionAllOutside && d2 > l2 && canEnterMultiDraw)
         {
-            return (BehaviorKind.Primary, SessionPhase.Active, EraseSource.Tool);
+            return SessionPosition.Primary(SessionPhase.Active);
         }
 
-        return (BehaviorKind.SelectionTransform, SessionPhase.Active, EraseSource.Tool);
+        return SessionPosition.SelectionActive;
     }
 }

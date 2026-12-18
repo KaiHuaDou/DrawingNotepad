@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
@@ -30,6 +31,10 @@ public partial class InkCanvasNext
 
     private bool IsPathGesture => selectionGesture is SelectionGesture.Lasso or SelectionGesture.Rectangle;
 
+    private static readonly OrderedDictionary<int, TouchContact> EmptySelectionContacts = [];
+
+    private OrderedDictionary<int, TouchContact> SelectionContacts => SelectionSession?.Contacts ?? EmptySelectionContacts;
+
     private bool selectionHaloPending;
 
     /// <summary>
@@ -42,7 +47,7 @@ public partial class InkCanvasNext
     /// <summary>
     /// 触点与选区的位置关系；无选区时两者皆 false
     /// </summary>
-    private (bool AllInside, bool Mixed) ClassifyTouchesAgainstSelection( )
+    private (bool AllInside, bool Mixed) ClassifyTouchesAgainstSelection(OrderedDictionary<int, TouchContact> contacts)
     {
         if (!selection.HasSelection)
         {
@@ -52,7 +57,7 @@ public partial class InkCanvasNext
         var bounds = selection.Bounds;
         var inside = 0;
         var fingers = 0;
-        foreach (var kv in touches)
+        foreach (var kv in contacts)
         {
             if (kv.Value.IsPalm)
             {
@@ -77,7 +82,8 @@ public partial class InkCanvasNext
     {
         ResetSelectionGesture( );
 
-        var fingerCount = CountTouches(touches).Fingers;
+        var contacts = SelectionContacts;
+        var fingerCount = CountTouches(contacts).Fingers;
         if (fingerCount == 0)
         {
             return;
@@ -85,14 +91,14 @@ public partial class InkCanvasNext
 
         if (!selection.HasSelection)
         {
-            var canvasPos = GetFirstCanvasPoint(touches, InnerCanvas);
+            var canvasPos = GetFirstCanvasPoint(contacts, InnerCanvas);
             selectionStartPoint = canvasPos;
             BeginSelectionDrag(canvasPos);
             return;
         }
 
         // 两指全部落在选区内才是相似变换，横跨边界时由在内的第一根手指拖动
-        if (fingerCount >= 2 && ClassifyTouchesAgainstSelection( ).AllInside)
+        if (fingerCount >= 2 && ClassifyTouchesAgainstSelection(contacts).AllInside)
         {
             BeginPinch( );
             return;
@@ -109,11 +115,11 @@ public partial class InkCanvasNext
         switch (selectionGesture)
         {
             case SelectionGesture.Lasso:
-                UpdateLassoTrack(GetFirstCanvasPoint(touches, InnerCanvas));
+                UpdateLassoTrack(GetFirstCanvasPoint(SelectionContacts, InnerCanvas));
                 break;
 
             case SelectionGesture.Rectangle:
-                UpdateRectangleTrack(GetFirstCanvasPoint(touches, InnerCanvas));
+                UpdateRectangleTrack(GetFirstCanvasPoint(SelectionContacts, InnerCanvas));
                 break;
 
             // 变换类手势按帧合并，事件率不参与每帧重建次数
@@ -187,7 +193,7 @@ public partial class InkCanvasNext
     /// <summary>
     /// 含手掌触点在内，全部在选区外才允许手掌接管
     /// </summary>
-    private bool AllContactsOutsideSelection( )
+    private bool AllContactsOutsideSelection(OrderedDictionary<int, TouchContact> contacts)
     {
         if (!selection.HasSelection)
         {
@@ -196,7 +202,7 @@ public partial class InkCanvasNext
 
         var bounds = selection.Bounds;
 
-        foreach (var contact in touches.Values)
+        foreach (var contact in contacts.Values)
         {
             if (bounds.Contains(contact.Device.GetTouchPoint(InnerCanvas).Position))
             {
@@ -322,9 +328,10 @@ public partial class InkCanvasNext
     /// </summary>
     private (int Id, Point Point) FindSelectionDriver( )
     {
+        var contacts = SelectionContacts;
         if (selection.HasSelection)
         {
-            foreach (var (id, contact) in touches)
+            foreach (var (id, contact) in contacts)
             {
                 if (contact.IsPalm)
                 {
@@ -339,7 +346,7 @@ public partial class InkCanvasNext
             }
         }
 
-        foreach (var (id, contact) in touches)
+        foreach (var (id, contact) in contacts)
         {
             if (!contact.IsPalm)
             {
@@ -347,20 +354,21 @@ public partial class InkCanvasNext
             }
         }
 
-        var first = touches.First( );
+        var first = contacts.First( );
         return (first.Key, first.Value.Device.GetTouchPoint(InnerCanvas).Position);
     }
 
     private Point GetDriverCanvasPoint( )
     {
-        if (SelectionDriverId is { } id && touches.TryGetValue(id, out var touch))
+        var contacts = SelectionContacts;
+        if (SelectionDriverId is { } id && contacts.TryGetValue(id, out var touch))
         {
             return touch.Device.GetTouchPoint(InnerCanvas).Position;
         }
 
-        if (touches.Count > 0)
+        if (contacts.Count > 0)
         {
-            return GetFirstCanvasPoint(touches, InnerCanvas);
+            return GetFirstCanvasPoint(contacts, InnerCanvas);
         }
 
         // 抬手后触点已移除：结算用起点，位移为零；回退到内容原点会让选区瞬间跳到左上角
