@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
@@ -332,7 +332,11 @@ public class TouchStateMachineTests
             host.Device( ).Down(host.Target, TestPoints.FarFrom(host, P1));
 
             Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.Equal(step * 3 + host.Canvas.options.Eraser.PalmExtra, host.Canvas.Eraser.Diameter, 9);
+            var expected = Math.Clamp(
+                step * 3 + host.Canvas.options.Eraser.PalmExtra,
+                EraserParameters.DiameterMin,
+                EraserParameters.DiameterMax);
+            Assert.Equal(expected, host.Canvas.Eraser.Diameter, 9);
         });
     }
 
@@ -612,7 +616,7 @@ public class TouchStateMachineTests
             Assert.True(SessionAssert.MultiDraw(host.Canvas));
 
             b.Up(host.Target, farPoint);
-            Assert.True(SessionAssert.MultiDraw(host.Canvas));
+            Assert.True(SessionAssert.Draw(host.Canvas));
 
             var committed = host.Canvas.Strokes.Count;
             a.Move(host.Target, new Point(P1.X + 60, P1.Y));
@@ -704,12 +708,12 @@ public class TouchStateMachineTests
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             b.Up(host.Target, farPoint);
-            Assert.True(SessionAssert.MultiDraw(host.Canvas));
+            Assert.True(SessionAssert.Draw(host.Canvas));
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             a.Up(host.Target, P1);
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 
@@ -735,7 +739,7 @@ public class TouchStateMachineTests
             a.Up(host.Target, P1);
             b.Up(host.Target, closePoint);
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.EraseByStroke, host.Canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 
@@ -750,14 +754,14 @@ public class TouchStateMachineTests
             var finger = host.Device( );
             finger.Down(host.Target, P1);
             Assert.True(SessionAssert.Pending(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseStroke };
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             finger.Up(host.Target, P1);
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.EraseByStroke, host.Canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
             Assert.Empty(host.Canvas.Strokes);
         });
     }
@@ -782,7 +786,7 @@ public class TouchStateMachineTests
             host.Canvas.ResetTouchState( );
 
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 
@@ -806,7 +810,7 @@ public class TouchStateMachineTests
             host.Canvas.ResetTouchState( );
 
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 }

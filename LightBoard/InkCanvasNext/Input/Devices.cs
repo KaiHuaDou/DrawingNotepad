@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
@@ -161,7 +161,7 @@ public partial class InkCanvasNext
             DispatchMove(owner, e);
         }
 
-        if (owner is not null && HandlesEvent(owner))
+        if (owner is not null && Snapshot.HandlesEvent(owner))
         {
             e.Handled = true;
         }
@@ -207,8 +207,8 @@ public partial class InkCanvasNext
 
         var id = e.TouchDevice.Id;
         var owner = sessions.Owner(id);
-        var wasHandled = owner is not null && HandlesEvent(owner);
-        var isPalm = IsPalmTouch(touches, id);
+        var wasHandled = owner is not null && Snapshot.HandlesEvent(owner);
+        var isPalm = touches.IsPalmTouch(id);
         var endedOutput = false;
 
         if (!isPalm
@@ -246,10 +246,18 @@ public partial class InkCanvasNext
 
             if (owner.TryGetPointer(id, out var pointer) && pointer.Primary?.Stroke is { } strokeVisual)
             {
-                AppendTouchPoints(strokeVisual, e);
+                strokeVisual.AppendTouchPoints(e, InnerCanvas);
             }
 
-            endedOutput = EndPrimaryPointer(owner, id);
+            if (owner.EndPrimaryPointer(id, out var stroke))
+            {
+                if (stroke is not null)
+                {
+                    InnerCanvas.Strokes.Add(stroke);
+                }
+
+                endedOutput = true;
+            }
         }
 
         RemoveDevice(e.TouchDevice);

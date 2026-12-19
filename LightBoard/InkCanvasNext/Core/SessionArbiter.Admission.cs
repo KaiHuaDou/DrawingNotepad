@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 
 namespace InkCanvasNext;
@@ -20,7 +20,11 @@ public partial class InkCanvasNext
 
         if (IsStampStart(contact))
         {
-            if (!TryFindNearbyActiveEraser(contact.Position, out var owner) || owner is null)
+            if (!sessions.TryFindNearestEraserContact(
+                    contact.Position,
+                    options.PalmMergeDistance2,
+                    activeOnly: true,
+                    out var owner) || owner is null)
             {
                 return StartTask(id, contact, canvasPos);
             }
@@ -33,9 +37,18 @@ public partial class InkCanvasNext
             return AdmitActiveEraser(id, contact);
         }
 
+        if (Snapshot.IsShape
+            && !contact.IsPalm
+            && sessions.Count > 0
+            && sessions.All[0] is { Position: { Kind: BehaviorKind.Primary, Phase: SessionPhase.Active } })
+        {
+            return default;
+        }
+
         if (Coordination == CoordinationMode.Independent)
         {
-            if (sessions.Count == 1 && sessions.All[0] is { } existing && IsWithinCluster(existing, contact))
+            if (sessions.Count == 1 && sessions.All[0] is { } existing
+                && CanAdmitToSession(existing, contact))
             {
                 EnterCollaboration(existing);
                 return AttachPointer(existing, id);
@@ -52,7 +65,7 @@ public partial class InkCanvasNext
 
         if (CoordinationGroup is { } collaborative)
         {
-            if (!IsWithinCluster(collaborative, contact))
+            if (!CanAdmitToSession(collaborative, contact))
             {
                 return default;
             }
@@ -63,22 +76,27 @@ public partial class InkCanvasNext
         return StartTask(id, contact, canvasPos);
     }
 
-    private bool IsStampStart(TouchContact contact)
+    /// <summary>
+    /// 主操作会话按触点数量评估行为，手指落在同一会话；其他会话按近邻关系接纳触点
+    /// </summary>
+    private bool CanAdmitToSession(InputSession session, TouchContact contact)
     {
-        return !contact.IsPalm && Snapshot.IsStamp && !HasArmedStampSession( ) && HasStampTarget( );
-    }
-
-    private bool HasArmedStampSession( )
-    {
-        foreach (var session in sessions.All)
+        if (contact.IsPalm)
         {
-            if (session.Position.Kind == BehaviorKind.Primary && session.Primary is { StampArmed: true })
-            {
-                return true;
-            }
+            return session.IsWithinCluster(contact, options.TouchSpacingThreshold2);
         }
 
-        return false;
+        if (session.Position.Kind == BehaviorKind.Primary)
+        {
+            return true;
+        }
+
+        return session.IsWithinCluster(contact, options.TouchSpacingThreshold2);
+    }
+
+    private bool IsStampStart(TouchContact contact)
+    {
+        return !contact.IsPalm && Snapshot.IsStamp && !sessions.HasArmedStampSession( ) && HasStampTarget( );
     }
 
     /// <summary>
@@ -89,7 +107,11 @@ public partial class InkCanvasNext
     {
         if (contact.IsPalm)
         {
-            if (TryFindNearbyActiveEraser(contact.Position, out var palmOwner) && palmOwner is not null)
+            if (sessions.TryFindNearestEraserContact(
+                    contact.Position,
+                    options.PalmMergeDistance2,
+                    activeOnly: true,
+                    out var palmOwner) && palmOwner is not null)
             {
                 return AttachPointer(palmOwner, id);
             }
@@ -97,7 +119,11 @@ public partial class InkCanvasNext
             return StartEraserSession(id, contact, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
         }
 
-        if (TryFindNearestContact(contact.Position, out var owner) && owner is not null)
+        if (sessions.TryFindNearestEraserContact(
+                contact.Position,
+                options.PalmMergeDistance2,
+                activeOnly: false,
+                out var owner) && owner is not null)
         {
             return AttachPointer(owner, id);
         }
@@ -105,54 +131,12 @@ public partial class InkCanvasNext
         return StartEraserSession(id, contact, SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool));
     }
 
-    private bool TryFindNearbyActiveEraser(Point position, out InputSession? owner)
-    {
-        return TryFindNearestEraserContact(position, activeOnly: true, out owner);
-    }
-
-    private bool TryFindNearestContact(Point position, out InputSession? owner)
-    {
-        return TryFindNearestEraserContact(position, activeOnly: false, out owner);
-    }
-
-    private bool TryFindNearestEraserContact(Point position, bool activeOnly, out InputSession? owner)
-    {
-        var threshold = options.PalmMergeDistance2;
-        var best = double.MaxValue;
-        owner = null;
-
-        foreach (var session in sessions.All)
-        {
-            if (session.Position.Kind != BehaviorKind.Erase)
-            {
-                continue;
-            }
-
-            if (activeOnly && session.Position.Phase != SessionPhase.Active)
-            {
-                continue;
-            }
-
-            foreach (var candidate in session.Contacts.Values)
-            {
-                var distance2 = Geometry.Distance2(candidate.Position, position);
-                if (distance2 < best)
-                {
-                    best = distance2;
-                    owner = session;
-                }
-            }
-        }
-
-        return owner is not null && best <= threshold;
-    }
-
     private PointerAdmission StartEraserSession(int id, TouchContact contact, SessionPosition position)
     {
         var session = new InputSession( );
         session.AddPointer(id, contact);
         StartSession(session, position);
-        CaptureAll(session);
+        session.CaptureAll(InnerCanvas);
         return new(session, false);
     }
 
@@ -224,7 +208,7 @@ public partial class InkCanvasNext
         TouchEventArgs e,
         bool joinedPrimaryActive)
     {
-        var handled = owner is null || HandlesEvent(owner) || isPalm;
+        var handled = owner is null || Snapshot.HandlesEvent(owner) || isPalm;
 
         if (owner is null || isPalm || !sessions.Contains(owner) || !owner.ContainsPointer(id))
         {

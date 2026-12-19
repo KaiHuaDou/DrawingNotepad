@@ -1,6 +1,4 @@
-using System.Runtime.CompilerServices;
-
-namespace InkCanvasNext;
+﻿namespace InkCanvasNext;
 
 internal readonly record struct ToolSnapshot(InkCanvasNextMode Mode, ShapeKind ShapeKind, StampAction Stamp, bool IsReadOnly)
 {
@@ -31,6 +29,29 @@ internal readonly record struct ToolSnapshot(InkCanvasNextMode Mode, ShapeKind S
     internal bool IsCustomTool => IsStamp || IsShape || IsSelect || IsAreaErase || IsLaser;
 
     internal bool WantsPreemptiveCapture => IsAreaErase || IsStamp;
+
+    internal bool UsesEraserCycle(InputSession? state)
+    {
+        return state is not null && UsesEraserCycle(state.Position);
+    }
+
+    internal bool UsesEraserCycle(SessionPosition position)
+    {
+        if (position.IsPalmErase)
+        {
+            return true;
+        }
+
+        return position.IsToolErase && Mode != InkCanvasNextMode.EraseStroke;
+    }
+
+    internal bool HandlesEvent(InputSession? state)
+    {
+        return state is not null
+            && (state.BlocksNativeInput
+                || UsesEraserCycle(state)
+                || (IsStamp && state.Kind == BehaviorKind.Primary));
+    }
 }
 
 /// <summary>
@@ -42,41 +63,3 @@ internal readonly record struct SessionTraits(
     bool PalmErase = false,
     bool AreaEraseHost = false
 );
-
-public partial class InkCanvasNext
-{
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool UsesEraserCycle(InputSession? state)
-    {
-        if (state is null)
-        {
-            return false;
-        }
-
-        if (state.Position.IsPalmErase)
-        {
-            return true;
-        }
-
-        return state.Position.IsToolErase && Snapshot.Mode != InkCanvasNextMode.EraseStroke;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool UsesEraserCycle(SessionPosition position)
-    {
-        if (position.IsPalmErase)
-        {
-            return true;
-        }
-
-        return position.IsToolErase && Snapshot.Mode != InkCanvasNextMode.EraseStroke;
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal bool HandlesEvent(InputSession? state)
-    {
-        return (state?.BlocksNativeInput ?? false)
-            || UsesEraserCycle(state)
-            || (Snapshot.IsStamp && state is { Kind: BehaviorKind.Primary });
-    }
-}

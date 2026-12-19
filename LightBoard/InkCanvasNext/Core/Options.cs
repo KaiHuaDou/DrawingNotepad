@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 using System.Windows;
 
@@ -171,6 +171,20 @@ public sealed partial record InkCanvasNextOptions
         get;
         init => field = ClampEdge(value);
     } = EdgeScrollRightDefault;
+
+    internal bool EdgeHintsEnabled => EdgeScrollTopThreshold > 0 || EdgeScrollBottomThreshold > 0
+        || EdgeScrollLeftThreshold > 0 || EdgeScrollRightThreshold > 0;
+
+    internal double EdgeThreshold(EdgeScrollSide side)
+    {
+        return side switch
+        {
+            EdgeScrollSide.Top => EdgeScrollTopThreshold,
+            EdgeScrollSide.Bottom => EdgeScrollBottomThreshold,
+            EdgeScrollSide.Left => EdgeScrollLeftThreshold,
+            _ => EdgeScrollRightThreshold,
+        };
+    }
 
     /// <summary>
     /// 撤销历史容量；0 表示不记录历史

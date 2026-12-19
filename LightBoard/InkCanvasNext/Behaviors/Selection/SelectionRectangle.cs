@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Windows;
 
 using static InkCanvasNext.Geometry;
@@ -47,13 +47,7 @@ public partial class InkCanvasNext
         }
         else
         {
-            HandlePointSelect(selectionStartPoint, halo: false);
+            selection.SelectAt(selectionStartPoint, halo: false);
         }
-    }
-
-    private static IReadOnlyList<Point> RectangleCorners(Point a, Point b)
-    {
-        var rect = new Rect(a, b);
-        return [rect.TopLeft, rect.TopRight, rect.BottomRight, rect.BottomLeft];
     }
 }

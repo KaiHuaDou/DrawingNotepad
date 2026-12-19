@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Media;
 
@@ -17,13 +17,6 @@ public partial class InkCanvasNext
             var prefetch = CanRebase && !IsEdgeScrolling;
             WriteExternalView(value, prefetch, prefetch);
         }
-    }
-
-    private static bool IsFinite(View value)
-    {
-        return double.IsFinite(value.Scale)
-            && double.IsFinite(value.OffsetX)
-            && double.IsFinite(value.OffsetY);
     }
 
     /// <summary>
@@ -54,7 +47,7 @@ public partial class InkCanvasNext
     /// </summary>
     private void ApplyView(View view, bool prefetchRightBottom = true, bool prefetchLeftTop = true)
     {
-        if (!IsFinite(view))
+        if (!view.IsFinite)
         {
             return;
         }

@@ -23,14 +23,37 @@ internal readonly record struct TouchContact(
     Size Size,
     TouchKind Kind)
 {
+    private const double UsableSizeMin = 20;
+    private const double UsableSizeMax = 2000;
+
     internal bool IsPalm => Kind == TouchKind.Palm;
+
+    /// <summary>
+    /// 触点坐标换算到指定画布的内容坐标
+    /// </summary>
+    internal Point CanvasPoint(InkCanvas canvas)
+    {
+        return Device.GetTouchPoint(canvas).Position;
+    }
+
+    /// <summary>
+    /// 触点尺寸是否落在有效范围：过小视为噪声，过大视为单位异常
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsUsableSize(Size size)
+    {
+        return size.Width >= UsableSizeMin
+            && size.Width <= UsableSizeMax
+            && size.Height >= UsableSizeMin
+            && size.Height <= UsableSizeMax;
+    }
 }
 
-public partial class InkCanvasNext
+internal static class TouchContacts
 {
-    // 以下均为只读触点集合上的纯函数：不读写实例状态，调用方显式传入触点与坐标系
+    private const int MaxEnvelopeContacts = 20;
 
-    private static (int Fingers, int Palms) CountTouches(OrderedDictionary<int, TouchContact> contacts)
+    internal static (int Fingers, int Palms) CountTouches(this OrderedDictionary<int, TouchContact> contacts)
     {
         var palms = 0;
         foreach (var contact in contacts.Values)
@@ -44,28 +67,15 @@ public partial class InkCanvasNext
         return (contacts.Count - palms, palms);
     }
 
-    private static bool TryGetFirstFinger(OrderedDictionary<int, TouchContact> contacts, out TouchContact first)
-    {
-        foreach (var contact in contacts.Values)
-        {
-            if (!contact.IsPalm)
-            {
-                first = contact;
-                return true;
-            }
-        }
-
-        first = default;
-        return false;
-    }
-
-    private static bool IsPalmTouch(OrderedDictionary<int, TouchContact> contacts, int id)
+    internal static bool IsPalmTouch(this OrderedDictionary<int, TouchContact> contacts, int id)
     {
         return contacts.TryGetValue(id, out var contact) && contact.IsPalm;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static double Get1stFingerDispl2(OrderedDictionary<int, TouchContact> contacts, Dictionary<int, Point> starts)
+    internal static double Get1stFingerDispl2(
+        this OrderedDictionary<int, TouchContact> contacts,
+        Dictionary<int, Point> starts)
     {
         foreach (var (id, contact) in contacts)
         {
@@ -86,7 +96,7 @@ public partial class InkCanvasNext
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static (Point? First, Point? Second) GetMajorTouches(OrderedDictionary<int, TouchContact> contacts)
+    internal static (Point? First, Point? Second) GetMajorTouches(this OrderedDictionary<int, TouchContact> contacts)
     {
         Point? first = null;
         Point? second = null;
@@ -111,23 +121,8 @@ public partial class InkCanvasNext
         return (first, second);
     }
 
-    private static bool IsFirstTouch(OrderedDictionary<int, TouchContact> contacts, int id)
-    {
-        foreach (var (key, contact) in contacts)
-        {
-            if (contact.IsPalm)
-            {
-                continue;
-            }
-
-            return key == id;
-        }
-
-        return false;
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static double GetMaxDistance2(OrderedDictionary<int, TouchContact> contacts, int fingerCount)
+    internal static double GetMaxDistance2(this OrderedDictionary<int, TouchContact> contacts, int fingerCount)
     {
         if (fingerCount < 2)
         {
@@ -163,7 +158,9 @@ public partial class InkCanvasNext
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static (Point C1, Point C2) GetPinchPoints(OrderedDictionary<int, TouchContact> contacts, InkCanvas innerCanvas)
+    internal static (Point C1, Point C2) GetPinchPoints(
+        this OrderedDictionary<int, TouchContact> contacts,
+        InkCanvas innerCanvas)
     {
         var first = default(TouchContact);
         var second = default(TouchContact);
@@ -187,11 +184,13 @@ public partial class InkCanvasNext
             break;
         }
 
-        return (first.Device.GetTouchPoint(innerCanvas).Position, second.Device.GetTouchPoint(innerCanvas).Position);
+        return (first.CanvasPoint(innerCanvas), second.CanvasPoint(innerCanvas));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static Point GetFirstCanvasPoint(OrderedDictionary<int, TouchContact> contacts, InkCanvas innerCanvas)
+    internal static Point GetFirstCanvasPoint(
+        this OrderedDictionary<int, TouchContact> contacts,
+        InkCanvas innerCanvas)
     {
         foreach (var contact in contacts.Values)
         {
@@ -200,20 +199,19 @@ public partial class InkCanvasNext
                 continue;
             }
 
-            return contact.Device.GetTouchPoint(innerCanvas).Position;
+            return contact.CanvasPoint(innerCanvas);
         }
 
         return default;
     }
-
-    private const int MaxEnvelopeContacts = 20;
 
     /// <summary>
     /// 橡皮包络圆：视口坐标下的质心与覆盖各触点接触区的最远距离；
     /// 最多统计前 20 个触点，尺寸不可用的触点按零尺寸处理
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static (Point Center, double Radius) GetEnvelopeCircle(OrderedDictionary<int, TouchContact> contacts)
+    internal static (Point Center, double Radius) GetEnvelopeCircle(
+        this OrderedDictionary<int, TouchContact> contacts)
     {
         var capacity = Math.Min(contacts.Count, MaxEnvelopeContacts);
         if (capacity == 0)
@@ -234,7 +232,7 @@ public partial class InkCanvasNext
             }
 
             positions[count] = contact.Position;
-            radii[count] = IsUsableContactSize(contact.Size)
+            radii[count] = TouchContact.IsUsableSize(contact.Size)
                 ? Math.Max(contact.Size.Width, contact.Size.Height) / 2
                 : 0;
             sumX += contact.Position.X;
@@ -261,7 +259,9 @@ public partial class InkCanvasNext
     /// 手指触点质心，内容坐标，最多统计前 20 个手指触点
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static Point GetCanvasCenter(OrderedDictionary<int, TouchContact> contacts, InkCanvas innerCanvas)
+    internal static Point GetCanvasCenter(
+        this OrderedDictionary<int, TouchContact> contacts,
+        InkCanvas innerCanvas)
     {
         var capacity = Math.Min(contacts.Count, MaxEnvelopeContacts);
         double sumX = 0, sumY = 0;
@@ -281,12 +281,80 @@ public partial class InkCanvasNext
                 continue;
             }
 
-            var pos = contact.Device.GetTouchPoint(innerCanvas).Position;
+            var pos = contact.CanvasPoint(innerCanvas);
             sumX += pos.X;
             sumY += pos.Y;
             count++;
         }
 
         return count == 0 ? default : new Point(sumX / count, sumY / count);
+    }
+
+    internal static int GetContactSignature(this OrderedDictionary<int, TouchContact> contacts)
+    {
+        var hash = unchecked(17 * 31 + contacts.Count);
+        foreach (var (id, contact) in contacts)
+        {
+            hash = unchecked(hash * 31 + id);
+            hash = unchecked(hash * 31 + (int) contact.Kind);
+        }
+
+        return hash;
+    }
+
+    /// <summary>
+    /// 以间距阈值把指定触点划分为连通分量
+    /// </summary>
+    internal static List<List<int>> BuildContactGroups(
+        this OrderedDictionary<int, TouchContact> contacts,
+        IReadOnlyList<int> ids,
+        double mergeDistance2)
+    {
+        var groups = new List<List<int>>( );
+        var visited = new bool[ids.Count];
+
+        for (var i = 0; i < ids.Count; i++)
+        {
+            if (visited[i])
+            {
+                continue;
+            }
+
+            var group = new List<int>( );
+            var queue = new Queue<int>( );
+            visited[i] = true;
+            queue.Enqueue(i);
+
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue( );
+                group.Add(ids[current]);
+
+                if (!contacts.TryGetValue(ids[current], out var contact))
+                {
+                    continue;
+                }
+
+                for (var j = 0; j < ids.Count; j++)
+                {
+                    if (visited[j] || !contacts.TryGetValue(ids[j], out var candidate))
+                    {
+                        continue;
+                    }
+
+                    if (Geometry.Distance2(contact.Position, candidate.Position) > mergeDistance2)
+                    {
+                        continue;
+                    }
+
+                    visited[j] = true;
+                    queue.Enqueue(j);
+                }
+            }
+
+            groups.Add(group);
+        }
+
+        return groups;
     }
 }

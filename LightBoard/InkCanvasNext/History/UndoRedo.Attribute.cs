@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Ink;
 
@@ -8,7 +8,7 @@ namespace InkCanvasNext;
 internal sealed class AttributeChanges(
     IReadOnlyList<(Stroke Stroke, DrawingAttributes Before, DrawingAttributes After)> items) : IHistoryChange
 {
-    void IHistoryChange.Apply(InkCanvasNext owner)
+    void IHistoryChange.Apply(StrokeCollection _)
     {
         foreach (var (stroke, _, after) in items)
         {
@@ -16,7 +16,7 @@ internal sealed class AttributeChanges(
         }
     }
 
-    void IHistoryChange.Revert(InkCanvasNext owner)
+    void IHistoryChange.Revert(StrokeCollection _)
     {
         foreach (var (stroke, before, _) in items)
         {

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Input;
@@ -281,7 +281,7 @@ public class EdgeHintTests
             EdgeScrollSide.Left => canvas.options.EdgeScrollLeftThreshold,
             _ => canvas.options.EdgeScrollRightThreshold,
         };
-        var band = InkCanvasNext.EdgeBandContentRect(view, canvas.ViewportSize, threshold, side);
+        var band = EdgeBand.ContentRect(view, canvas.ViewportSize, threshold, side);
 
         return new Point(band.Left + band.Width / 2, band.Top + band.Height / 2);
     }
@@ -306,9 +306,9 @@ public class EdgeHintTests
             EdgeScrollSide.Left => canvas.options.EdgeScrollLeftThreshold,
             _ => canvas.options.EdgeScrollRightThreshold,
         };
-        var band = InkCanvasNext.EdgeBandContentRect(view, canvas.ViewportSize, threshold, side);
+        var band = EdgeBand.ContentRect(view, canvas.ViewportSize, threshold, side);
 
-        return InkCanvasNext.BandHasInk([.. canvas.Strokes.Select(s => s.GetBounds( ))], band);
+        return EdgeBand.HasInk([.. canvas.Strokes.Select(s => s.GetBounds( ))], band);
     }
 
     private static void PumpUntilIdle(InkCanvasNext canvas)

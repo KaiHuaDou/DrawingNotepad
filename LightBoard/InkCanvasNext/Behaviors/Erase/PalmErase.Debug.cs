@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 
 namespace InkCanvasNext;
 
@@ -36,7 +36,7 @@ public partial class InkCanvasNext
 
         return new(
             palmCount,
-            IsUsableContactSize(last),
+            TouchContact.IsUsableSize(last),
             last,
             geometry.Width,
             geometry.Height,

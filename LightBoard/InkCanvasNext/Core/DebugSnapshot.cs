@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Text;
 using System.Windows;
@@ -64,6 +64,65 @@ internal readonly record struct DebugSnapshot(
         }
 
         return true;
+    }
+
+    internal static DebugPrimarySnapshot? CapturePrimary(PrimaryState? primary)
+    {
+        if (primary is null)
+        {
+            return null;
+        }
+
+        var shape = primary.Shape;
+        return new DebugPrimarySnapshot(
+            primary.CustomPipeline,
+            primary.StampArmed,
+            shape?.Kind,
+            shape?.PointerId,
+            shape?.Start ?? default,
+            shape?.End ?? default);
+    }
+
+    internal static DebugViewSnapshot? CaptureView(InputSession session)
+    {
+        if (session.View is not { } view)
+        {
+            return null;
+        }
+
+        var (first, second) = session.Contacts.GetMajorTouches( );
+        var distance = first is { } a && second is { } b ? Geometry.Distance(a, b) : 0;
+        return new DebugViewSnapshot(
+            view.LockKind,
+            view.InitialScale,
+            distance,
+            view.PinchDistance0,
+            view.PanDisplacement,
+            view.PanPoint0,
+            view.PanZoomAnchor);
+    }
+
+    internal static string JoinPointerIds(InputSession session)
+    {
+        if (session.Pointers.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var builder = new StringBuilder( );
+        var first = true;
+        foreach (var id in session.Pointers.Keys)
+        {
+            if (!first)
+            {
+                builder.Append(", ");
+            }
+
+            builder.Append(id);
+            first = false;
+        }
+
+        return builder.ToString( );
     }
 }
 
@@ -198,7 +257,7 @@ public partial class InkCanvasNext
         {
             snapshots[index++] = new(
                 id,
-                FindSessionIndex(sessions.Owner(id)),
+                sessions.IndexOf(sessions.Owner(id)),
                 contact.Kind,
                 contact.Position,
                 contact.Size,
@@ -208,82 +267,24 @@ public partial class InkCanvasNext
         return snapshots;
     }
 
-    private int FindSessionIndex(InputSession? session)
-    {
-        if (session is null)
-        {
-            return -1;
-        }
-
-        for (var i = 0; i < sessions.Count; i++)
-        {
-            if (ReferenceEquals(sessions.All[i], session))
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
     private DebugSessionSnapshot CaptureSessionDebug(int index, InputSession session)
     {
-        var (fingers, palms) = CountTouches(session.Contacts);
+        var (fingers, palms) = session.Contacts.CountTouches( );
         return new(
             index,
             session.Position,
             session.Traits,
-            JoinPointerIds(session),
+            DebugSnapshot.JoinPointerIds(session),
             fingers,
             palms,
             session.HasPrimaryVisual,
-            CapturePrimaryDebug(session.Primary),
+            DebugSnapshot.CapturePrimary(session.Primary),
             CaptureEraseDebug(session),
-            CaptureViewDebug(session),
+            DebugSnapshot.CaptureView(session),
             CaptureSelectionDebug(session),
             session.Eraser is { } eraser
                 ? new DebugEraserSnapshot(eraser.Diameter, eraser.Scale, eraser.Active, eraser.Recording)
                 : null);
-    }
-
-    private static string JoinPointerIds(InputSession session)
-    {
-        if (session.Pointers.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        var builder = new StringBuilder( );
-        var first = true;
-        foreach (var id in session.Pointers.Keys)
-        {
-            if (!first)
-            {
-                builder.Append(", ");
-            }
-
-            builder.Append(id);
-            first = false;
-        }
-
-        return builder.ToString( );
-    }
-
-    private static DebugPrimarySnapshot? CapturePrimaryDebug(PrimaryState? primary)
-    {
-        if (primary is null)
-        {
-            return null;
-        }
-
-        var shape = primary.Shape;
-        return new DebugPrimarySnapshot(
-            primary.CustomPipeline,
-            primary.StampArmed,
-            shape?.Kind,
-            shape?.PointerId,
-            shape?.Start ?? default,
-            shape?.End ?? default);
     }
 
     private DebugEraseSnapshot? CaptureEraseDebug(InputSession session)
@@ -303,25 +304,6 @@ public partial class InkCanvasNext
             elapsed,
             erase.FrozenPalmDiameter,
             CapturePalmDebug(session));
-    }
-
-    private static DebugViewSnapshot? CaptureViewDebug(InputSession session)
-    {
-        if (session.View is not { } view)
-        {
-            return null;
-        }
-
-        var (first, second) = GetMajorTouches(session.Contacts);
-        var distance = first is { } a && second is { } b ? Geometry.Distance(a, b) : 0;
-        return new DebugViewSnapshot(
-            view.LockKind,
-            view.InitialScale,
-            distance,
-            view.PinchDistance0,
-            view.PanDisplacement,
-            view.PanPoint0,
-            view.PanZoomAnchor);
     }
 
     private DebugSelectionSnapshot? CaptureSelectionDebug(InputSession session)

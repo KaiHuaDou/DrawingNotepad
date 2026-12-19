@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -57,7 +57,7 @@ public partial class InkCanvasNext
                 ApplyView(CurrentView.Shifted(ApplyPendingRebase( )));
                 UpdateEdgeHints( );
             }
-            else if (hadOverride && !AnySessionOverrides( ))
+            else if (hadOverride && !sessions.AnyOverridesEditing( ))
             {
                 ApplyModeToEditing(DrawingAttributes.Mode, cancelShapes: false);
             }
@@ -74,7 +74,7 @@ public partial class InkCanvasNext
         Debug.Assert(target.Claim != ResourceClaim.None);
 
         var wasOverride = session.OverridesEditing;
-        var multiEntry = IsPrimaryMultiEntry(session, target);
+        var multiEntry = session.IsPrimaryMultiEntry(target);
 
         ExitSlots(session, target, multiEntry);
 
@@ -98,7 +98,11 @@ public partial class InkCanvasNext
 
         if (!sameBehavior)
         {
-            ReleaseBehaviorState(session, from.Kind);
+            session.ReleaseBehaviorState(from.Kind);
+            if (from.Kind == BehaviorKind.Erase)
+            {
+                ReleaseSessionEraser(session);
+            }
         }
 
         // 先写入新位置与新行为状态：EnterSlots 及其回调统一观察到迁移后的会话状态
@@ -124,69 +128,20 @@ public partial class InkCanvasNext
 
         SplitEraserGroups(session);
 
-        if (wasOverride && !session.OverridesEditing && !AnySessionOverrides( ))
+        if (wasOverride && !session.OverridesEditing && !sessions.AnyOverridesEditing( ))
         {
             ApplyModeToEditing(DrawingAttributes.Mode, cancelShapes: false);
         }
     }
 
-    private bool AnySessionOverrides( )
-    {
-        foreach (var session in sessions.All)
-        {
-            if (session.OverridesEditing)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void ReleaseBehaviorState(InputSession session, BehaviorKind oldKind)
-    {
-        switch (oldKind)
-        {
-            case BehaviorKind.Primary:
-                session.Primary = null;
-                break;
-            case BehaviorKind.Erase:
-                session.Erase = null;
-                ReleaseSessionEraser(session);
-                break;
-            case BehaviorKind.ViewTransform:
-                session.View = null;
-                break;
-        }
-    }
-
     private void ReleaseSessionResources(InputSession session)
     {
-        ReleaseBehaviorState(session, session.Position.Kind);
-        session.Primary = null;
-        session.Erase = null;
-        session.View = null;
-        ReleaseSessionEraser(session);
-    }
-
-    private static bool IsPrimaryMultiEntry(InputSession session, SessionPosition to)
-    {
-        if (to.Kind != BehaviorKind.Primary || to.Phase != SessionPhase.Active)
+        if (session.Position.Kind == BehaviorKind.Erase)
         {
-            return false;
+            ReleaseSessionEraser(session);
         }
 
-        if (session.Position.Kind == BehaviorKind.Primary && session.Position.Phase == SessionPhase.Active)
-        {
-            return false;
-        }
-
-        if (session.Position.Kind == BehaviorKind.Primary && session.Position.Phase == SessionPhase.Pending)
-        {
-            return CountTouches(session.Contacts).Fingers > 1;
-        }
-
-        return true;
+        session.ClearBehaviorState( );
     }
 
     private void ExitSlots(
@@ -196,7 +151,7 @@ public partial class InkCanvasNext
     {
         if (from.Position.Kind == BehaviorKind.Primary && from.Primary is { CustomPipeline: true })
         {
-            EndMultiTouch(from);
+            from.EndPrimaryPointers(InnerCanvas.Strokes);
         }
 
         if (from.Position.Kind == BehaviorKind.SelectionTransform)
@@ -212,8 +167,8 @@ public partial class InkCanvasNext
         }
 
         // 擦除周期先于编辑模式恢复结算：周期结束的回调可能换工具，恢复须按新工具执行
-        var fromCycle = UsesEraserCycle(from);
-        var toCycle = to is not null && UsesEraserCycle(to.Value);
+        var fromCycle = Snapshot.UsesEraserCycle(from);
+        var toCycle = to is not null && Snapshot.UsesEraserCycle(to.Value);
         if (fromCycle && !toCycle)
         {
             EndEraserCycle(from);
@@ -274,7 +229,7 @@ public partial class InkCanvasNext
             && to.Kind is BehaviorKind.Primary or BehaviorKind.Erase
             && Snapshot.WantsPreemptiveCapture)
         {
-            CaptureAll(session);
+            session.CaptureAll(InnerCanvas);
         }
 
         var fromPosition = from.GetValueOrDefault( );
@@ -287,14 +242,14 @@ public partial class InkCanvasNext
                 && to.Kind == BehaviorKind.Erase && to.Phase == SessionPhase.Active && to.Source == EraseSource.Tool);
         if (activation && Snapshot.WantsPreemptiveCapture)
         {
-            CaptureAll(session);
+            session.CaptureAll(InnerCanvas);
         }
 
         switch (to.Kind)
         {
             case BehaviorKind.SelectionTransform:
                 InnerCanvas.ClearWet( );
-                CaptureAll(session);
+                session.CaptureAll(InnerCanvas);
                 BeginSelectionTouch( );
                 break;
 
@@ -305,7 +260,7 @@ public partial class InkCanvasNext
                     ReleaseAll(session);
                     InnerCanvas.EditingMode = InkCanvasEditingMode.None;
                     InnerCanvas.ClearWet( );
-                    CaptureAll(session);
+                    session.CaptureAll(InnerCanvas);
 
                     view?.PanDisplacement = default;
 
@@ -321,13 +276,13 @@ public partial class InkCanvasNext
                 break;
 
             case BehaviorKind.Erase when to.Phase == SessionPhase.Active && to.Source == EraseSource.Palm:
-                HandOffDrawingStroke(from, continues: false);
+                InnerCanvas.HandOffStroke(from, continues: false);
                 HandOffNativePrimarySessions(session);
-                session.BeginPalmEraseLifetime(erase!);
+                session.BeginPalmEraseLifetime( );
                 ReleaseAll(session);
                 InnerCanvas.EditingMode = InkCanvasEditingMode.None;
                 InnerCanvas.ClearWet( );
-                CaptureAll(session);
+                session.CaptureAll(InnerCanvas);
                 break;
 
             case BehaviorKind.Primary when to.Phase == SessionPhase.Active && multiEntry && primary is not null:

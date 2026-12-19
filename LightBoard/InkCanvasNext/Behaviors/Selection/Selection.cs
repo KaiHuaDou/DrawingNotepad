@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Ink;
@@ -163,6 +163,72 @@ internal sealed class SelectionController(InkCanvasNext owner, SelectionVisual v
             owner.RotateHandleLive,
             owner.RotateEnabled,
             owner.ViewportContent);
+    }
+
+    /// <summary>
+    /// 触点与选区的位置关系；无选区时两者皆 false
+    /// </summary>
+    internal (bool AllInside, bool Mixed) ClassifyTouches(OrderedDictionary<int, TouchContact> contacts)
+    {
+        if (!HasSelection)
+        {
+            return (false, false);
+        }
+
+        var bounds = Bounds;
+        var inside = 0;
+        var fingers = 0;
+        foreach (var contact in contacts.Values)
+        {
+            if (contact.IsPalm)
+            {
+                continue;
+            }
+
+            fingers++;
+
+            if (bounds.Contains(contact.CanvasPoint(owner.InnerCanvas)))
+            {
+                inside++;
+            }
+        }
+
+        return (inside == fingers, inside > 0 && inside < fingers);
+    }
+
+    /// <summary>
+    /// 含手掌触点在内，全部在选区外才允许手掌接管
+    /// </summary>
+    internal bool AllContactsOutside(OrderedDictionary<int, TouchContact> contacts)
+    {
+        if (!HasSelection)
+        {
+            return true;
+        }
+
+        var bounds = Bounds;
+        foreach (var contact in contacts.Values)
+        {
+            if (bounds.Contains(contact.CanvasPoint(owner.InnerCanvas)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    internal void SelectAt(Point point, bool halo = true)
+    {
+        var hit = owner.InnerCanvas.Strokes.HitTest(point);
+        if (hit.Count > 0)
+        {
+            SetStrokes(hit, halo);
+        }
+        else
+        {
+            Clear( );
+        }
     }
 
     private List<Stroke> Filter(IEnumerable<Stroke> strokes)

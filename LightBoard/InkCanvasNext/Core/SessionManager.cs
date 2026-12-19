@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using System.Windows;
 
 namespace InkCanvasNext;
 
@@ -102,6 +103,85 @@ internal sealed class SessionManager
     internal bool Contains(InputSession session)
     {
         return sessions.Contains(session);
+    }
+
+    internal int IndexOf(InputSession? session)
+    {
+        if (session is null)
+        {
+            return -1;
+        }
+
+        for (var i = 0; i < sessions.Count; i++)
+        {
+            if (ReferenceEquals(sessions[i], session))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    internal bool AnyOverridesEditing( )
+    {
+        foreach (var session in sessions)
+        {
+            if (session.OverridesEditing)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal bool HasArmedStampSession( )
+    {
+        foreach (var session in sessions)
+        {
+            if (session.Position.Kind == BehaviorKind.Primary && session.Primary is { StampArmed: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal bool TryFindNearestEraserContact(
+        Point position,
+        double maxDistance2,
+        bool activeOnly,
+        out InputSession? owner)
+    {
+        var best = double.MaxValue;
+        owner = null;
+
+        foreach (var session in sessions)
+        {
+            if (session.Position.Kind != BehaviorKind.Erase)
+            {
+                continue;
+            }
+
+            if (activeOnly && session.Position.Phase != SessionPhase.Active)
+            {
+                continue;
+            }
+
+            foreach (var candidate in session.Contacts.Values)
+            {
+                var distance2 = Geometry.Distance2(candidate.Position, position);
+                if (distance2 < best)
+                {
+                    best = distance2;
+                    owner = session;
+                }
+            }
+        }
+
+        return owner is not null && best <= maxDistance2;
     }
 
     internal InputSession[] Snapshot( )

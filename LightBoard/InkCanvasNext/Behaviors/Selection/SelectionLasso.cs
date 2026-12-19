@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Ink;
 
@@ -71,7 +71,7 @@ public partial class InkCanvasNext
         }
         else
         {
-            HandlePointSelect(selectionStartPoint, halo: false);
+            selection.SelectAt(selectionStartPoint, halo: false);
         }
     }
 }

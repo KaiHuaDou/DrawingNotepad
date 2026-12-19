@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -49,7 +49,7 @@ public class SelectionVisualLayoutTests
 
             var bounds = host.Canvas.SelectionBounds;
             var viewport = host.Canvas.ViewportContent;
-            var handle = SelectionVisual.RotateHandleCenter(bounds, viewport, host.Canvas.CurrentScale);
+            var handle = SelectionHandles.RotateHandleCenter(bounds, viewport, host.Canvas.CurrentScale);
 
             Assert.True(handle.Y > bounds.Bottom);
             Assert.InRange(handle.Y, viewport.Top, viewport.Bottom);

@@ -12,6 +12,8 @@ namespace InkCanvasNext.Tests;
 public class MultiEraserTests
 {
     private static readonly Point P1 = new(260, 300);
+    private static readonly int[] expected = [2, 3];
+    private static readonly int[] expectedArray = [2, 3];
 
     [Fact]
     public void EraseArea_TwoCloseFingers_PansWithoutEraser( )
@@ -167,7 +169,7 @@ public class MultiEraserTests
             Assert.Equal(2, sessions.Length);
             Assert.True(host.Canvas.EraserCommitted);
             Assert.All(sessions, session => Assert.True(session.Eraser is { Active: true }));
-            Assert.Equal(new[] { 2, 3 }, sessions.Select(session => session.Fingers).Order( ).ToArray( ));
+            Assert.Equal(expected, sessions.Select(session => session.Fingers).Order( ).ToArray( ));
             Assert.DoesNotContain(strokeA, host.Canvas.Strokes);
             Assert.DoesNotContain(strokeB, host.Canvas.Strokes);
         });
@@ -411,7 +413,7 @@ public class MultiEraserTests
             Assert.Equal(2, sessions.Length);
             Assert.True(host.Canvas.EraserCommitted);
             Assert.All(sessions, session => Assert.True(session.Eraser is { Active: true }));
-            Assert.Equal(new[] { 2, 3 }, sessions.Select(session => session.Fingers).Order( ).ToArray( ));
+            Assert.Equal(expectedArray, sessions.Select(session => session.Fingers).Order( ).ToArray( ));
 
             var extra = host.Device( );
             extra.Down(host.Target, new Point(b2.X + spacing * 2.5, b2.Y));
@@ -526,7 +528,7 @@ public class MultiEraserTests
             var session = Assert.Single(EraseSessions(host.Canvas));
             Assert.Equal(2, session.Fingers);
             Assert.Equal(1, session.Palms);
-            Assert.True(session.Position.Phase == SessionPhase.Active);
+            Assert.Equal(SessionPhase.Active, session.Position.Phase);
             Assert.True(session.Eraser is { Active: true });
 
             var center = new Point(
@@ -628,7 +630,7 @@ public class MultiEraserTests
             var session = Assert.Single(EraseSessions(host.Canvas));
             Assert.Equal(6, session.Fingers);
             var expected = Math.Clamp(
-                Math.Max(host.Canvas.EraserDiameter, (5 * step) + host.Canvas.options.Eraser.PalmExtra),
+                Math.Max(host.Canvas.EraserDiameter, 5 * step + host.Canvas.options.Eraser.PalmExtra),
                 EraserParameters.DiameterMin,
                 EraserParameters.DiameterMax);
             Assert.Equal(expected, session.Eraser!.Value.Diameter, 3);

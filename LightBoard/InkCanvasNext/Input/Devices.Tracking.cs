@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
@@ -7,15 +7,6 @@ namespace InkCanvasNext;
 
 public partial class InkCanvasNext
 {
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private void CaptureAll(InputSession session)
-    {
-        foreach (var contact in session.Contacts.Values)
-        {
-            contact.Device.Capture(InnerCanvas);
-        }
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void ReleaseAll(InputSession session)
     {

@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using System.Windows;
 
 namespace InkCanvasNext;
 
@@ -97,6 +98,15 @@ public sealed partial record InkCanvasNextOptions
     /// 手掌碎片聚类距离上限，视口 DIP
     /// </summary>
     public const double PalmMergeDistanceMax = 200;
+
+    /// <summary>
+    /// 手掌判据按长短边归一化，两个方向都严格大于阈值
+    /// </summary>
+    internal bool IsPalmSize(Size size)
+    {
+        return Math.Max(size.Width, size.Height) > PalmMinWidth
+            && Math.Min(size.Width, size.Height) > PalmMinHeight;
+    }
 
     private static double ClampPalm(double value, double min, double max, double fallback)
     {

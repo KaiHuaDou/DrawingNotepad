@@ -1,4 +1,4 @@
-namespace InkCanvasNext.Tests;
+﻿namespace InkCanvasNext.Tests;
 
 /// <summary>
 /// 会话位置断言辅助：读取调试快照的全部会话并映射为首个会话的位置
@@ -20,7 +20,7 @@ internal static class SessionAssert
         return First(canvas) is
         {
             Position: { Kind: BehaviorKind.Primary, Phase: SessionPhase.Active },
-            Primary.CustomPipeline: false
+            Fingers: 1
         }
         or
         {
@@ -33,7 +33,7 @@ internal static class SessionAssert
         return First(canvas) is
         {
             Position: { Kind: BehaviorKind.Primary, Phase: SessionPhase.Active },
-            Primary.CustomPipeline: true
+            Fingers: > 1
         };
     }
 

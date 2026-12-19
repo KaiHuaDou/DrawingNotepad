@@ -1,4 +1,4 @@
-using System.Windows.Controls;
+﻿using System.Windows.Controls;
 
 namespace InkCanvasNext.Tests;
 
@@ -158,7 +158,7 @@ public class EditingModeTests
             {
                 InvertedMode = InkCanvasNextMode.Ink
             };
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingModeInverted);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
 
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { InvertedMode = null };
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
@@ -167,7 +167,7 @@ public class EditingModeTests
             {
                 InvertedMode = InkCanvasNextMode.EraseStroke
             };
-            Assert.Equal(InkCanvasEditingMode.EraseByStroke, host.Canvas.InnerCanvas.EditingModeInverted);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
         });
     }
 

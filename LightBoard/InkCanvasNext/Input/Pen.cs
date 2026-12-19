@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -59,29 +59,11 @@ public partial class InkCanvasNext
         e.Handled = BeginPenContact(e.Inverted, e.GetPosition(this));
     }
 
-    /// <summary>
-    /// 按手写笔报文里的全部采样点依次更新合成触点
-    /// </summary>
-    private void MoveSyntheticPointer(SyntheticTouchDevice pointer, StylusEventArgs e)
-    {
-        var points = e.GetStylusPoints(InnerCanvas);
-        if (points.Count == 0)
-        {
-            pointer.Move(e.GetPosition(this));
-            return;
-        }
-
-        foreach (var point in points)
-        {
-            pointer.Move(InnerCanvas.TranslatePoint(new Point(point.X, point.Y), this));
-        }
-    }
-
     private bool BeginPenContact(bool inverted, Point position)
     {
         PenInverted = inverted;
 
-        if (BeginBarrelErase(inverted))
+        if (IsBarrelErasing( ))
         {
             return false;
         }
@@ -114,7 +96,7 @@ public partial class InkCanvasNext
             return DrawingAttributes.InvertedMode == InkCanvasNextMode.EraseArea;
         }
 
-        return Snapshot.Mode != InkCanvasNextMode.EraseStroke;
+        return Snapshot.IsCustomTool || (inverted && DrawingAttributes.InvertedMode == InkCanvasNextMode.EraseArea);
     }
 
     private void CanvasPreviewStylusMove(object o, StylusEventArgs e)
@@ -148,7 +130,7 @@ public partial class InkCanvasNext
 
             if (MousePointer.IsDown)
             {
-                MoveSyntheticPointer(MousePointer, e);
+                MousePointer.MoveFrom(e);
                 e.Handled = true;
             }
 
@@ -167,7 +149,7 @@ public partial class InkCanvasNext
 
         if (PenPointer.IsDown)
         {
-            MoveSyntheticPointer(PenPointer, e);
+            PenPointer.MoveFrom(e);
             e.Handled = true;
             return;
         }

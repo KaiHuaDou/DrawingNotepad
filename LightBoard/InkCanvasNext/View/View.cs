@@ -12,6 +12,10 @@ namespace InkCanvasNext;
 /// <param name="OffsetY">视口上边缘相对内容原点的偏移</param>
 public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 {
+    internal bool IsFinite => double.IsFinite(Scale)
+                && double.IsFinite(OffsetX)
+                && double.IsFinite(OffsetY);
+
     /// <summary>
     /// 内容坐标转视口坐标
     /// </summary>

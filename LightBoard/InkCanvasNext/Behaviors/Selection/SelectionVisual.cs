@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -95,35 +95,6 @@ internal sealed partial class SelectionVisual
 
         using var dc = lassoVisual.RenderOpen( );
         lassoDrawn = false;
-    }
-
-    /// <summary>
-    /// 旋转手柄中心，内容坐标；框上方放不下时换到下方，两侧都放不下时收进视口
-    /// </summary>
-    internal static Point RotateHandleCenter(Rect bounds, Rect viewport, double scale)
-    {
-        var z = Math.Max(scale, 1e-6);
-        var gap = (RotateGapAboveSelection + RotateScreenRadius) / z;
-        var centerX = bounds.Left + bounds.Width / 2;
-
-        var above = new Point(centerX, bounds.Top - gap);
-
-        // 视口与选框不相交时（尚未布局、或内容在视口之外）不做换边与收边
-        if (viewport.IsEmpty || !viewport.IntersectsWith(bounds) || viewport.Contains(above))
-        {
-            return above;
-        }
-
-        var below = new Point(centerX, bounds.Bottom + gap);
-        if (viewport.Contains(below))
-        {
-            return below;
-        }
-
-        var radius = RotateScreenRadius / z;
-        var minY = viewport.Top + radius;
-        var maxY = Math.Max(minY, viewport.Bottom - radius);
-        return new Point(centerX, Math.Clamp(above.Y, minY, maxY));
     }
 
     private void Redraw( )
@@ -251,7 +222,7 @@ internal sealed partial class SelectionVisual
         {
             if (showRotate)
             {
-                var rotateCenter = rotateHandlePosition ?? RotateHandleCenter(bounds, viewport, zoom);
+                var rotateCenter = rotateHandlePosition ?? SelectionHandles.RotateHandleCenter(bounds, viewport, zoom);
                 var rr = RotateScreenRadius / zoom;
                 dc.DrawEllipse(Brushes.White, borderPen!, rotateCenter, rr, rr);
             }

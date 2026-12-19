@@ -1,3 +1,4 @@
+﻿using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
@@ -62,6 +63,81 @@ public partial class InkCanvasNext
 
             UpdateSession(session);
         }
+
+        CoalesceToolEraseSessions( );
+    }
+
+    /// <summary>
+    /// 擦除工具达到掌擦触点数后，按触点总数合并各组并按掌擦接管
+    /// </summary>
+    private void CoalesceToolEraseSessions( )
+    {
+        if (!Snapshot.IsErase)
+        {
+            return;
+        }
+
+        var eraseSessions = sessions.All
+            .Where(session => session.Position.Kind == BehaviorKind.Erase
+                && session.Position.Source == EraseSource.Tool)
+            .ToArray( );
+        if (eraseSessions.Length < 2)
+        {
+            return;
+        }
+
+        var fingers = eraseSessions.Sum(session => session.Contacts.CountTouches( ).Fingers);
+        if (fingers < options.PalmEraseFingers)
+        {
+            return;
+        }
+
+        var positions = eraseSessions.SelectMany(session => session.Contacts.Values)
+            .Select(contact => contact.Position)
+            .ToArray( );
+        var spread = false;
+        for (var i = 0; i < positions.Length - 1 && !spread; i++)
+        {
+            for (var j = i + 1; j < positions.Length; j++)
+            {
+                if (Geometry.Distance2(positions[i], positions[j]) > options.TouchSpacingThreshold2)
+                {
+                    spread = true;
+                    break;
+                }
+            }
+        }
+
+        if (!spread)
+        {
+            return;
+        }
+
+        var target = eraseSessions[0];
+        foreach (var other in eraseSessions.Skip(1))
+        {
+            foreach (var id in other.SnapshotPointerIds( ))
+            {
+                if (touches.TryGetValue(id, out var contact))
+                {
+                    sessions.AttachPointer(target, id, contact);
+                }
+
+                other.RemovePointer(id);
+            }
+
+            other.Eraser?.End( );
+            SealEraseBatch(other);
+            ReleaseSessionEraser(other);
+            sessions.Remove(other);
+        }
+
+        if (target.Erase is { } erase)
+        {
+            erase.SingleGroup = true;
+        }
+
+        ApplyTarget(target, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -74,31 +150,33 @@ public partial class InkCanvasNext
         }
 
         var contacts = session.Contacts;
-        var (count, palmCount) = CountTouches(contacts);
+        var (count, palmCount) = contacts.CountTouches( );
+        var tool = Snapshot;
+        var allOutside = session.Position.Kind == BehaviorKind.SelectionTransform
+            && selection.AllContactsOutside(contacts);
 
-        if (IsPalmTakeover(session, count, palmCount))
+        if (SessionRules.IsPalmTakeover(session.Position, count, palmCount, tool.EraseByPalm, allOutside))
         {
             ApplyTarget(session, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
             return;
         }
 
-        var d2 = GetMaxDistance2(contacts, count);
+        var d2 = contacts.GetMaxDistance2(count);
         var l2 = options.TouchSpacingThreshold2;
         var c2 = options.TouchDisplacementThreshold2;
-        var x2 = Get1stFingerDispl2(contacts, touchStarts);
-        var tool = Snapshot;
+        var x2 = contacts.Get1stFingerDispl2(touchStarts);
         var multiDrawFromDrawOnly = options.MultiDrawFromDrawOnly;
         var canEnterMultiDraw = tool.AllowsMultiDraw
             && (!multiDrawFromDrawOnly
                 || (session.Position.Kind == BehaviorKind.Primary && session.Position.Phase == SessionPhase.Active));
         var palm = tool.EraseByPalm && count >= options.PalmEraseFingers;
         var (selectionAllInside, selectionMixed) = tool.IsSelectionEntry && count >= 2
-            ? ClassifyTouchesAgainstSelection(contacts)
+            ? selection.ClassifyTouches(contacts)
             : (false, false);
         var selectionAllOutside = !selectionAllInside && !selectionMixed;
         var target = session.Position.Kind switch
         {
-            BehaviorKind.Primary => ReconcilePrimary(
+            BehaviorKind.Primary => SessionRules.ReconcilePrimary(
                                 session,
                                 count,
                                 d2,
@@ -109,7 +187,7 @@ public partial class InkCanvasNext
                                 canEnterMultiDraw,
                                 multiDrawFromDrawOnly,
                                 tool),
-            BehaviorKind.Erase => ReconcileErase(
+            BehaviorKind.Erase => SessionRules.ReconcileErase(
                                 session,
                                 count,
                                 contacts.Count,
@@ -122,13 +200,13 @@ public partial class InkCanvasNext
                                 multiDrawFromDrawOnly,
                                 EraserCommitted,
                                 tool),
-            BehaviorKind.ViewTransform => ReconcileView(
+            BehaviorKind.ViewTransform => SessionRules.ReconcileView(
                                 count,
                                 d2,
                                 l2,
                                 palm,
                                 tool),
-            BehaviorKind.SelectionTransform => ReconcileSelection(
+            BehaviorKind.SelectionTransform => SessionRules.ReconcileSelection(
                                 count,
                                 d2,
                                 l2,
@@ -199,7 +277,7 @@ public partial class InkCanvasNext
         InnerCanvas.CommitStroke( );
         if (current.Primary is { CustomPipeline: true })
         {
-            EndMultiTouch(current);
+            current.EndPrimaryPointers(InnerCanvas.Strokes);
         }
     }
 
@@ -219,7 +297,7 @@ public partial class InkCanvasNext
                 {
                     UpdateSession(current);
                 }
-                else if (ContinueMultiTouchStroke(current, e))
+                else if (current.ContinueStroke(e.TouchDevice.Id, e, InnerCanvas))
                 {
                     e.Handled = true;
                 }

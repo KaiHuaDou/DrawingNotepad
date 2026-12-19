@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
@@ -145,7 +145,7 @@ public class PalmEraseTests
     }
 
     [Fact]
-    public void PalmUpWithFingerRemaining_StopsErase( )
+    public void PalmUpWithFingerRemaining_LeavesToolErase( )
     {
         StaTest.Run(( ) =>
         {
@@ -157,8 +157,10 @@ public class PalmEraseTests
 
             palm.Up(host.Target, P1);
 
-            Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.False(host.Canvas.EraserActive);
+            var sessions = host.Canvas.CaptureDebugSnapshot( ).Sessions;
+            Assert.DoesNotContain(sessions, s => s.Position.IsPalmErase);
+            Assert.Single(sessions, s => s.Position.IsToolErase);
+            Assert.True(host.Canvas.EraserActive);
 
             finger.Up(host.Target, P2);
             Assert.True(SessionAssert.Idle(host.Canvas));
@@ -210,13 +212,15 @@ public class PalmEraseTests
             var firstWidth = host.Canvas.Eraser.Diameter;
 
             palm.Up(host.Target, P1);
-            Assert.True(SessionAssert.PalmErase(host.Canvas));
+            Assert.Single(host.Canvas.CaptureDebugSnapshot( ).Sessions, s => s.Position.IsToolErase);
 
             var second = new Size(700, 500);
             host.Device( ).Down(host.Target, new Point(900, 300), second);
 
-            Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.True(host.Canvas.Eraser.Diameter > firstWidth);
+            var sessions = host.Canvas.CaptureDebugSnapshot( ).Sessions;
+            var newest = sessions[^1];
+            Assert.True(newest.Position.IsPalmErase);
+            Assert.True(newest.Eraser is { Diameter: var diameter } && diameter > firstWidth);
         });
     }
 
@@ -233,8 +237,8 @@ public class PalmEraseTests
 
             var palm = host.Device( );
             palm.Down(host.Target, P2, Palm);
-            // 多会话下掌擦另开会话，原主操作会话移交自绘管线继续绘制
-            Assert.True(SessionAssert.MultiDraw(host.Canvas));
+            // 掌擦另开会话，原主操作继续自绘
+            Assert.True(SessionAssert.Draw(host.Canvas));
 
             finger.Up(host.Target, TestPoints.BeyondDisplacement(host, P1));
 
@@ -277,9 +281,10 @@ public class PalmEraseTests
             host.Device( ).Down(host.Target, second, new Size(700, 500));
 
             var eraser = host.Canvas.Eraser;
-            Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.Equal(second.X, eraser.FeedbackCenter.X, 1);
-            Assert.True(eraser.Diameter > firstWidth);
+            var sessions = host.Canvas.CaptureDebugSnapshot( ).Sessions;
+            var newest = sessions[^1];
+            Assert.True(newest.Position.IsPalmErase);
+            Assert.True(newest.Eraser is { Diameter: var diameter } && diameter > firstWidth);
         });
     }
 

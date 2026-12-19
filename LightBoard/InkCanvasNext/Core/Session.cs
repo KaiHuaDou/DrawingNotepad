@@ -1,7 +1,10 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace InkCanvasNext;
 
@@ -83,7 +86,7 @@ internal readonly record struct SessionPosition
         new( ) { Kind = BehaviorKind.SelectionTransform, Phase = SessionPhase.Active };
 }
 
-internal sealed class InputSession
+internal sealed partial class InputSession
 {
     internal SessionPosition Position { get; set; }
 
@@ -178,8 +181,46 @@ internal sealed class InputSession
         return [.. Pointers.Keys];
     }
 
-    internal void BeginPalmEraseLifetime(EraseState erase)
+    internal bool IsWithinCluster(TouchContact contact, double threshold2)
     {
+        foreach (var existing in Contacts.Values)
+        {
+            if (Geometry.Distance2(existing.Position, contact.Position) <= threshold2)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal bool IsPrimaryMultiEntry(SessionPosition to)
+    {
+        if (to.Kind != BehaviorKind.Primary || to.Phase != SessionPhase.Active)
+        {
+            return false;
+        }
+
+        if (Position.Kind == BehaviorKind.Primary && Position.Phase == SessionPhase.Active)
+        {
+            return false;
+        }
+
+        if (Position.Kind == BehaviorKind.Primary && Position.Phase == SessionPhase.Pending)
+        {
+            return Contacts.CountTouches( ).Fingers > 1;
+        }
+
+        return true;
+    }
+
+    internal void BeginPalmEraseLifetime( )
+    {
+        if (Erase is not { } erase)
+        {
+            return;
+        }
+
         var hasPalm = false;
         foreach (var contact in Contacts.Values)
         {
@@ -219,92 +260,35 @@ internal sealed class InputSession
         Erase?.PalmCluster.Clear( );
         ResetPalmEraseLifetime( );
     }
-}
 
-internal sealed class SessionPointer
-{
-    internal PrimaryPointer? Primary { get; set; }
-}
-
-internal sealed class PrimaryState
-{
-    internal bool CustomPipeline { get; set; }
-
-    internal bool StampArmed { get; set; }
-
-    internal ShapeDraft? Shape { get; set; }
-}
-
-internal sealed class PrimaryPointer
-{
-    internal StrokeVisual? Stroke { get; set; }
-}
-
-internal sealed class ShapeDraft
-{
-    internal int PointerId { get; init; }
-
-    internal Point Start { get; set; }
-
-    internal Point End { get; set; }
-
-    internal ShapeKind Kind { get; init; }
-}
-
-internal sealed class EraseState
-{
-    internal List<TouchContact> PalmCluster { get; } = [];
-
-    internal bool AreaEraseUsed { get; set; }
-
-    internal bool AreaEraseCycle { get; set; }
-
-    internal int AreaClusterSignature { get; set; }
-
-    internal int FingerClusterSignature { get; set; }
-
-    internal long AreaCycleStart { get; set; }
-
-    internal double FrozenPalmDiameter { get; set; }
-
-    internal void BeginAreaEraseCycle( )
+    internal void ReleaseBehaviorState(BehaviorKind oldKind)
     {
-        AreaEraseCycle = true;
-        AreaEraseUsed = true;
-        AreaCycleStart = Stopwatch.GetTimestamp( );
-        FrozenPalmDiameter = 0;
+        switch (oldKind)
+        {
+            case BehaviorKind.Primary:
+                Primary = null;
+                break;
+            case BehaviorKind.Erase:
+                Erase = null;
+                break;
+            case BehaviorKind.ViewTransform:
+                View = null;
+                break;
+        }
     }
 
-    internal void EndAreaEraseCycle( )
+    internal void ClearBehaviorState( )
     {
-        AreaEraseCycle = false;
-        AreaClusterSignature = 0;
-        FingerClusterSignature = 0;
-        FrozenPalmDiameter = 0;
+        Primary = null;
+        Erase = null;
+        View = null;
     }
-}
 
-internal sealed class ViewTransformState
-{
-    internal Point PanPoint0 { get; set; }
-
-    internal Point PanZoomAnchor { get; set; }
-
-    internal double InitialScale { get; set; } = 1.0;
-
-    internal double PinchDistance0 { get; set; }
-
-    internal Vector PanDisplacement { get; set; }
-
-    internal ViewLockKind LockKind { get; set; }
-
-    internal void Reset( )
+    internal void CaptureAll(InkCanvas canvas)
     {
-        PanPoint0 = default;
-        PanZoomAnchor = default;
-        InitialScale = 1.0;
-        PinchDistance0 = 0;
-        PanDisplacement = default;
-        LockKind = ViewLockKind.None;
+        foreach (var contact in Contacts.Values)
+        {
+            contact.Device.Capture(canvas);
+        }
     }
 }

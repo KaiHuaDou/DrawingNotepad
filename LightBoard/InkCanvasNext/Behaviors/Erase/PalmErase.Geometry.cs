@@ -17,22 +17,20 @@ internal readonly record struct PalmGeometry(
     double AreaDiameter,
     double EnvelopeDiameter,
     double RawDiameter,
-    int ClusterSignature);
-
-public partial class InkCanvasNext
+    int ClusterSignature)
 {
-    private const double PalmDiagonalTier1 = 300;
-    private const double PalmDiagonalTier1Ratio = 1.5;
-    private const double PalmDiagonalTier2 = 720;
-    private const double PalmDiagonalTier2Ratio = 2.2;
-    private const double PalmDiagonalTier3 = 1000;
-    private const double PalmDiagonalTier3Ratio = 2.85;
-    private const double PalmDiagonalFallbackRatio = 3.5;
+    private const double DiagonalTier1 = 300;
+    private const double DiagonalTier1Ratio = 1.5;
+    private const double DiagonalTier2 = 720;
+    private const double DiagonalTier2Ratio = 2.2;
+    private const double DiagonalTier3 = 1000;
+    private const double DiagonalTier3Ratio = 2.85;
+    private const double DiagonalFallbackRatio = 3.5;
 
     /// <summary>
     /// 手掌簇的包围盒，尺寸参与边界计算
     /// </summary>
-    private static (double Width, double Height) GetPalmBox(List<TouchContact> contacts)
+    internal static (double Width, double Height) Box(IReadOnlyList<TouchContact> contacts)
     {
         var minX = double.MaxValue;
         var minY = double.MaxValue;
@@ -56,14 +54,14 @@ public partial class InkCanvasNext
     /// 接触区域对角线分档：300 以下 1.5，720 以上逐档放大
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static double PalmRatio(double diagonal)
+    internal static double RatioFor(double diagonal)
     {
         return diagonal switch
         {
-            < PalmDiagonalTier1 => PalmDiagonalTier1Ratio,
-            < PalmDiagonalTier2 => PalmDiagonalTier2Ratio,
-            < PalmDiagonalTier3 => PalmDiagonalTier3Ratio,
-            _ => PalmDiagonalFallbackRatio,
+            < DiagonalTier1 => DiagonalTier1Ratio,
+            < DiagonalTier2 => DiagonalTier2Ratio,
+            < DiagonalTier3 => DiagonalTier3Ratio,
+            _ => DiagonalFallbackRatio,
         };
     }
 }

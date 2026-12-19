@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 
 using static InkCanvasNext.Geometry;
@@ -26,7 +26,7 @@ public partial class InkCanvasNext
 
     private void RebaseViewGesture(InputSession session, ViewTransformState state)
     {
-        (var first, var second) = GetMajorTouches(session.Contacts);
+        (var first, var second) = session.Contacts.GetMajorTouches( );
         if (first is null)
         {
             return;
@@ -48,13 +48,13 @@ public partial class InkCanvasNext
             return;
         }
 
-        (var first, var second) = GetMajorTouches(session.Contacts);
+        (var first, var second) = session.Contacts.GetMajorTouches( );
         if (first is null)
         {
             return;
         }
 
-        var fingerCount = CountTouches(session.Contacts).Fingers;
+        var fingerCount = session.Contacts.CountTouches( ).Fingers;
         if (fingerCount == 2 && second is not null && state.LockKind == ViewLockKind.None)
         {
             UpdatePinchTransform(state, first.Value, second.Value);
@@ -85,7 +85,7 @@ public partial class InkCanvasNext
         {
             var distance = Math.Sqrt(span2);
             var ratio = state.PinchDistance0 > 0 && distance > 0 ? distance / state.PinchDistance0 : 1.0;
-            var k = options.SmoothZoom ? Smooth(ratio, options.SmoothLag) : ratio;
+            var k = options.SmoothZoom ? ZoomSmoothing.Smooth(ratio, options.SmoothLag) : ratio;
 
             targetScale = Math.Clamp(state.InitialScale * k, MinScale, MaxScale);
         }
@@ -114,21 +114,5 @@ public partial class InkCanvasNext
     private void PanBy(Vector delta)
     {
         ApplyView(CurrentView.Pan(delta), prefetchRightBottom: false, prefetchLeftTop: false);
-    }
-
-    /// <summary>
-    /// 双指缩放的指距比映射：微小变化被抑制，变化越大越接近原比例
-    /// </summary>
-    /// <param name="ratio">当前指距与基线指距之比，须大于 0</param>
-    /// <param name="lag">最大乘性滞后，大于 0；为 0 时按原比例输出</param>
-    internal static double Smooth(double ratio, double lag)
-    {
-        if (lag <= 0)
-        {
-            return ratio;
-        }
-
-        var z = Math.Log(ratio);
-        return Math.Exp(z - lag * Math.Tanh(z / lag));
     }
 }

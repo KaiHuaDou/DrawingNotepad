@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
@@ -179,7 +179,7 @@ public class PenMachineTests
             using var host = new TouchHost( );
 
             host.Mode = InkCanvasNextMode.Ink;
-            Assert.Equal(InkCanvasEditingMode.EraseByStroke, host.Canvas.InnerCanvas.EditingModeInverted);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
 
             host.Mode = InkCanvasNextMode.EraseArea;
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
@@ -189,7 +189,7 @@ public class PenMachineTests
 
             host.Canvas.IsReadOnly = false;
             host.Mode = InkCanvasNextMode.Ink;
-            Assert.Equal(InkCanvasEditingMode.EraseByStroke, host.Canvas.InnerCanvas.EditingModeInverted);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
         });
     }
 

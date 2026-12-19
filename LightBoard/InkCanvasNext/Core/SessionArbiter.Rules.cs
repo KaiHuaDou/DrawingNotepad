@@ -1,8 +1,48 @@
 namespace InkCanvasNext;
 
-public partial class InkCanvasNext
+internal static class SessionRules
 {
-    private static SessionPosition? ReconcilePending(
+    internal static bool IsPalmTakeover(
+        SessionPosition position,
+        int fingerCount,
+        int palmCount,
+        bool eraseByPalm,
+        bool allContactsOutsideSelection)
+    {
+        if (palmCount == 0 || !eraseByPalm)
+        {
+            return false;
+        }
+
+        if (position.Kind == BehaviorKind.SelectionTransform)
+        {
+            return allContactsOutsideSelection;
+        }
+
+        if (position.Phase == SessionPhase.Pending)
+        {
+            return true;
+        }
+
+        if (position.Kind == BehaviorKind.ViewTransform)
+        {
+            return fingerCount == 0;
+        }
+
+        if (position.Kind == BehaviorKind.Primary && position.Phase == SessionPhase.Active)
+        {
+            return fingerCount == 0;
+        }
+
+        if (position.IsToolErase && position.Phase == SessionPhase.Active)
+        {
+            return fingerCount == 0;
+        }
+
+        return false;
+    }
+
+    internal static SessionPosition? ReconcilePending(
         BehaviorKind kind,
         int count,
         double d2,
@@ -31,12 +71,7 @@ public partial class InkCanvasNext
             return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
         }
 
-        if (count == 2 && d2 <= l2)
-        {
-            return SessionPosition.ViewActive;
-        }
-
-        if (count >= 3 && d2 <= l2)
+        if (count >= 2 && d2 <= l2)
         {
             return SessionPosition.ViewActive;
         }
@@ -56,7 +91,7 @@ public partial class InkCanvasNext
             : SessionPosition.Primary(SessionPhase.Pending);
     }
 
-    private static SessionPosition? ReconcilePrimary(
+    internal static SessionPosition? ReconcilePrimary(
         InputSession state,
         int count,
         double d2,
@@ -86,7 +121,7 @@ public partial class InkCanvasNext
         return count == 0 ? null : SessionPosition.Primary(SessionPhase.Active);
     }
 
-    private static SessionPosition? ReconcileErase(
+    internal static SessionPosition? ReconcileErase(
         InputSession state,
         int count,
         int touchCount,
@@ -128,7 +163,7 @@ public partial class InkCanvasNext
         return count == 0 ? null : SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool);
     }
 
-    private static SessionPosition? ReconcileView(
+    internal static SessionPosition? ReconcileView(
         int count,
         double d2,
         double l2,
@@ -148,7 +183,7 @@ public partial class InkCanvasNext
         return SessionPosition.ViewActive;
     }
 
-    private static SessionPosition? ReconcileSelection(
+    internal static SessionPosition? ReconcileSelection(
         int count,
         double d2,
         double l2,

@@ -29,12 +29,15 @@ public enum EdgeScrollSide
     Right
 }
 
-public partial class InkCanvasNext
+/// <summary>
+/// 边缘热区的几何计算
+/// </summary>
+internal static class EdgeBand
 {
     /// <summary>
     /// 热区在内容坐标中的矩形：深度按视口 DIP 折算，随缩放变化
     /// </summary>
-    internal static Rect EdgeBandContentRect(View view, Size viewport, double threshold, EdgeScrollSide side)
+    internal static Rect ContentRect(View view, Size viewport, double threshold, EdgeScrollSide side)
     {
         var rect = view.ContentRect(viewport);
         if (rect.IsEmpty || threshold <= 0)
@@ -56,7 +59,7 @@ public partial class InkCanvasNext
     /// <summary>
     /// 包围盒与热区严格相交，边界相接不算
     /// </summary>
-    internal static bool BandHasInk(IReadOnlyList<Rect> bounds, Rect band)
+    internal static bool HasInk(IReadOnlyList<Rect> bounds, Rect band)
     {
         foreach (var b in bounds)
         {
@@ -70,9 +73,10 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 沿该侧方向把热区移到无墨迹处所需的最小内容位移，0 表示热区本来就空/ 只统计在另一轴上与热区相交的包围盒：上下热区横跨视口宽度，视口左右之外的笔画不参与
+    /// 沿该侧方向把热区移到无墨迹处所需的最小内容位移，0 表示热区本来就空；
+    /// 只统计在另一轴上与热区相交的包围盒：上下热区横跨视口宽度，视口左右之外的笔画不参与
     /// </summary>
-    internal static double BandClearDelta(IReadOnlyList<Rect> bounds, Rect band, EdgeScrollSide side)
+    internal static double ClearDelta(IReadOnlyList<Rect> bounds, Rect band, EdgeScrollSide side)
     {
         if (band.IsEmpty)
         {

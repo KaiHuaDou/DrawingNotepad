@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Media;
@@ -141,7 +141,7 @@ public partial class InkCanvasNext
     /// </summary>
     private Vector EnsureBoundsFit(Rect bounds)
     {
-        if (bounds.IsEmpty || !IsFinite(bounds))
+        if (bounds.IsEmpty || !Geometry.IsFinite(bounds))
         {
             return default;
         }
@@ -239,13 +239,5 @@ public partial class InkCanvasNext
         }
 
         ContentShifted?.Invoke(this, new InkCanvasContentShiftedEventArgs(shift, InnerCanvas.Strokes));
-    }
-
-    private static bool IsFinite(Rect rect)
-    {
-        return double.IsFinite(rect.X)
-            && double.IsFinite(rect.Y)
-            && double.IsFinite(rect.Width)
-            && double.IsFinite(rect.Height);
     }
 }

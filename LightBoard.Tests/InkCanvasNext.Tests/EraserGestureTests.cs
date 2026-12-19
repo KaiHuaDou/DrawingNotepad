@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -98,11 +98,12 @@ public class EraserGestureTests
             var farPoint = TestPoints.FarFrom(host, P1);
             host.Device( ).Down(host.Target, P1);
             host.Device( ).Down(host.Target, farPoint);
-            Assert.True(SessionAssert.Pending(host.Canvas));
+            Assert.Equal(2, host.Canvas.CaptureDebugSnapshot( ).Sessions.Count(s => s.Position.IsToolErase));
+            Assert.True(host.Canvas.EraserCommitted);
             Assert.Empty(host.Canvas.Strokes);
 
             host.Device( ).Up(host.Target, farPoint);
-            Assert.True(SessionAssert.Pending(host.Canvas));
+            Assert.Equal(2, host.Canvas.CaptureDebugSnapshot( ).Sessions.Count(s => s.Position.IsToolErase));
         });
     }
 
@@ -144,7 +145,8 @@ public class EraserGestureTests
             }
 
             Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.Equal(step * 4 + 20, host.Canvas.Eraser.Diameter, 9);
+            var expected = Math.Clamp(step * 4 + 20, EraserParameters.DiameterMin, EraserParameters.DiameterMax);
+            Assert.Equal(expected, host.Canvas.Eraser.Diameter, 9);
         });
     }
 
@@ -164,7 +166,11 @@ public class EraserGestureTests
             }
 
             Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.Equal(4 * step + host.Canvas.options.Eraser.PalmExtra, host.Canvas.Eraser.Diameter, 9);
+            var expected = Math.Clamp(
+                4 * step + host.Canvas.options.Eraser.PalmExtra,
+                EraserParameters.DiameterMin,
+                EraserParameters.DiameterMax);
+            Assert.Equal(expected, host.Canvas.Eraser.Diameter, 9);
         });
     }
 

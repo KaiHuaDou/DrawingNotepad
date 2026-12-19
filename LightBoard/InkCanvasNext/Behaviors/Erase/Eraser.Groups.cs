@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace InkCanvasNext;
 
@@ -7,7 +7,8 @@ public partial class InkCanvasNext
 {
     private void SplitEraserGroups(InputSession session)
     {
-        if (session.Position.Kind != BehaviorKind.Erase
+        if (session.Erase is { SingleGroup: true }
+            || session.Position.Kind != BehaviorKind.Erase
             || session.Position.Phase != SessionPhase.Active
             || session.Contacts.Count <= 1)
         {
@@ -17,7 +18,7 @@ public partial class InkCanvasNext
         var ids = new List<int>(session.Contacts.Count);
         ids.AddRange(session.Contacts.Keys);
 
-        var groups = BuildContactGroups(session, ids);
+        var groups = session.Contacts.BuildContactGroups(ids, options.PalmMergeDistance2);
         if (groups.Count <= 1)
         {
             return;
@@ -45,57 +46,7 @@ public partial class InkCanvasNext
             StartSession(
                 newSession,
                 SessionPosition.Erase(SessionPhase.Active, session.Position.Source ?? EraseSource.Tool));
-            CaptureAll(newSession);
+            newSession.CaptureAll(InnerCanvas);
         }
-    }
-
-    private List<List<int>> BuildContactGroups(InputSession session, List<int> ids)
-    {
-        var groups = new List<List<int>>( );
-        var visited = new bool[ids.Count];
-
-        for (var i = 0; i < ids.Count; i++)
-        {
-            if (visited[i])
-            {
-                continue;
-            }
-
-            var group = new List<int>( );
-            var queue = new Queue<int>( );
-            visited[i] = true;
-            queue.Enqueue(i);
-
-            while (queue.Count > 0)
-            {
-                var current = queue.Dequeue( );
-                group.Add(ids[current]);
-
-                if (!session.Contacts.TryGetValue(ids[current], out var contact))
-                {
-                    continue;
-                }
-
-                for (var j = 0; j < ids.Count; j++)
-                {
-                    if (visited[j] || !session.Contacts.TryGetValue(ids[j], out var candidate))
-                    {
-                        continue;
-                    }
-
-                    if (Geometry.Distance2(contact.Position, candidate.Position) > options.PalmMergeDistance2)
-                    {
-                        continue;
-                    }
-
-                    visited[j] = true;
-                    queue.Enqueue(j);
-                }
-            }
-
-            groups.Add(group);
-        }
-
-        return groups;
     }
 }

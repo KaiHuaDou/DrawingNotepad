@@ -39,8 +39,8 @@ internal sealed partial class TaperDynamicRenderer : DynamicRenderer
     {
         this.taper = taper;
         this.arbiter = arbiter;
-        Volatile.Write(ref attributes, Snapshot(DrawingAttributes));
-        Volatile.Write(ref noFitAttributes, NoFitSnapshot(DrawingAttributes));
+        Volatile.Write(ref attributes, DrawingAttributes?.Clone( ));
+        Volatile.Write(ref noFitAttributes, DrawingAttributes?.CloneWithoutFit( ));
     }
 
     protected override void OnEnabledChanged( )
@@ -100,10 +100,10 @@ internal sealed partial class TaperDynamicRenderer : DynamicRenderer
     protected override void OnDrawingAttributesReplaced( )
     {
         base.OnDrawingAttributesReplaced( );
-        Volatile.Write(ref attributes, Snapshot(DrawingAttributes));
-        Volatile.Write(ref noFitAttributes, NoFitSnapshot(DrawingAttributes));
+        Volatile.Write(ref attributes, DrawingAttributes?.Clone( ));
+        Volatile.Write(ref noFitAttributes, DrawingAttributes?.CloneWithoutFit( ));
 
-        if (!Supports(Volatile.Read(ref attributes)))
+        if (!Taper.Supports(Volatile.Read(ref attributes)))
         {
             PostTail(null, null, Volatile.Read(ref generation));
         }
@@ -193,7 +193,7 @@ internal sealed partial class TaperDynamicRenderer : DynamicRenderer
 
         if (currentAttributes is not { } current
             || currentNoFit is not { } noFit
-            || !Supports(current)
+            || !Taper.Supports(current)
             || fillBrush is null)
         {
             PostTail(null, null, Volatile.Read(ref generation));
@@ -219,14 +219,14 @@ internal sealed partial class TaperDynamicRenderer : DynamicRenderer
 
             var first = stylusPoints[0];
             if (points.Count > 0
-                && Distance2(points[^1], first) > JoinResetDistance * JoinResetDistance)
+                && Geometry.Distance2(points[^1], first) > JoinResetDistance * JoinResetDistance)
             {
                 ResetPoints( );
             }
 
             foreach (var point in stylusPoints)
             {
-                if (points.Count == 0 || Distance2(points[^1], point) > 0.0001)
+                if (points.Count == 0 || Geometry.Distance2(points[^1], point) > 0.0001)
                 {
                     points.Add(point);
                 }
@@ -316,42 +316,5 @@ internal sealed partial class TaperDynamicRenderer : DynamicRenderer
         }
 
         return segment.GetGeometry(attributes);
-    }
-
-    private static bool Supports(DrawingAttributes? value)
-    {
-        // 半透明笔画在笔身/尾部的重叠处会叠色，交给原生渲染器
-        return value is
-        {
-            IgnorePressure: false,
-            IsHighlighter: false,
-            StylusTip: StylusTip.Ellipse,
-            Color.A: byte.MaxValue
-        };
-    }
-
-    private static DrawingAttributes? Snapshot(DrawingAttributes? value)
-    {
-        return value?.Clone( );
-    }
-
-    // 湿墨段按原始采样点成形，整笔拟合留给收笔后的干墨
-    private static DrawingAttributes? NoFitSnapshot(DrawingAttributes? value)
-    {
-        if (value is null)
-        {
-            return null;
-        }
-
-        var copy = value.Clone( );
-        copy.FitToCurve = false;
-        return copy;
-    }
-
-    private static double Distance2(StylusPoint a, StylusPoint b)
-    {
-        var dx = a.X - b.X;
-        var dy = a.Y - b.Y;
-        return dx * dx + dy * dy;
     }
 }

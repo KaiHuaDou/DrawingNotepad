@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Media;
 
 using static System.Math;
@@ -33,13 +33,13 @@ public partial class InkCanvasNext
     private void RefreshSelectionGesture( )
     {
         var contacts = SelectionContacts;
-        var fingerCount = CountTouches(contacts).Fingers;
+        var fingerCount = contacts.CountTouches( ).Fingers;
 
         // 套索在途时落在选区内的手指改为拖动选区，放弃在途套索并保留原选型
         if (IsPathGesture
             && fingerCount >= 2
             && selection.HasSelection
-            && ClassifyTouchesAgainstSelection(contacts).Mixed)
+            && selection.ClassifyTouches(contacts).Mixed)
         {
             var (driverId, driver) = FindSelectionDriver( );
             ResetSelectionGesture( );
@@ -56,13 +56,13 @@ public partial class InkCanvasNext
         }
         else if (fingerCount == 2
             && selectionGesture is SelectionGesture.Move or SelectionGesture.Scale or SelectionGesture.Rotate
-            && ClassifyTouchesAgainstSelection(contacts).AllInside)
+            && selection.ClassifyTouches(contacts).AllInside)
         {
             BeginPinch( );
         }
         else if (fingerCount >= 3
             && selectionGesture == SelectionGesture.Pinch
-            && ClassifyTouchesAgainstSelection(contacts).AllInside)
+            && selection.ClassifyTouches(contacts).AllInside)
         {
             RebaseToMove( );
         }
@@ -76,12 +76,12 @@ public partial class InkCanvasNext
     private void UpdatePinch( )
     {
         var contacts = SelectionContacts;
-        if (CountTouches(contacts).Fingers < 2)
+        if (contacts.CountTouches( ).Fingers < 2)
         {
             return;
         }
 
-        (var c1, var c2) = GetPinchPoints(contacts, InnerCanvas);
+        (var c1, var c2) = contacts.GetPinchPoints(InnerCanvas);
         var center = MidPoint(c1, c2);
         var dist = Distance(c1, c2);
         var angle = AngleFrom(c1, c2);
@@ -96,7 +96,7 @@ public partial class InkCanvasNext
 
     private void RefreshPinchBaseline( )
     {
-        (var c1, var c2) = GetPinchPoints(SelectionContacts, InnerCanvas);
+        (var c1, var c2) = SelectionContacts.GetPinchPoints(InnerCanvas);
         pinchStartCenter = MidPoint(c1, c2);
         pinchStartDist = Max(Distance(c1, c2), 1e-6);
         pinchStartAngle = AngleFrom(c1, c2);
@@ -115,7 +115,7 @@ public partial class InkCanvasNext
     private void RebaseSelectionDriver( )
     {
         if (selectionGesture is not (SelectionGesture.Move or SelectionGesture.Scale or SelectionGesture.Rotate)
-            || CountTouches(SelectionContacts).Fingers == 0)
+            || SelectionContacts.CountTouches( ).Fingers == 0)
         {
             return;
         }

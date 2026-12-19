@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Input;
 
 namespace InkCanvasNext;
@@ -60,6 +60,24 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
 
         Position = rootPosition;
         ReportMove( );
+    }
+
+    /// <summary>
+    /// 按手写笔报文里的全部采样点依次更新合成触点
+    /// </summary>
+    internal void MoveFrom(StylusEventArgs e)
+    {
+        var points = e.GetStylusPoints(owner.InnerCanvas);
+        if (points.Count == 0)
+        {
+            Move(e.GetPosition(owner));
+            return;
+        }
+
+        foreach (var point in points)
+        {
+            Move(owner.InnerCanvas.TranslatePoint(new Point(point.X, point.Y), owner));
+        }
     }
 
     internal void Up(Point rootPosition)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -169,7 +169,8 @@ public partial class InkCanvasNext
 
     private void UpdateAreaErasersCore(InputSession session)
     {
-        if (UsesEraserCycle(session))
+        var toolMatches = !session.Position.IsToolErase || session.Erase is not { ToolMismatch: true };
+        if (toolMatches && Snapshot.UsesEraserCycle(session))
         {
             UpdateAreaEraser(session);
         }
@@ -183,7 +184,7 @@ public partial class InkCanvasNext
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void UpdateAreaEraser(InputSession session)
     {
-        if (!UsesEraserCycle(session))
+        if (!Snapshot.UsesEraserCycle(session))
         {
             EndEraserCycle(session);
             return;
@@ -196,7 +197,7 @@ public partial class InkCanvasNext
         }
 
         var contacts = session.Contacts;
-        var (fingerCount, palmCount) = CountTouches(contacts);
+        var (fingerCount, palmCount) = contacts.CountTouches( );
         var erase = session.Erase;
 
         if (palmCount > 0 && erase is not null)
@@ -213,7 +214,7 @@ public partial class InkCanvasNext
                 erase.AreaClusterSignature = geometry.ClusterSignature;
             }
 
-            sessionEraser.Diameter = ResolvePalmDiameter(erase, geometry);
+            sessionEraser.Diameter = erase.ResolvePalmDiameter(geometry, options.Eraser.PalmSizeAdjustDuration);
             sessionEraser.Show(geometry.Center);
 
             if (restart && sessionEraser.Active)
@@ -232,21 +233,21 @@ public partial class InkCanvasNext
             return;
         }
 
-        var (screenCenter, radius) = GetEnvelopeCircle(contacts);
+        var (screenCenter, radius) = contacts.GetEnvelopeCircle( );
         var diameter = fingerCount == 1
             ? EraserDiameter
             : Math.Clamp(
                 Math.Max(EraserDiameter, radius * 2 + options.Eraser.PalmExtra),
                 EraserParameters.DiameterMin,
                 EraserParameters.DiameterMax);
-        var canvasCenter = GetCanvasCenter(contacts, InnerCanvas);
+        var canvasCenter = contacts.GetCanvasCenter(InnerCanvas);
 
         sessionEraser.Diameter = diameter;
         sessionEraser.Show(screenCenter);
 
         if (erase is not null)
         {
-            var signature = GetContactSignature(contacts);
+            var signature = contacts.GetContactSignature( );
             if (signature != erase.FingerClusterSignature)
             {
                 erase.FingerClusterSignature = signature;
@@ -258,17 +259,5 @@ public partial class InkCanvasNext
         }
 
         sessionEraser.Update(canvasCenter);
-    }
-
-    private static int GetContactSignature(OrderedDictionary<int, TouchContact> contacts)
-    {
-        var hash = unchecked(17 * 31 + contacts.Count);
-        foreach (var (id, contact) in contacts)
-        {
-            hash = unchecked(hash * 31 + id);
-            hash = unchecked(hash * 31 + (int) contact.Kind);
-        }
-
-        return hash;
     }
 }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows.Ink;
 using System.Windows.Media;
 
@@ -105,6 +105,31 @@ public sealed record DrawingAttributesNext
         hash.Add(attributes.IsHighlighter);
         return hash.ToHashCode( );
     }
+
+    internal DrawingAttributesNext Normalize( )
+    {
+        var mode = Enum.IsDefined(Mode) ? Mode : InkCanvasNextMode.Ink;
+        var shapeKind = Enum.IsDefined(ShapeKind) ? ShapeKind : ShapeKind.Line;
+        var stamp = Enum.IsDefined(Stamp) ? Stamp : StampAction.None;
+        var inverted = InvertedMode;
+
+        if (mode is not (InkCanvasNextMode.Ink or InkCanvasNextMode.Select))
+        {
+            stamp = StampAction.None;
+        }
+
+        if (inverted is not null and not (InkCanvasNextMode.Ink or InkCanvasNextMode.EraseStroke or InkCanvasNextMode.EraseArea))
+        {
+            inverted = InkCanvasNextMode.EraseStroke;
+        }
+
+        return mode == Mode
+            && shapeKind == ShapeKind
+            && stamp == Stamp
+            && inverted == InvertedMode
+            ? this
+            : this with { Mode = mode, ShapeKind = shapeKind, Stamp = stamp, InvertedMode = inverted };
+    }
 }
 
 [DependencyProperty<DrawingAttributesNext>(
@@ -134,7 +159,7 @@ public partial class InkCanvasNext
     private partial DrawingAttributesNext CoerceDrawingAttributes(DrawingAttributesNext? value)
     {
         var current = DrawingAttributes;
-        var normalized = value is null ? new DrawingAttributesNext( ) : Normalize(value);
+        var normalized = value is null ? new DrawingAttributesNext( ) : value.Normalize( );
         return normalized.Equals(current) ? current : normalized;
     }
 
@@ -150,31 +175,6 @@ public partial class InkCanvasNext
         }
 
         DrawingAttributesChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    private static DrawingAttributesNext Normalize(DrawingAttributesNext value)
-    {
-        var mode = Enum.IsDefined(value.Mode) ? value.Mode : InkCanvasNextMode.Ink;
-        var shapeKind = Enum.IsDefined(value.ShapeKind) ? value.ShapeKind : ShapeKind.Line;
-        var stamp = Enum.IsDefined(value.Stamp) ? value.Stamp : StampAction.None;
-        var inverted = value.InvertedMode;
-
-        if (mode is not (InkCanvasNextMode.Ink or InkCanvasNextMode.Select))
-        {
-            stamp = StampAction.None;
-        }
-
-        if (inverted is not null and not (InkCanvasNextMode.Ink or InkCanvasNextMode.EraseStroke or InkCanvasNextMode.EraseArea))
-        {
-            inverted = InkCanvasNextMode.EraseStroke;
-        }
-
-        return mode == value.Mode
-            && shapeKind == value.ShapeKind
-            && stamp == value.Stamp
-            && inverted == value.InvertedMode
-            ? value
-            : value with { Mode = mode, ShapeKind = shapeKind, Stamp = stamp, InvertedMode = inverted };
     }
 
     private void ApplyDrawingAttributes(DrawingAttributesNext value)

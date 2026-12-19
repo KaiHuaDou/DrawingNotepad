@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -46,7 +47,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     private readonly DrawingAttributes drawingAttributes = drawingAttributes;
 
     // 段几何按原始采样点成形，整笔拟合留给收笔后的干墨
-    private readonly DrawingAttributes segmentAttributes = NoFit(drawingAttributes);
+    private readonly DrawingAttributes segmentAttributes = drawingAttributes.CloneWithoutFit( );
 
     // 高亮笔的笔迹半透明，段间共享的接头点会被两段各画一次而叠色，因此整笔重绘
     private readonly bool segmentable = !drawingAttributes.IsHighlighter;
@@ -84,6 +85,25 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
         if (segmentable && count - Taper.Tail(count, taper) - frozenCount >= SegmentPoints)
         {
             FreezeSegment( );
+        }
+    }
+
+    /// <summary>
+    /// 把本次触摸报文里的全部采样点加入笔画；中间点集合为空时取当前点
+    /// </summary>
+    internal void AppendTouchPoints(TouchEventArgs e, InkCanvas canvas)
+    {
+        var points = e.GetIntermediateTouchPoints(canvas);
+
+        foreach (var point in points)
+        {
+            Add(Geometry.ToStylusPoint(point.Position));
+        }
+
+        var current = e.GetTouchPoint(canvas).Position;
+        if (points.Count == 0 || points[^1].Position != current)
+        {
+            Add(Geometry.ToStylusPoint(current));
         }
     }
 
@@ -174,13 +194,6 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
         }
 
         return segmentStroke.GetGeometry(segmentAttributes);
-    }
-
-    private static DrawingAttributes NoFit(DrawingAttributes value)
-    {
-        var copy = value.Clone( );
-        copy.FitToCurve = false;
-        return copy;
     }
 
     private DrawingVisual CreateAndAttachVisual( )

@@ -1,4 +1,4 @@
-// 对应：LightBoard/MainWindow.EdgeHints.cs。
+﻿// 对应：LightBoard/MainWindow.EdgeHints.cs。
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -85,7 +85,7 @@ public class EdgeHintTests
             EdgeScrollSide.Left => canvas.options.EdgeScrollLeftThreshold,
             _ => canvas.options.EdgeScrollRightThreshold,
         };
-        var band = InkCanvasNext.InkCanvasNext.EdgeBandContentRect(view, canvas.ViewportSize, threshold, side);
+        var band = EdgeBand.ContentRect(view, canvas.ViewportSize, threshold, side);
         var center = new Point(band.Left + band.Width / 2, band.Top + band.Height / 2);
 
         return new Stroke([new StylusPoint(center.X - 20, center.Y), new StylusPoint(center.X + 20, center.Y)]);

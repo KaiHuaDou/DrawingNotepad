@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Ink;
@@ -12,8 +12,8 @@ namespace InkCanvasNext;
 /// </summary>
 internal interface IHistoryChange
 {
-    void Apply(InkCanvasNext owner);
-    void Revert(InkCanvasNext owner);
+    void Apply(StrokeCollection canvas);
+    void Revert(StrokeCollection canvas);
 
     /// <summary>
     /// 内容坐标整体平移后校正记录；笔画自身坐标已随平移变化，只有带绝对锚点的矩阵需要改写
@@ -45,16 +45,16 @@ internal sealed class StrokeChanges(IReadOnlyList<Stroke> added, IReadOnlyList<S
         }
     }
 
-    void IHistoryChange.Apply(InkCanvasNext owner)
+    void IHistoryChange.Apply(StrokeCollection canvas)
     {
-        RemovePresent(owner, removed);
-        AddAbsent(owner, added);
+        RemovePresent(canvas, removed);
+        AddAbsent(canvas, added);
     }
 
-    void IHistoryChange.Revert(InkCanvasNext owner)
+    void IHistoryChange.Revert(StrokeCollection canvas)
     {
-        RemovePresent(owner, added);
-        AddAbsent(owner, removed);
+        RemovePresent(canvas, added);
+        AddAbsent(canvas, removed);
     }
 
     void IHistoryChange.Translate(Vector shift)
@@ -63,14 +63,13 @@ internal sealed class StrokeChanges(IReadOnlyList<Stroke> added, IReadOnlyList<S
 
     // StrokeCollection 的增删对缺失与重复的笔画都抛异常：重放次序出意外时按画布现状挑出能执行的项，
     // 撤销表现为漏还原而不是中断
-    private static void RemovePresent(InkCanvasNext owner, List<Stroke> strokes)
+    private static void RemovePresent(StrokeCollection canvas, List<Stroke> strokes)
     {
         if (strokes.Count == 0)
         {
             return;
         }
 
-        var canvas = owner.InnerCanvas.Strokes;
         StrokeCollection? present = null;
         foreach (var stroke in strokes)
         {
@@ -86,14 +85,13 @@ internal sealed class StrokeChanges(IReadOnlyList<Stroke> added, IReadOnlyList<S
         }
     }
 
-    private static void AddAbsent(InkCanvasNext owner, List<Stroke> strokes)
+    private static void AddAbsent(StrokeCollection canvas, List<Stroke> strokes)
     {
         if (strokes.Count == 0)
         {
             return;
         }
 
-        var canvas = owner.InnerCanvas.Strokes;
         StrokeCollection? absent = null;
         foreach (var stroke in strokes)
         {
@@ -117,7 +115,7 @@ internal sealed class TransformChanges(IReadOnlyList<Stroke> target, Matrix delt
 {
     private Matrix delta = delta;
 
-    void IHistoryChange.Apply(InkCanvasNext owner)
+    void IHistoryChange.Apply(StrokeCollection _)
     {
         foreach (var stroke in target)
         {
@@ -125,7 +123,7 @@ internal sealed class TransformChanges(IReadOnlyList<Stroke> target, Matrix delt
         }
     }
 
-    void IHistoryChange.Revert(InkCanvasNext owner)
+    void IHistoryChange.Revert(StrokeCollection _)
     {
         var inverse = delta;
         inverse.Invert( );
@@ -252,7 +250,7 @@ public partial class InkCanvasNext
         try
         {
             Position--;
-            history[Position].Revert(this);
+            history[Position].Revert(InnerCanvas.Strokes);
         }
         finally
         {
@@ -277,7 +275,7 @@ public partial class InkCanvasNext
         {
             var change = history[Position];
             Position++;
-            change.Apply(this);
+            change.Apply(InnerCanvas.Strokes);
         }
         finally
         {

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
@@ -120,7 +120,7 @@ public class DrawingAttributesNextTests
             Assert.Equal(InkCanvasNextMode.Ink, canvas.DrawingAttributes.Mode);
             Assert.True(canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
             Assert.Equal(Colors.Yellow, canvas.DrawingAttributes.DrawingAttributes.Color);
-            Assert.Equal(InkCanvasEditingMode.Ink, canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, canvas.InnerCanvas.EditingMode);
         });
     }
 
@@ -236,7 +236,7 @@ public class DrawingAttributesNextTests
 
             canvas.DrawingAttributes = canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Ink };
 
-            Assert.Equal(InkCanvasEditingMode.Ink, canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, canvas.InnerCanvas.EditingMode);
         });
     }
 

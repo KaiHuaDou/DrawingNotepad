@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows;
 
@@ -54,7 +54,7 @@ public class SelectionHandleGestureTests
 
             var box = host.Canvas.SelectionBounds;
             var center = new Point(box.Left + box.Width / 2, box.Top + box.Height / 2);
-            var start = SelectionVisual.RotateHandleCenter(box, host.Canvas.ViewportContent, host.Canvas.CurrentScale);
+            var start = SelectionHandles.RotateHandleCenter(box, host.Canvas.ViewportContent, host.Canvas.CurrentScale);
             var radius = Math.Sqrt(
                 (start.X - center.X) * (start.X - center.X)
                 + (start.Y - center.Y) * (start.Y - center.Y));
@@ -90,7 +90,7 @@ public class SelectionHandleGestureTests
 
             var box = host.Canvas.SelectionBounds;
             var center = new Point(box.Left + box.Width / 2, box.Top + box.Height / 2);
-            var start = SelectionVisual.RotateHandleCenter(box, host.Canvas.ViewportContent, host.Canvas.CurrentScale);
+            var start = SelectionHandles.RotateHandleCenter(box, host.Canvas.ViewportContent, host.Canvas.CurrentScale);
             var radius = Math.Sqrt(
                 (start.X - center.X) * (start.X - center.X)
                 + (start.Y - center.Y) * (start.Y - center.Y));

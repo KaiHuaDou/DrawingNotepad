@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 using System.Collections.Generic;
 using System.Windows.Ink;
@@ -53,6 +53,20 @@ internal static class Taper
         bool continues = false)
     {
         return options is { Enabled: true } && !attributes.IgnorePressure && !continues ? options : null;
+    }
+
+    /// <summary>
+    /// 湿墨自绘渲染器支持的绘制属性：高亮、半透明、非椭圆笔尖或忽略压力时回退原生渲染器
+    /// </summary>
+    internal static bool Supports(DrawingAttributes? value)
+    {
+        return value is
+        {
+            IgnorePressure: false,
+            IsHighlighter: false,
+            StylusTip: StylusTip.Ellipse,
+            Color.A: byte.MaxValue
+        };
     }
 
     internal static int Tail(int count, TaperParameters? taper)

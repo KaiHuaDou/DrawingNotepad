@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 using System.Windows;
 using System.Windows.Input;
@@ -11,6 +11,29 @@ internal enum WheelCommand
     Zoom,
     Horizontal,
     Vertical
+}
+
+internal static class WheelResolver
+{
+    internal static WheelCommand Resolve(MouseWheelAction action, ModifierKeys modifiers)
+    {
+        if (action == MouseWheelAction.None)
+        {
+            return WheelCommand.None;
+        }
+
+        if (modifiers.HasFlag(ModifierKeys.Control))
+        {
+            return WheelCommand.Zoom;
+        }
+
+        if (modifiers.HasFlag(ModifierKeys.Alt))
+        {
+            return WheelCommand.Horizontal;
+        }
+
+        return action == MouseWheelAction.Zoom ? WheelCommand.Zoom : WheelCommand.Vertical;
+    }
 }
 
 // 鼠标输入路径：自定义工具下经 SyntheticTouchDevice 进入触摸状态机，原生工具下放行给 InkCanvas，
@@ -53,7 +76,7 @@ public partial class InkCanvasNext
         CancelLower(InputKind.Mouse);
         arbiter.Begin(InputKind.Mouse);
 
-        if (IsReadOnly || Snapshot.Mode == InkCanvasNextMode.EraseStroke)
+        if (IsReadOnly || !Snapshot.IsCustomTool)
         {
             return;
         }
@@ -128,7 +151,7 @@ public partial class InkCanvasNext
 
     private void CanvasPreviewMouseWheel(object o, MouseWheelEventArgs e)
     {
-        var command = ResolveWheel(options.WheelAction, Keyboard.Modifiers);
+        var command = WheelResolver.Resolve(options.WheelAction, Keyboard.Modifiers);
         CancelEdgeScroll( );
 
         if (command == WheelCommand.None)
@@ -184,26 +207,6 @@ public partial class InkCanvasNext
         var anchor = new Point(cursor.X - viewportOrigin.X, cursor.Y - viewportOrigin.Y);
 
         CurrentView = view.ZoomAt(anchor, target);
-    }
-
-    internal static WheelCommand ResolveWheel(MouseWheelAction action, ModifierKeys modifiers)
-    {
-        if (action == MouseWheelAction.None)
-        {
-            return WheelCommand.None;
-        }
-
-        if (modifiers.HasFlag(ModifierKeys.Control))
-        {
-            return WheelCommand.Zoom;
-        }
-
-        if (modifiers.HasFlag(ModifierKeys.Alt))
-        {
-            return WheelCommand.Horizontal;
-        }
-
-        return action == MouseWheelAction.Zoom ? WheelCommand.Zoom : WheelCommand.Vertical;
     }
 
     /// <summary>

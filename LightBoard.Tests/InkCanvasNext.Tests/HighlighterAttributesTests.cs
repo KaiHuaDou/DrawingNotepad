@@ -1,4 +1,4 @@
-using System.Windows.Controls;
+﻿using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Media;
 
@@ -28,7 +28,7 @@ public class HighlighterAttributesTests
             Assert.Equal(Colors.Red, tool.DrawingAttributes.Color);
             Assert.Equal(24, tool.DrawingAttributes.Width);
             Assert.Equal(StylusTip.Rectangle, tool.DrawingAttributes.StylusTip);
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
             Assert.Equal(InkCanvasNextMode.Ink, tool.Mode);
         });
     }

@@ -1,4 +1,4 @@
-using System.Windows.Input;
+﻿using System.Windows.Input;
 
 namespace InkCanvasNext;
 
@@ -33,7 +33,7 @@ public partial class InkCanvasNext
         }
     }
 
-    private bool BeginBarrelErase(bool inverted)
+    private bool IsBarrelErasing( )
     {
         return options.Pen.BarrelErase && barrelPressed && !IsReadOnly;
     }

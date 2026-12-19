@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Windows;
@@ -51,7 +51,7 @@ public partial class InkCanvasNext
     {
         var view = CurrentView;
         var viewport = ViewportSize;
-        var band = EdgeBandContentRect(view, viewport, EdgeThreshold(side), side);
+        var band = EdgeBand.ContentRect(view, viewport, options.EdgeThreshold(side), side);
         if (band.IsEmpty)
         {
             return;
@@ -104,7 +104,7 @@ public partial class InkCanvasNext
     {
         var view = CurrentView;
         var viewport = ViewportSize;
-        var measurable = viewport.Width > 0 && viewport.Height > 0 && EdgeHintsEnabled( );
+        var measurable = viewport.Width > 0 && viewport.Height > 0 && options.EdgeHintsEnabled;
 
         if (measurable)
         {
@@ -137,24 +137,18 @@ public partial class InkCanvasNext
 
     private bool EvaluateEdgeHint(EdgeScrollSide side, View view, Size viewport)
     {
-        var band = EdgeBandContentRect(view, viewport, EdgeThreshold(side), side);
-        return !band.IsEmpty && BandHasInk(edgeBounds, band) && HasEdgeScrollRoom(side, view, band);
+        var band = EdgeBand.ContentRect(view, viewport, options.EdgeThreshold(side), side);
+        return !band.IsEmpty
+            && EdgeBand.HasInk(edgeBounds, band)
+            && EdgeClearShift(side, band, view) > 0;
     }
 
     /// <summary>
-    /// 该侧仍存在可用的平移位移；四侧都可以在需要时扩展画布
-    /// </summary>
-    private bool HasEdgeScrollRoom(EdgeScrollSide side, View view, Rect band)
-    {
-        return EdgeClearShift(side, band, view) > 0;
-    }
-
-    /// <summary>
-    /// 让该侧热区脱离墨迹所需的最小视口位移
+    /// 让该侧热区脱离墨迹所需的最小视口位移；四侧都可以在需要时扩展画布
     /// </summary>
     private double EdgeClearShift(EdgeScrollSide side, Rect band, View view)
     {
-        var delta = BandClearDelta(edgeBounds, band, side);
+        var delta = EdgeBand.ClearDelta(edgeBounds, band, side);
         return delta > 0 ? delta * view.Scale + EdgeScrollClearance : 0;
     }
 
@@ -165,23 +159,6 @@ public partial class InkCanvasNext
         {
             edgeBounds.Add(stroke.GetBounds( ));
         }
-    }
-
-    private bool EdgeHintsEnabled( )
-    {
-        return options.EdgeScrollTopThreshold > 0 || options.EdgeScrollBottomThreshold > 0
-            || options.EdgeScrollLeftThreshold > 0 || options.EdgeScrollRightThreshold > 0;
-    }
-
-    private double EdgeThreshold(EdgeScrollSide side)
-    {
-        return side switch
-        {
-            EdgeScrollSide.Top => options.EdgeScrollTopThreshold,
-            EdgeScrollSide.Bottom => options.EdgeScrollBottomThreshold,
-            EdgeScrollSide.Left => options.EdgeScrollLeftThreshold,
-            _ => options.EdgeScrollRightThreshold,
-        };
     }
 
     /// <summary>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -291,7 +291,7 @@ public class SelectionTransformGestureTests
 
             // 旋转手柄悬于选框正上方，触点在选框外
             var box = host.Canvas.SelectionBounds;
-            var handle = SelectionVisual.RotateHandleCenter(box, host.Canvas.ViewportContent, host.Canvas.CurrentScale);
+            var handle = SelectionHandles.RotateHandleCenter(box, host.Canvas.ViewportContent, host.Canvas.CurrentScale);
 
             var a = host.Device( );
             a.Down(host.Target, handle);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
@@ -229,6 +229,26 @@ public partial class InkCanvasNext : UserControl
             // 手势接管期间切换工具：放弃进行中的形状，避免抬手时把过时形状提交；
             // 橡皮反馈平时只在触摸尾声刷新，工具变化必须立即按新判定隐藏
             CancelShapes( );
+            foreach (var session in sessions.Snapshot( ))
+            {
+                if (!session.Position.IsToolErase)
+                {
+                    continue;
+                }
+
+                var mismatch = mode is not (InkCanvasNextMode.EraseArea or InkCanvasNextMode.EraseStroke);
+                if (session.Erase is { } erase)
+                {
+                    erase.ToolMismatch = mismatch;
+                }
+
+                if (mismatch && session.Eraser is not null)
+                {
+                    EndEraserCycle(session);
+                    ReleaseSessionEraser(session);
+                }
+            }
+
             UpdateAreaErasers( );
             return;
         }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input.StylusPlugIns;
@@ -100,6 +100,18 @@ internal sealed class TaperInkCanvas : InkCanvas
         }
     }
 
+    /// <summary>
+    /// 迁入多指输出或掌擦前保住原生在绘笔画；
+    /// continues 为 true 时收笔处不渐细，末端由多指笔画续接
+    /// </summary>
+    internal void HandOffStroke(SessionPosition? from, bool continues = false)
+    {
+        if (from is { } position && (position.Kind == BehaviorKind.Primary || position.IsToolErase))
+        {
+            CommitStroke(continues);
+        }
+    }
+
     internal TaperDynamicRenderer? TaperRenderer { get; private set; }
 
     internal bool UsesNativeRenderer => ReferenceEquals(DynamicRenderer, nativeRenderer);
@@ -143,12 +155,7 @@ internal sealed class TaperInkCanvas : InkCanvas
         }
 
         // 鼠标、笔、触摸都走插件通道；高亮、半透明、非椭圆笔尖或忽略压力时回退原生渲染器
-        var useTaper = taper.Enabled
-            && taper.Wet
-            && !DefaultDrawingAttributes.IgnorePressure
-            && !DefaultDrawingAttributes.IsHighlighter
-            && DefaultDrawingAttributes.Color.A == byte.MaxValue
-            && DefaultDrawingAttributes.StylusTip == StylusTip.Ellipse;
+        var useTaper = taper.Enabled && taper.Wet && Taper.Supports(DefaultDrawingAttributes);
 
         var target = useTaper
             ? TaperRenderer ??= new TaperDynamicRenderer(taper, arbiter)

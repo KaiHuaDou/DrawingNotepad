@@ -1,6 +1,5 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
@@ -15,46 +14,22 @@ namespace InkCanvasNext;
 /// </summary>
 public partial class InkCanvasNext
 {
-    private const double PalmContactSizeMin = 20;
-    private const double PalmContactSizeMax = 2000;
     private const double PalmLargeScreenWidth = 3000;
     private const double PalmLargeScreenRatio = 0.8;
 
     private double palmScreenWidthPx;
 
     /// <summary>
-    /// 触点尺寸是否落在有效范围：过小视为噪声，过大视为单位异常
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool IsUsableContactSize(Size size)
-    {
-        return size.Width >= PalmContactSizeMin
-            && size.Width <= PalmContactSizeMax
-            && size.Height >= PalmContactSizeMin
-            && size.Height <= PalmContactSizeMax;
-    }
-
-    /// <summary>
-    /// 手掌判据按长短边归一化，两个方向都严格大于阈值
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool IsPalmSize(Size size)
-    {
-        return Math.Max(size.Width, size.Height) > options.PalmMinWidth
-            && Math.Min(size.Width, size.Height) > options.PalmMinHeight;
-    }
-
-    /// <summary>
     /// 新触点的分类：单触点达标、靠近已有手掌触点、或与附近手指面积和超过阈值
     /// </summary>
     private bool ShouldTreatAsPalm(Point position, Size size)
     {
-        if (Snapshot.IsReadOnly || !IsUsableContactSize(size))
+        if (Snapshot.IsReadOnly || !TouchContact.IsUsableSize(size))
         {
             return false;
         }
 
-        if (IsPalmSize(size))
+        if (options.IsPalmSize(size))
         {
             return true;
         }
@@ -88,7 +63,7 @@ public partial class InkCanvasNext
         foreach (var (id, contact) in touches)
         {
             if (contact.IsPalm
-                || !IsUsableContactSize(contact.Size)
+                || !TouchContact.IsUsableSize(contact.Size)
                 || Geometry.Distance2(contact.Position, position) > options.PalmMergeDistance2)
             {
                 continue;
@@ -122,7 +97,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        CancelMultiTouchStroke(id);
+        sessions.Owner(id)?.CancelPrimaryOutput(id);
         var palmContact = contact with { Kind = TouchKind.Palm };
         touches[id] = palmContact;
         touchStarts.Remove(id);
@@ -154,130 +129,26 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 手掌接管判定：集中一处，规则表只保留手指数逻辑
-    /// </summary>
-    private bool IsPalmTakeover(InputSession state, int fingerCount, int palmCount)
-    {
-        if (palmCount == 0 || !Snapshot.EraseByPalm)
-        {
-            return false;
-        }
-
-        var position = state.Position;
-        if (position.Kind == BehaviorKind.SelectionTransform)
-        {
-            return AllContactsOutsideSelection(state.Contacts);
-        }
-
-        if (position.Phase == SessionPhase.Pending)
-        {
-            return true;
-        }
-
-        if (position.Kind == BehaviorKind.ViewTransform)
-        {
-            return fingerCount == 0;
-        }
-
-        if (position.Kind == BehaviorKind.Primary && position.Phase == SessionPhase.Active)
-        {
-            return fingerCount == 0;
-        }
-
-        if (position.IsToolErase && position.Phase == SessionPhase.Active)
-        {
-            return fingerCount == 0;
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 以最后落下的手掌触点为种子求连通簇：两掌相距较远时橡皮跟随新落下的手掌，
-    /// 不会被拉到两掌中间，也不会按两只手掌的并集放大直径
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private void BuildPalmCluster(EraseState erase, OrderedDictionary<int, TouchContact> contacts)
-    {
-        erase.PalmCluster.Clear( );
-
-        TouchContact? seed = null;
-        foreach (var contact in contacts.Values)
-        {
-            if (contact.IsPalm)
-            {
-                seed = contact;
-            }
-        }
-
-        if (seed is null)
-        {
-            return;
-        }
-
-        erase.PalmCluster.Add(seed.Value);
-
-        var changed = true;
-        while (changed)
-        {
-            changed = false;
-
-            foreach (var contact in contacts.Values)
-            {
-                if (!contact.IsPalm || ClusterContains(erase.PalmCluster, contact.Device))
-                {
-                    continue;
-                }
-
-                foreach (var member in erase.PalmCluster)
-                {
-                    if (Geometry.Distance2(member.Position, contact.Position) > options.PalmMergeDistance2)
-                    {
-                        continue;
-                    }
-
-                    erase.PalmCluster.Add(contact);
-                    changed = true;
-                    break;
-                }
-            }
-        }
-    }
-
-    private static bool ClusterContains(List<TouchContact> cluster, TouchDevice device)
-    {
-        foreach (var contact in cluster)
-        {
-            if (contact.Device == device)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
     /// 手掌几何一次算全：生产路径与调试快照共用，避免公式分叉
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private PalmGeometry GetPalmGeometry(EraseState erase, OrderedDictionary<int, TouchContact> contacts)
     {
-        BuildPalmCluster(erase, contacts);
+        erase.BuildPalmCluster(contacts, options.PalmMergeDistance2);
         if (erase.PalmCluster.Count == 0)
         {
             return default;
         }
 
-        var (width, height) = GetPalmBox(erase.PalmCluster);
+        var (width, height) = PalmGeometry.Box(erase.PalmCluster);
         var diagonal = Math.Sqrt(width * width + height * height);
-        var ratio = PalmRatio(diagonal);
+        var ratio = PalmGeometry.RatioFor(diagonal);
         if (PalmScreenWidth( ) > PalmLargeScreenWidth)
         {
             ratio *= PalmLargeScreenRatio;
         }
 
-        var (center, radius) = GetEnvelopeCircle(contacts);
+        var (center, radius) = contacts.GetEnvelopeCircle( );
 
         // 质心是仿射不变量：视口质心做一次坐标变换即可得到内容质心，
         // 不必逐触点调用 GetTouchPoint
@@ -289,24 +160,7 @@ public partial class InkCanvasNext
             options.Eraser.PalmMinDiameter,
             EraserParameters.DiameterMax);
 
-        return new(center, canvasCenter, width, height, diagonal, area, envelope, raw, GetContactSignature(contacts));
-    }
-
-    /// <summary>
-    /// 面积直径与包络直径取较大者，再夹在最小直径与橡皮上限之间；
-    /// 周期开始后的调整窗口内可按面积调整，此后固定
-    /// </summary>
-    private double ResolvePalmDiameter(EraseState erase, in PalmGeometry geometry)
-    {
-        var adjusting = Stopwatch.GetElapsedTime(erase.AreaCycleStart).TotalMilliseconds
-            <= options.Eraser.PalmSizeAdjustDuration;
-
-        if (adjusting || erase.FrozenPalmDiameter <= 0)
-        {
-            erase.FrozenPalmDiameter = geometry.RawDiameter;
-        }
-
-        return erase.FrozenPalmDiameter;
+        return new(center, canvasCenter, width, height, diagonal, area, envelope, raw, contacts.GetContactSignature( ));
     }
 
     private double PalmScreenWidth( )
