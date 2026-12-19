@@ -261,6 +261,8 @@ internal sealed class EraseState
 
     internal int AreaClusterSignature { get; set; }
 
+    internal int FingerClusterSignature { get; set; }
+
     internal long AreaCycleStart { get; set; }
 
     internal double FrozenPalmDiameter { get; set; }
@@ -277,6 +279,7 @@ internal sealed class EraseState
     {
         AreaEraseCycle = false;
         AreaClusterSignature = 0;
+        FingerClusterSignature = 0;
         FrozenPalmDiameter = 0;
     }
 }

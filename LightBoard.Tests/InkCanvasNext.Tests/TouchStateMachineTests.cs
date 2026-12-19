@@ -159,8 +159,9 @@ public class TouchStateMachineTests
         });
     }
 
+    /// <summary>五指并拢先进入视口会话，手指数量达到掌擦阈值时转入掌擦</summary>
     [Fact]
-    public void Idle_FiveCloseFingers_EntersViewTransform( )
+    public void Idle_FiveCloseFingers_EntersPalmErase( )
     {
         StaTest.Run(( ) =>
         {
@@ -172,8 +173,7 @@ public class TouchStateMachineTests
                 host.Device( ).Down(host.Target, point);
             }
 
-            // 视口会话在手指在屏期间独占，五指并拢落在第二指时进入视口变换
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 
@@ -254,9 +254,9 @@ public class TouchStateMachineTests
         });
     }
 
-    /// <summary>掌擦触点数为四：四指并拢仍在第二指时进入视口变换</summary>
+    /// <summary>掌擦触点数为四：四指并拢进入视口会话后随第四指转入掌擦</summary>
     [Fact]
-    public void Idle_FourCloseFingers_PalmFingersFour_EntersViewTransform( )
+    public void Idle_FourCloseFingers_PalmFingersFour_EntersPalmErase( )
     {
         StaTest.Run(( ) =>
         {
@@ -268,7 +268,7 @@ public class TouchStateMachineTests
                 host.Device( ).Down(host.Target, point);
             }
 
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 
@@ -290,9 +290,9 @@ public class TouchStateMachineTests
         });
     }
 
-    /// <summary>视口会话中附加并拢手指保持视口变换：手指未全部抬起时不转掌擦</summary>
+    /// <summary>掌擦触点数为四：视口会话中第三指保持视口变换，第四指达到阈值转掌擦</summary>
     [Fact]
-    public void ViewTransform_MoreCloseFingers_PalmFingersFour_StaysViewTransform( )
+    public void ViewTransform_MoreCloseFingers_PalmFingersFour_EntersPalmErase( )
     {
         StaTest.Run(( ) =>
         {
@@ -308,7 +308,7 @@ public class TouchStateMachineTests
 
             host.Device( ).Down(host.Target, cluster[3]);
 
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 
@@ -569,9 +569,9 @@ public class TouchStateMachineTests
         });
     }
 
-    /// <summary>视口会话中落满掌擦触点数仍保持视口变换：手指全部抬起后才按手掌接管规则转擦除</summary>
+    /// <summary>视口会话中落满掌擦触点数转入掌擦：不足阈值仍保持视口变换</summary>
     [Fact]
-    public void ViewTransform_PalmFingers_StaysViewTransform( )
+    public void ViewTransform_PalmFingers_EntersPalmEraseAtThreshold( )
     {
         StaTest.Run(( ) =>
         {
@@ -585,9 +585,11 @@ public class TouchStateMachineTests
             Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             host.Device( ).Down(host.Target, cluster[3]);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+
             host.Device( ).Down(host.Target, cluster[4]);
 
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 

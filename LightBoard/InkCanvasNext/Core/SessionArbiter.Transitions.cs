@@ -16,6 +16,11 @@ public partial class InkCanvasNext
         session.Erase = target.Kind == BehaviorKind.Erase ? new EraseState( ) : null;
         session.View = target.Kind == BehaviorKind.ViewTransform ? new ViewTransformState( ) : null;
 
+        if (target.Kind == BehaviorKind.Erase && target.Phase == SessionPhase.Active)
+        {
+            EnterEraserCommit( );
+        }
+
         sessions.Add(session);
 
         EnterSlots(
@@ -26,6 +31,8 @@ public partial class InkCanvasNext
             session.Primary,
             session.Erase,
             session.View);
+
+        SplitEraserGroups(session);
     }
 
     private void Transition(InputSession session, SessionPosition? to)
@@ -39,6 +46,7 @@ public partial class InkCanvasNext
 
             ExitSlots(session, null, multiEntry: false);
             ReleaseSessionResources(session);
+            ReleaseCoordinationGroup(session);
             sessions.Remove(session);
 
             if (lastSession)
@@ -95,9 +103,15 @@ public partial class InkCanvasNext
 
         // 先写入新位置与新行为状态：EnterSlots 及其回调统一观察到迁移后的会话状态
         session.Position = target;
+        sessions.UpdatePosition(session, from, target);
         session.Primary = primary;
         session.Erase = erase;
         session.View = view;
+
+        if (target.Kind == BehaviorKind.Erase && target.Phase == SessionPhase.Active)
+        {
+            EnterEraserCommit( );
+        }
 
         EnterSlots(
             from,
@@ -108,29 +122,11 @@ public partial class InkCanvasNext
             erase,
             view);
 
+        SplitEraserGroups(session);
+
         if (wasOverride && !session.OverridesEditing && !AnySessionOverrides( ))
         {
             ApplyModeToEditing(DrawingAttributes.Mode, cancelShapes: false);
-        }
-    }
-
-    /// <summary>
-    /// 只能存在一个掌擦会话：已有掌擦会话时把当前会话的触点并入并结束当前会话
-    /// </summary>
-    private void MergeIntoPalmErase(InputSession source, InputSession target)
-    {
-        var ids = source.SnapshotPointerIds( );
-        Transition(source, null);
-
-        foreach (var id in ids)
-        {
-            if (!touches.TryGetValue(id, out var contact))
-            {
-                continue;
-            }
-
-            AddPointerToSession(target, id);
-            contact.Device.Capture(InnerCanvas);
         }
     }
 

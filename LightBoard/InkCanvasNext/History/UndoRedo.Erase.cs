@@ -3,17 +3,31 @@ using System.Windows.Ink;
 
 namespace InkCanvasNext;
 
-// 擦除记账：触摸擦除周期与手写笔原生擦除共用同一条开口批次
+// 擦除记账：每个擦除会话持有独立开口批次，原生擦除走共享批次
 public partial class InkCanvasNext
 {
     /// <summary>
-    /// 擦除周期内持续追加的历史项，非空表示批次还开着
+    /// 原生擦除的共享批次，非空表示批次还开着
     /// </summary>
     private StrokeChanges? eraseBatch;
+
+    private readonly Dictionary<InputSession, StrokeChanges> eraseBatches = [];
+
+    private InputSession? erasingSession;
 
     private bool nativeEraseActive;
     private bool nativeEraseChanged;
     private int nativeEraseGeneration;
+
+    internal void BeginEraseRecording(InputSession? session)
+    {
+        erasingSession = session;
+    }
+
+    internal void EndEraseRecording( )
+    {
+        erasingSession = null;
+    }
 
     internal int BeginNativeErase( )
     {
@@ -46,16 +60,23 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 批次留在历史里，之后的擦除开新项
+    /// 封口指定会话批次；不指定时封口全部会话与共享批次
     /// </summary>
-    private void SealEraseBatch( )
+    private void SealEraseBatch(InputSession? session = null)
     {
+        if (session is not null)
+        {
+            eraseBatches.Remove(session);
+            return;
+        }
+
+        eraseBatches.Clear( );
         eraseBatch = null;
     }
 
     private void TrackEraseChange(IReadOnlyList<Stroke> added, IReadOnlyList<Stroke> removed)
     {
-        var batch = eraseBatch ??= OpenEraseBatch( );
+        var batch = GetEraseBatch(erasingSession);
 
         foreach (var stroke in removed)
         {
@@ -66,6 +87,22 @@ public partial class InkCanvasNext
         {
             batch.TrackAdded(stroke);
         }
+    }
+
+    private StrokeChanges GetEraseBatch(InputSession? session)
+    {
+        if (session is not null)
+        {
+            if (!eraseBatches.TryGetValue(session, out var existing))
+            {
+                existing = OpenEraseBatch( );
+                eraseBatches[session] = existing;
+            }
+
+            return existing;
+        }
+
+        return eraseBatch ??= OpenEraseBatch( );
     }
 
     private StrokeChanges OpenEraseBatch( )

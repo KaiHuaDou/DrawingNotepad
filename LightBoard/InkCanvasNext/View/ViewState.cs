@@ -137,7 +137,9 @@ public partial class InkCanvasNext
         }
     }
 
-    /// <summary>摘掉渲染订阅并清空脏标记，避免渲染循环持有控件引用</summary>
+    /// <summary>
+    /// 摘掉渲染订阅并清空脏标记，避免渲染循环持有控件引用
+    /// </summary>
     private void UnhookViewChangedFrame( )
     {
         if (!viewChangedFrameHooked)

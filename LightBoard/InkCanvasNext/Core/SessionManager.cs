@@ -3,8 +3,7 @@ using System.Collections.Generic;
 namespace InkCanvasNext;
 
 /// <summary>
-/// 多会话与指针归属管理：按创建顺序保存会话，按指针 id 查所属会话；
-/// 资源规则集中在这里：View / Selection 独占，Primary / Erase 共享 InkWrite 可并存
+/// 会话组容器：按创建顺序保存触点组，维护指针归属索引与独占资源槽
 /// </summary>
 internal sealed class SessionManager
 {
@@ -12,14 +11,13 @@ internal sealed class SessionManager
 
     private readonly Dictionary<int, InputSession> owners = [];
 
+    internal InputSession? ViewOwner { get; private set; }
+
+    internal InputSession? SelectionOwner { get; private set; }
+
     internal int Count => sessions.Count;
 
     internal IReadOnlyList<InputSession> All => sessions;
-
-    /// <summary>
-    /// 最早创建的会话；仅用于旧单一会话读取与调试展示
-    /// </summary>
-    internal InputSession? Oldest => sessions.Count > 0 ? sessions[0] : null;
 
     internal void Add(InputSession session)
     {
@@ -32,10 +30,13 @@ internal sealed class SessionManager
         {
             owners[id] = session;
         }
+
+        AcquireClaim(session, session.Position);
     }
 
     internal void Remove(InputSession session)
     {
+        ReleaseClaim(session);
         sessions.Remove(session);
 
         foreach (var id in session.Pointers.Keys)
@@ -45,6 +46,20 @@ internal sealed class SessionManager
                 owners.Remove(id);
             }
         }
+    }
+
+    /// <summary>
+    /// 行为迁移后同步独占资源槽；共享写不需要槽位
+    /// </summary>
+    internal void UpdatePosition(InputSession session, SessionPosition previous, SessionPosition current)
+    {
+        if (previous.Claim == current.Claim)
+        {
+            return;
+        }
+
+        ReleaseClaim(session, previous.Claim);
+        AcquireClaim(session, current);
     }
 
     /// <summary>
@@ -69,99 +84,19 @@ internal sealed class SessionManager
         return session.RemovePointer(pointerId);
     }
 
-    internal InputSession? FindOwner(int pointerId)
+    internal InputSession? Owner(int pointerId)
     {
         return owners.TryGetValue(pointerId, out var session) ? session : null;
     }
 
-    internal InputSession? FindByKind(BehaviorKind kind)
-    {
-        foreach (var session in sessions)
-        {
-            if (session.Position.Kind == kind)
-            {
-                return session;
-            }
-        }
-
-        return null;
-    }
-
-    internal InputSession? FindPalmErase( )
-    {
-        foreach (var session in sessions)
-        {
-            if (session.Position.IsPalmErase)
-            {
-                return session;
-            }
-        }
-
-        return null;
-    }
-
-    internal bool Has(BehaviorKind kind)
-    {
-        return FindByKind(kind) is not null;
-    }
-
-    internal bool HasPalmErase( )
-    {
-        return FindPalmErase( ) is not null;
-    }
-
-    /// <summary>
-    /// 找出仅包含手掌触点的会话：碎片聚类把既有会话手指转成手掌后用于并入
-    /// </summary>
-    internal InputSession? FindPalmOnlySession( )
-    {
-        foreach (var candidate in sessions)
-        {
-            var hasPalm = false;
-            var hasFinger = false;
-
-            foreach (var contact in candidate.Contacts.Values)
-            {
-                if (contact.IsPalm)
-                {
-                    hasPalm = true;
-                }
-                else
-                {
-                    hasFinger = true;
-                    break;
-                }
-            }
-
-            if (hasPalm && !hasFinger)
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// 独占资源冲突：同一时刻只允许一个同 Claim 的排除型会话；InkWrite 可并存
-    /// </summary>
     internal bool HasExclusiveConflict(InputSession requesting, SessionPosition target)
     {
-        var claim = target.Claim;
-        if (claim is not ResourceClaim.View and not ResourceClaim.Selection)
+        return target.Claim switch
         {
-            return false;
-        }
-
-        foreach (var other in sessions)
-        {
-            if (!ReferenceEquals(other, requesting) && other.Position.Claim == claim)
-            {
-                return true;
-            }
-        }
-
-        return false;
+            ResourceClaim.View => ViewOwner is not null && !ReferenceEquals(ViewOwner, requesting),
+            ResourceClaim.Selection => SelectionOwner is not null && !ReferenceEquals(SelectionOwner, requesting),
+            _ => false
+        };
     }
 
     internal bool Contains(InputSession session)
@@ -178,5 +113,38 @@ internal sealed class SessionManager
     {
         sessions.Clear( );
         owners.Clear( );
+        ViewOwner = null;
+        SelectionOwner = null;
+    }
+
+    private void AcquireClaim(InputSession session, SessionPosition position)
+    {
+        switch (position.Claim)
+        {
+            case ResourceClaim.View:
+                ViewOwner = session;
+                break;
+            case ResourceClaim.Selection:
+                SelectionOwner = session;
+                break;
+        }
+    }
+
+    private void ReleaseClaim(InputSession session)
+    {
+        ReleaseClaim(session, session.Position.Claim);
+    }
+
+    private void ReleaseClaim(InputSession session, ResourceClaim claim)
+    {
+        switch (claim)
+        {
+            case ResourceClaim.View when ReferenceEquals(ViewOwner, session):
+                ViewOwner = null;
+                break;
+            case ResourceClaim.Selection when ReferenceEquals(SelectionOwner, session):
+                SelectionOwner = null;
+                break;
+        }
     }
 }

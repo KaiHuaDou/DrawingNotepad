@@ -5,8 +5,8 @@
         xmlns:local="clr-namespace:LightBoard"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         Title="轻白板"
-        Width="1920"
-        Height="1080"
+        Width="1600"
+        Height="1200"
         Background="Transparent"
         Closing="WindowClosing"
         Deactivated="WindowDeactivated"
@@ -36,13 +36,7 @@
         </Grid>
         <Grid x:Name="HelpLayer"
               Panel.ZIndex="4"
-              IsHitTestVisible="False" Visibility="Collapsed">
-            <Rectangle Fill="#40000000" />
-            <TextBlock Margin="0,50,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
-                       Foreground="#AAEEEEEE"
-                       FontSize="32"
-                       Text="帮助" />
-        </Grid>
+              IsHitTestVisible="False" Visibility="Collapsed" />
         <Button x:Name="TopEdgeHint"
                 Margin="0,8,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
                 Panel.ZIndex="4"

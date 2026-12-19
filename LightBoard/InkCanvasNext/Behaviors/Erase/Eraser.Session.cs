@@ -88,20 +88,22 @@ public partial class InkCanvasNext
             Eraser.End( );
             Eraser.Scale = CurrentScale;
             Eraser.Label = EraserLabel;
+            Eraser.Session = session;
             primaryEraserOwner = session;
             session.Eraser = Eraser;
             return;
         }
 
-        session.Eraser = CreateSecondaryEraser( );
+        session.Eraser = CreateSecondaryEraser(session);
     }
 
-    private Eraser CreateSecondaryEraser( )
+    private Eraser CreateSecondaryEraser(InputSession session)
     {
         return new Eraser(this, eraserLayer, options.Eraser)
         {
             Scale = CurrentScale,
-            Label = EraserLabel
+            Label = EraserLabel,
+            Session = session
         };
     }
 
@@ -117,9 +119,11 @@ public partial class InkCanvasNext
         if (ReferenceEquals(sessionEraser, Eraser))
         {
             primaryEraserOwner = null;
+            Eraser.Session = null;
         }
         else
         {
+            sessionEraser.Session = null;
             sessionEraser.Detach( );
         }
 
@@ -130,7 +134,7 @@ public partial class InkCanvasNext
     {
         var active = session.Eraser?.Active ?? false;
 
-        SealEraseBatch( );
+        SealEraseBatch(session);
         session.Eraser?.End( );
         session.Erase?.EndAreaEraseCycle( );
 
@@ -192,60 +196,79 @@ public partial class InkCanvasNext
         }
 
         var contacts = session.Contacts;
+        var (fingerCount, palmCount) = CountTouches(contacts);
+        var erase = session.Erase;
 
-        if (session.Position.IsPalmErase && session.Erase is { } erase)
+        if (palmCount > 0 && erase is not null)
         {
-            var (fingerCount, palmCount) = CountTouches(contacts);
+            var geometry = GetPalmGeometry(erase, contacts);
+            var restart = !erase.AreaEraseCycle || geometry.ClusterSignature != erase.AreaClusterSignature;
 
-            if (palmCount > 0)
+            // 手掌簇组成变化（新掌落下、种子掌抬起、碎片合并）意味着擦除主体换了：
+            // 命中测试器不能沿旧中心到新中心的线段扫过，必须在新中心原地重建；
+            // 同时重开调整窗口，让新主体重新决定直径
+            if (restart)
             {
-                var geometry = GetPalmGeometry(erase, contacts);
-                var restart = !erase.AreaEraseCycle || geometry.ClusterSignature != erase.AreaClusterSignature;
-
-                // 手掌簇组成变化（新掌落下、种子掌抬起、碎片合并）意味着擦除主体换了：
-                // 命中测试器不能沿旧中心到新中心的线段扫过，必须在新中心原地重建；
-                // 同时重开调整窗口，让新主体重新决定直径
-                if (restart)
-                {
-                    erase.BeginAreaEraseCycle( );
-                    erase.AreaClusterSignature = geometry.ClusterSignature;
-                }
-
-                sessionEraser.Diameter = ResolvePalmDiameter(erase, geometry);
-                sessionEraser.Show(geometry.Center);
-
-                if (restart && sessionEraser.Active)
-                {
-                    sessionEraser.Rebase(geometry.CanvasCenter);
-                }
-
-                sessionEraser.Update(geometry.CanvasCenter);
-                return;
+                erase.BeginAreaEraseCycle( );
+                erase.AreaClusterSignature = geometry.ClusterSignature;
             }
 
-            // 面积周期里手掌抬走后剩余手指停止擦除；手指也空时同样结束，避免空集合落到原点
-            if (erase.AreaEraseUsed || fingerCount == 0)
+            sessionEraser.Diameter = ResolvePalmDiameter(erase, geometry);
+            sessionEraser.Show(geometry.Center);
+
+            if (restart && sessionEraser.Active)
             {
-                EndEraserCycle(session);
-                return;
+                sessionEraser.Rebase(geometry.CanvasCenter);
             }
 
-            var (screenCenter, radius) = GetEnvelopeCircle(contacts, options.PalmEraseFingers);
-            sessionEraser.Diameter = radius * 2 + options.Eraser.PalmExtra;
-            sessionEraser.Show(screenCenter);
-            sessionEraser.Update(GetCanvasCenter(contacts, options.PalmEraseFingers, InnerCanvas));
+            sessionEraser.Update(geometry.CanvasCenter);
+            return;
         }
-        else
+
+        // 面积周期里手掌抬走后剩余手指停止擦除；手指也空时同样结束，避免空集合落到原点
+        if (erase is { AreaEraseUsed: true } || fingerCount == 0)
         {
-            if (!TryGetFirstFinger(contacts, out var contact))
-            {
-                EndEraserCycle(session);
-                return;
-            }
-
-            sessionEraser.Diameter = EraserDiameter;
-            sessionEraser.Show(contact.Position);
-            sessionEraser.Update(contact.Device.GetTouchPoint(InnerCanvas).Position);
+            EndEraserCycle(session);
+            return;
         }
+
+        var (screenCenter, radius) = GetEnvelopeCircle(contacts);
+        var diameter = fingerCount == 1
+            ? EraserDiameter
+            : Math.Clamp(
+                Math.Max(EraserDiameter, radius * 2 + options.Eraser.PalmExtra),
+                EraserParameters.DiameterMin,
+                EraserParameters.DiameterMax);
+        var canvasCenter = GetCanvasCenter(contacts, InnerCanvas);
+
+        sessionEraser.Diameter = diameter;
+        sessionEraser.Show(screenCenter);
+
+        if (erase is not null)
+        {
+            var signature = GetContactSignature(contacts);
+            if (signature != erase.FingerClusterSignature)
+            {
+                erase.FingerClusterSignature = signature;
+                if (sessionEraser.Active)
+                {
+                    sessionEraser.Rebase(canvasCenter);
+                }
+            }
+        }
+
+        sessionEraser.Update(canvasCenter);
+    }
+
+    private static int GetContactSignature(OrderedDictionary<int, TouchContact> contacts)
+    {
+        var hash = unchecked(17 * 31 + contacts.Count);
+        foreach (var (id, contact) in contacts)
+        {
+            hash = unchecked(hash * 31 + id);
+            hash = unchecked(hash * 31 + (int) contact.Kind);
+        }
+
+        return hash;
     }
 }

@@ -198,7 +198,7 @@ public partial class InkCanvasNext
         {
             snapshots[index++] = new(
                 id,
-                FindSessionIndex(sessions.FindOwner(id)),
+                FindSessionIndex(sessions.Owner(id)),
                 contact.Kind,
                 contact.Position,
                 contact.Size,

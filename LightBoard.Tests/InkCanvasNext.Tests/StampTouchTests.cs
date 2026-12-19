@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Ink;
 
@@ -30,6 +31,77 @@ public class StampTouchTests
             Assert.Equal(2, host.Canvas.Strokes.Count);
             AssertStampCenter(host.Canvas.Strokes[1], End1);
             Assert.True(SessionAssert.Idle(host.Canvas));
+        });
+    }
+
+    [Fact]
+    public void PasteStamp_SingleFingerTap_StampsAtLiftPoint( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            IDataObject? previous;
+            try
+            {
+                previous = Clipboard.GetDataObject( );
+            }
+            catch (System.Runtime.InteropServices.ExternalException e)
+            {
+                Assert.Skip($"剪贴板不可用：{e.Message}");
+                return;
+            }
+
+            try
+            {
+                var source = new StrokeCollection { TestStrokes.MakeStroke( ) };
+                using var stream = new MemoryStream( );
+                source.Save(stream);
+                Clipboard.SetDataObject(new DataObject(StrokeCollection.InkSerializedFormat, stream), true);
+
+                host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Stamp = StampAction.Paste };
+                var finger = host.Device( );
+                finger.Down(host.Target, P1);
+                Assert.Empty(host.Canvas.Strokes);
+
+                finger.Up(host.Target, End1);
+
+                var stroke = Assert.Single(host.Canvas.Strokes);
+                AssertStampCenter(stroke, End1);
+                Assert.True(SessionAssert.Idle(host.Canvas));
+            }
+            finally
+            {
+                if (previous is null)
+                {
+                    Clipboard.Clear( );
+                }
+                else
+                {
+                    Clipboard.SetDataObject(previous, true);
+                }
+            }
+        });
+    }
+
+    [Fact]
+    public void CloneStamp_DuringPalmEraser_StampsAtLiftPoint( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = CreateStampHost( );
+            var palm = host.Device( );
+            palm.Down(host.Target, new Point(600, 600), new Size(320, 220));
+            Assert.True(host.Canvas.EraserActive);
+
+            var finger = host.Device( );
+            var stampPoint = new Point(900, 500);
+            finger.Down(host.Target, stampPoint);
+            Assert.Single(host.Canvas.Strokes);
+
+            finger.Up(host.Target, stampPoint);
+
+            Assert.Equal(2, host.Canvas.Strokes.Count);
+            AssertStampCenter(host.Canvas.Strokes[1], stampPoint);
         });
     }
 

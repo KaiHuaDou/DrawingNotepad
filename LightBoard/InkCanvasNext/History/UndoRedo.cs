@@ -207,7 +207,7 @@ public partial class InkCanvasNext
         }
 
         var historyEnabled = history.Capacity > 0;
-        var erasing = (EraserRecording || nativeEraseActive) && historyEnabled;
+        var erasing = (erasingSession is not null || nativeEraseActive) && historyEnabled;
         var shouldPush = !erasing && historyEnabled && !applyingUndoRedo
             && (added.Length > 0 || removed.Length > 0);
 
@@ -230,7 +230,7 @@ public partial class InkCanvasNext
 
         UpdateEdgeHints( );
 
-        if (!EraserRecording && !nativeEraseActive && !applyingUndoRedo && added.Length > 0)
+        if (erasingSession is null && !nativeEraseActive && !applyingUndoRedo && added.Length > 0)
         {
             RaiseOperationCompleted(InkCanvasOperation.Stroke);
         }

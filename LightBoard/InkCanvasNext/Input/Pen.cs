@@ -59,17 +59,27 @@ public partial class InkCanvasNext
         e.Handled = BeginPenContact(e.Inverted, e.GetPosition(this));
     }
 
+    /// <summary>
+    /// 按手写笔报文里的全部采样点依次更新合成触点
+    /// </summary>
+    private void MoveSyntheticPointer(SyntheticTouchDevice pointer, StylusEventArgs e)
+    {
+        var points = e.GetStylusPoints(InnerCanvas);
+        if (points.Count == 0)
+        {
+            pointer.Move(e.GetPosition(this));
+            return;
+        }
+
+        foreach (var point in points)
+        {
+            pointer.Move(InnerCanvas.TranslatePoint(new Point(point.X, point.Y), this));
+        }
+    }
+
     private bool BeginPenContact(bool inverted, Point position)
     {
         PenInverted = inverted;
-
-        if (barrelRestorePending)
-        {
-            barrelRestorePending = false;
-            ApplyModeToEditing(DrawingAttributes.Mode);
-        }
-
-        penContact++;
 
         if (BeginBarrelErase(inverted))
         {
@@ -84,21 +94,27 @@ public partial class InkCanvasNext
             return true;
         }
 
-        if (IsNativeEraseContact(inverted))
-        {
-            nativeEraseToken = BeginNativeErase( );
-        }
-
         return false;
     }
 
     internal bool UsesPenTouch(bool inverted)
     {
-        return !IsReadOnly
-            && (Snapshot.IsLaser
-                || Snapshot.IsAreaErase
-                || (!inverted && Snapshot.IsCustomTool)
-                || (inverted && DrawingAttributes.InvertedMode == InkCanvasNextMode.EraseArea));
+        if (IsReadOnly)
+        {
+            return false;
+        }
+
+        if (Snapshot.IsLaser || Snapshot.IsAreaErase)
+        {
+            return true;
+        }
+
+        if (inverted)
+        {
+            return DrawingAttributes.InvertedMode == InkCanvasNextMode.EraseArea;
+        }
+
+        return Snapshot.Mode != InkCanvasNextMode.EraseStroke;
     }
 
     private void CanvasPreviewStylusMove(object o, StylusEventArgs e)
@@ -132,7 +148,7 @@ public partial class InkCanvasNext
 
             if (MousePointer.IsDown)
             {
-                MousePointer.Move(e.GetPosition(this));
+                MoveSyntheticPointer(MousePointer, e);
                 e.Handled = true;
             }
 
@@ -151,7 +167,7 @@ public partial class InkCanvasNext
 
         if (PenPointer.IsDown)
         {
-            PenPointer.Move(e.GetPosition(this));
+            MoveSyntheticPointer(PenPointer, e);
             e.Handled = true;
             return;
         }
@@ -276,7 +292,6 @@ public partial class InkCanvasNext
 
         if (arbiter.PenDown)
         {
-            CancelNativeStroke( );
             ResetTouchState( );
         }
     }
@@ -321,27 +336,12 @@ public partial class InkCanvasNext
         if (accepted == InputKind.Touch && (arbiter.MouseDown || arbiter.PenDown))
         {
             ResetTouchState( );
-            CancelNativeStroke( );
             return;
         }
 
         if (accepted == InputKind.Mouse && arbiter.PenDown)
         {
             ResetTouchState( );
-            CancelNativeStroke( );
         }
-    }
-
-    private void CancelNativeStroke( )
-    {
-        if ((!InnerCanvas.IsStylusCaptured && !InnerCanvas.IsMouseCaptured)
-            || InnerCanvas.EditingMode == InkCanvasEditingMode.None)
-        {
-            return;
-        }
-
-        var mode = InnerCanvas.EditingMode;
-        InnerCanvas.EditingMode = InkCanvasEditingMode.None;
-        InnerCanvas.EditingMode = mode;
     }
 }

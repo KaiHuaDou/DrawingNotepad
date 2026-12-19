@@ -6,7 +6,7 @@ using System.Windows.Media;
 
 namespace InkCanvasNext;
 
-// 多指书写与选区覆盖共用的自绘层：在 UI 线程按帧重建活动段几何
+// 多指书写与选区覆盖共用的自绘层：在 UI 线程重建活动段几何
 /// <summary>
 /// 自绘图层容器：按添加顺序承载 DrawingVisual，不做布局、裁剪与命中测试
 /// 多指笔画与选区覆盖层共用
@@ -39,7 +39,7 @@ internal sealed class VisualCanvas : FrameworkElement
 
 internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, StylusPoint initialPoint, TaperParameters? taper)
 {
-    // 活动段每帧整段重建，窗口越短，已画部分的形状变化越小；
+    // 活动段每次整段重建，窗口越短，已画部分的形状变化越小；
     // 冻结窗口越大，段间接缝越少（64 点约等于 4 个触摸报文）
     private const int SegmentPoints = 64;
 
@@ -56,7 +56,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     private DrawingVisual? activeVisual;
     private SolidColorBrush? brush;
 
-    // 复用同一个临时 Stroke：每帧只替换点集，避免新建 Stroke 时反复订阅
+    // 复用同一个临时 Stroke：每次只替换点集，避免新建 Stroke 时反复订阅
     // 共享的 DrawingAttributes 与点集事件，也避免临时笔画被属性事件列表长期持有
     private Stroke? segmentStroke;
 
@@ -72,11 +72,6 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     );
 
     /// <summary>
-    /// 自上次重绘以来有新触点
-    /// </summary>
-    internal bool NeedsRedraw { get; private set; }
-
-    /// <summary>
     /// 活动段的承载层
     /// </summary>
     internal VisualCanvas? VisualCanvas { get; set; }
@@ -84,7 +79,6 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     internal void Add(StylusPoint point)
     {
         Stroke.StylusPoints.Add(point);
-        NeedsRedraw = true;
 
         var count = Stroke.StylusPoints.Count;
         if (segmentable && count - Taper.Tail(count, taper) - frozenCount >= SegmentPoints)
@@ -95,8 +89,6 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
 
     internal void Redraw( )
     {
-        NeedsRedraw = false;
-
         if (VisualCanvas == null || Stroke.StylusPoints.Count == 0)
         {
             return;

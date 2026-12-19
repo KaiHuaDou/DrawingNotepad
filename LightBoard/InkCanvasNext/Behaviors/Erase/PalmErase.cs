@@ -126,7 +126,7 @@ public partial class InkCanvasNext
         var palmContact = contact with { Kind = TouchKind.Palm };
         touches[id] = palmContact;
         touchStarts.Remove(id);
-        sessions.FindOwner(id)?.UpdateContact(id, palmContact);
+        sessions.Owner(id)?.UpdateContact(id, palmContact);
 
         if (SelectionDriverId == id)
         {
@@ -277,7 +277,7 @@ public partial class InkCanvasNext
             ratio *= PalmLargeScreenRatio;
         }
 
-        var (center, radius) = GetClusterEnvelope(erase.PalmCluster);
+        var (center, radius) = GetEnvelopeCircle(contacts);
 
         // 质心是仿射不变量：视口质心做一次坐标变换即可得到内容质心，
         // 不必逐触点调用 GetTouchPoint
@@ -289,7 +289,7 @@ public partial class InkCanvasNext
             options.Eraser.PalmMinDiameter,
             EraserParameters.DiameterMax);
 
-        return new(center, canvasCenter, width, height, diagonal, area, envelope, raw, GetClusterSignature(erase.PalmCluster));
+        return new(center, canvasCenter, width, height, diagonal, area, envelope, raw, GetContactSignature(contacts));
     }
 
     /// <summary>

@@ -1,5 +1,4 @@
 using System;
-using System.Windows.Controls;
 
 namespace InkCanvasNext;
 
@@ -51,20 +50,4 @@ public partial class InkCanvasNext
     /// 当前生效的编辑模式变化时触发
     /// </summary>
     public event EventHandler? ActiveEditingModeChanged;
-
-    private InkCanvasEditingMode ResolveInvertedEditingMode( )
-    {
-        if (IsReadOnly || DrawingAttributes.Mode == InkCanvasNextMode.EraseArea)
-        {
-            return InkCanvasEditingMode.None;
-        }
-
-        return DrawingAttributes.InvertedMode switch
-        {
-            null => InkCanvasEditingMode.None,
-            InkCanvasNextMode.Ink => InkCanvasEditingMode.Ink,
-            InkCanvasNextMode.EraseStroke => InkCanvasEditingMode.EraseByStroke,
-            _ => InkCanvasEditingMode.None
-        };
-    }
 }

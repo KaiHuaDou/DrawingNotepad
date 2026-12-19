@@ -31,6 +31,8 @@ internal sealed class Eraser(InkCanvasNext owner, VisualCanvas host, EraserParam
 
     internal double Diameter { get; set; } = parameters.Diameter;
 
+    internal InputSession? Session { get; set; }
+
     /// <summary>
     /// 反馈圆上显示的文本；null 或空串时只显示圆
     /// </summary>
@@ -113,6 +115,7 @@ internal sealed class Eraser(InkCanvasNext owner, VisualCanvas host, EraserParam
     {
         // 命中回调里的画布增删属于当前批次，窗口要盖住整段命中测试
         Recording = true;
+        owner.BeginEraseRecording(Session);
         try
         {
             if (!Active)
@@ -127,6 +130,7 @@ internal sealed class Eraser(InkCanvasNext owner, VisualCanvas host, EraserParam
         }
         finally
         {
+            owner.EndEraseRecording( );
             Recording = false;
         }
     }
@@ -144,6 +148,7 @@ internal sealed class Eraser(InkCanvasNext owner, VisualCanvas host, EraserParam
 
         // 结算旧测试器时可能补发命中，画布增删仍属于当前擦除批次
         Recording = true;
+        owner.BeginEraseRecording(Session);
         try
         {
             DropHitTester( );
@@ -151,6 +156,7 @@ internal sealed class Eraser(InkCanvasNext owner, VisualCanvas host, EraserParam
         }
         finally
         {
+            owner.EndEraseRecording( );
             Recording = false;
         }
     }

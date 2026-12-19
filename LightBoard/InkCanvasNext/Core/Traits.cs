@@ -58,7 +58,7 @@ public partial class InkCanvasNext
             return true;
         }
 
-        return Snapshot.IsAreaErase && state.AreaEraseHost;
+        return state.Position.IsToolErase && Snapshot.Mode != InkCanvasNextMode.EraseStroke;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -69,7 +69,7 @@ public partial class InkCanvasNext
             return true;
         }
 
-        return Snapshot.IsAreaErase && position.AreaEraseHost;
+        return position.IsToolErase && Snapshot.Mode != InkCanvasNextMode.EraseStroke;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

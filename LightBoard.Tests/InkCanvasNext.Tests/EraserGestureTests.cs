@@ -106,9 +106,9 @@ public class EraserGestureTests
         });
     }
 
-    /// <summary>面积擦 5 指并拢：在第二指进入视口变换，手指在屏期间保持视口变换</summary>
+    /// <summary>面积擦 5 指并拢：落满掌擦触点数后转入掌擦</summary>
     [Fact]
-    public void EraseAreaMode_FiveCloseFingers_EntersViewTransform( )
+    public void EraseAreaMode_FiveCloseFingers_EntersEraser( )
     {
         StaTest.Run(( ) =>
         {
@@ -121,7 +121,7 @@ public class EraserGestureTests
                 host.Device( ).Down(host.Target, point);
             }
 
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 

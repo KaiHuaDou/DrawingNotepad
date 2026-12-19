@@ -376,7 +376,7 @@ public class PalmEraseTests
                 fingers[i].Down(host.Target, cluster[i]);
             }
 
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
 
             var palmPoint = new Point(900, 200);
             var palm = host.Device( );

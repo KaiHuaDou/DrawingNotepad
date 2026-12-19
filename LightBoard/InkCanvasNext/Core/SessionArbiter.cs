@@ -7,11 +7,6 @@ public partial class InkCanvasNext
 {
     private readonly SessionManager sessions = new( );
 
-    /// <summary>
-    /// 兼容旧单一会话读取：返回最早创建的会话
-    /// </summary>
-    internal InputSession? Session => sessions.Oldest;
-
     internal bool HasSession => sessions.Count > 0;
 
     /// <summary>
@@ -24,18 +19,14 @@ public partial class InkCanvasNext
     /// </summary>
     public bool IsGestureActive => sessions.Count > 0 || InnerCanvas.IsStylusCaptured;
 
-    internal bool IsSelectionSession => sessions.Has(BehaviorKind.SelectionTransform);
-
-    internal bool IsPalmEraseSession => sessions.HasPalmErase( );
+    internal bool IsSelectionSession => sessions.SelectionOwner is not null;
 
     /// <summary>
     /// 当前工具快照，工具差异判定的唯一读取入口
     /// </summary>
     internal ToolSnapshot Snapshot => new(DrawingAttributes.Mode, DrawingAttributes.ShapeKind, DrawingAttributes.Stamp, IsReadOnly);
 
-    internal InputSession? ViewSession => sessions.FindByKind(BehaviorKind.ViewTransform);
-
-    internal InputSession? SelectionSession => sessions.FindByKind(BehaviorKind.SelectionTransform);
+    internal InputSession? SelectionSession => sessions.SelectionOwner;
 
     /// <summary>
     /// 屏幕/外部视图写入时通知当前所有视口与选区会话重建基线
@@ -129,8 +120,14 @@ public partial class InkCanvasNext
                                 palm,
                                 canEnterMultiDraw,
                                 multiDrawFromDrawOnly,
+                                EraserCommitted,
                                 tool),
-            BehaviorKind.ViewTransform => ReconcileView(count),
+            BehaviorKind.ViewTransform => ReconcileView(
+                                count,
+                                d2,
+                                l2,
+                                palm,
+                                tool),
             BehaviorKind.SelectionTransform => ReconcileSelection(
                                 count,
                                 d2,
@@ -160,14 +157,6 @@ public partial class InkCanvasNext
 
         if (sessions.HasExclusiveConflict(session, target.Value))
         {
-            return;
-        }
-
-        if (target.Value.IsPalmErase
-            && sessions.FindPalmErase( ) is { } existingPalm
-            && !ReferenceEquals(existingPalm, session))
-        {
-            MergeIntoPalmErase(session, existingPalm);
             return;
         }
 
@@ -230,7 +219,7 @@ public partial class InkCanvasNext
                 {
                     UpdateSession(current);
                 }
-                else if (ContinueMultiTouchStroke(current, e.TouchDevice.Id, e.GetTouchPoint(InnerCanvas).Position))
+                else if (ContinueMultiTouchStroke(current, e))
                 {
                     e.Handled = true;
                 }

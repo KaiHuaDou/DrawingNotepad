@@ -3,15 +3,12 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 
 namespace InkCanvasNext;
 
 public partial class InkCanvasNext
 {
     private readonly VisualCanvas multiTouchCanvas = new( );
-
-    internal bool AwaitsMultiTouchFrame { get; private set; }
 
     internal int MultiTouchVisualCount => multiTouchCanvas.VisualCount;
 
@@ -118,7 +115,7 @@ public partial class InkCanvasNext
     /// <summary>
     /// 放弃某个指针的主操作输出（指针转手掌等场景），保留会话成员关系
     /// </summary>
-    private void CancelPrimaryOutput(InputSession session, int touchId)
+    private static void CancelPrimaryOutput(InputSession session, int touchId)
     {
         if (!session.TryGetPointer(touchId, out var pointer))
         {
@@ -131,32 +128,51 @@ public partial class InkCanvasNext
         }
 
         pointer.Primary = null;
-
-        if (!session.HasPrimaryVisual)
-        {
-            UnhookMultiTouchFrame( );
-        }
     }
 
     private void CancelMultiTouchStroke(int touchId)
     {
-        if (sessions.FindOwner(touchId) is { } session)
+        if (sessions.Owner(touchId) is { } session)
         {
             CancelPrimaryOutput(session, touchId);
         }
     }
 
-    private bool ContinueMultiTouchStroke(InputSession session, int touchId, Point canvasPoint)
+    private bool ContinueMultiTouchStroke(InputSession session, TouchEventArgs e)
     {
-        if (!session.TryGetPointer(touchId, out var pointer)
+        if (!session.TryGetPointer(e.TouchDevice.Id, out var pointer)
             || pointer.Primary?.Stroke is not { } strokeVisual)
         {
             return false;
         }
 
-        strokeVisual.Add(new StylusPoint(canvasPoint.X, canvasPoint.Y, DefaultPressure));
-        HookMultiTouchFrame( );
+        AppendTouchPoints(strokeVisual, e);
+        strokeVisual.Redraw( );
         return true;
+    }
+
+    /// <summary>
+    /// 把本次触摸报文里的全部采样点加入笔画；中间点集合为空时取当前点
+    /// </summary>
+    private void AppendTouchPoints(StrokeVisual strokeVisual, TouchEventArgs e)
+    {
+        var points = e.GetIntermediateTouchPoints(InnerCanvas);
+
+        foreach (var point in points)
+        {
+            strokeVisual.Add(ToStylusPoint(point.Position));
+        }
+
+        var current = e.GetTouchPoint(InnerCanvas).Position;
+        if (points.Count == 0 || points[points.Count - 1].Position != current)
+        {
+            strokeVisual.Add(ToStylusPoint(current));
+        }
+    }
+
+    private static StylusPoint ToStylusPoint(Point point)
+    {
+        return new StylusPoint(point.X, point.Y, DefaultPressure);
     }
 
     private bool EndPrimaryPointer(InputSession session, int touchId)
@@ -179,11 +195,6 @@ public partial class InkCanvasNext
 
         strokeVisual.Cleanup( );
         pointer.Primary = null;
-
-        if (!session.HasPrimaryVisual)
-        {
-            UnhookMultiTouchFrame( );
-        }
 
         return true;
     }
@@ -212,63 +223,6 @@ public partial class InkCanvasNext
 
                 pointer.Primary = null;
             }
-        }
-
-        UnhookMultiTouchFrame( );
-    }
-
-    private void HookMultiTouchFrame( )
-    {
-        if (AwaitsMultiTouchFrame)
-        {
-            return;
-        }
-
-        AwaitsMultiTouchFrame = true;
-        CompositionTarget.Rendering += MultiTouchFrame;
-    }
-
-    private void UnhookMultiTouchFrame( )
-    {
-        if (!AwaitsMultiTouchFrame)
-        {
-            return;
-        }
-
-        AwaitsMultiTouchFrame = false;
-        CompositionTarget.Rendering -= MultiTouchFrame;
-    }
-
-    /// <summary>
-    /// 帧节拍：一帧内到达的触点合并成一次几何重建
-    /// </summary>
-    private void MultiTouchFrame(object? o, EventArgs e)
-    {
-        if (sessions.Count == 0)
-        {
-            UnhookMultiTouchFrame( );
-            return;
-        }
-
-        var redrawn = false;
-
-        foreach (var session in sessions.All)
-        {
-            foreach (var pointer in session.Pointers.Values)
-            {
-                if (pointer.Primary?.Stroke is not { } strokeVisual || !strokeVisual.NeedsRedraw)
-                {
-                    continue;
-                }
-
-                strokeVisual.Redraw( );
-                redrawn = true;
-            }
-        }
-
-        if (!redrawn)
-        {
-            UnhookMultiTouchFrame( );
         }
     }
 }

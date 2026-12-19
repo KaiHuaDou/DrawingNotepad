@@ -55,7 +55,7 @@ public class SelectionInputGestureTests
     }
 
     [Fact]
-    public void SelectMode_FiveCloseFingers_EntersViewTransform( )
+    public void SelectMode_FiveCloseFingers_EntersPalmErase( )
     {
         StaTest.Run(( ) =>
         {
@@ -68,7 +68,7 @@ public class SelectionInputGestureTests
                 host.Device( ).Down(host.Target, point);
             }
 
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 

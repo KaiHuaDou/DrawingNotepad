@@ -53,47 +53,6 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 手掌簇的包络圆：视口坐标下的质心与最远距离
-    /// </summary>
-    private static (Point Center, double Radius) GetClusterEnvelope(List<TouchContact> contacts)
-    {
-        double sumX = 0, sumY = 0;
-        foreach (var contact in contacts)
-        {
-            sumX += contact.Position.X;
-            sumY += contact.Position.Y;
-        }
-
-        var center = new Point(sumX / contacts.Count, sumY / contacts.Count);
-
-        double max = 0;
-        foreach (var contact in contacts)
-        {
-            var distance2 = Geometry.Distance2(contact.Position, center);
-            if (distance2 > max)
-            {
-                max = distance2;
-            }
-        }
-
-        return (center, Math.Sqrt(max));
-    }
-
-    /// <summary>
-    /// 手掌簇的成员签名：设备号与成员数决定；成员变化意味着擦除主体换了
-    /// </summary>
-    private static int GetClusterSignature(List<TouchContact> contacts)
-    {
-        var hash = unchecked(17 * 31 + contacts.Count);
-        foreach (var contact in contacts)
-        {
-            hash = unchecked(hash * 31 + contact.Device.Id);
-        }
-
-        return hash;
-    }
-
-    /// <summary>
     /// 接触区域对角线分档：300 以下 1.5，720 以上逐档放大
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

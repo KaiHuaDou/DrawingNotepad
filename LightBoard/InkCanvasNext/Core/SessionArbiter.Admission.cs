@@ -8,102 +8,207 @@ public partial class InkCanvasNext
     private readonly record struct PointerAdmission(InputSession? Session, bool JoinedPrimaryActive);
 
     /// <summary>
-    /// 多会话准入：按指针角色/资源归属决定加入哪个会话，或开启新会话
+    /// 画布二态准入：独立态每指针新建任务；第二个触点与唯一既有会话并拢时切到协作态；
+    /// 协作态只纳入与已纳入触点并拢的新触点，其余保持忽略
     /// </summary>
-    private PointerAdmission AdmitPointer(int id, bool isPalm, Point canvasPos)
+    private PointerAdmission AdmitPointer(int id, Point canvasPos)
     {
         if (!touches.TryGetValue(id, out var contact))
         {
             return default;
         }
 
-        return isPalm ? AdmitPalm(id, contact, canvasPos) : AdmitFinger(id, contact);
+        if (IsStampStart(contact))
+        {
+            if (!TryFindNearbyActiveEraser(contact.Position, out var owner) || owner is null)
+            {
+                return StartTask(id, contact, canvasPos);
+            }
+
+            return AttachPointer(owner, id);
+        }
+
+        if (EraserCommitted)
+        {
+            return AdmitActiveEraser(id, contact);
+        }
+
+        if (Coordination == CoordinationMode.Independent)
+        {
+            if (sessions.Count == 1 && sessions.All[0] is { } existing && IsWithinCluster(existing, contact))
+            {
+                EnterCollaboration(existing);
+                return AttachPointer(existing, id);
+            }
+
+            if (Snapshot.IsAreaErase && sessions.Count > 0)
+            {
+                EnterEraserCommit( );
+                return AdmitActiveEraser(id, contact);
+            }
+
+            return StartTask(id, contact, canvasPos);
+        }
+
+        if (CoordinationGroup is { } collaborative)
+        {
+            if (!IsWithinCluster(collaborative, contact))
+            {
+                return default;
+            }
+
+            return AttachPointer(collaborative, id);
+        }
+
+        return StartTask(id, contact, canvasPos);
     }
 
-    private PointerAdmission AdmitPalm(int id, TouchContact contact, Point canvasPos)
+    private bool IsStampStart(TouchContact contact)
     {
-        // 选区内落掌：不启动擦除，作为触点附属于选区会话
-        if (sessions.FindByKind(BehaviorKind.SelectionTransform) is { } selectionSession
-            && selection.HasSelection
-            && selection.Bounds.Contains(canvasPos))
+        return !contact.IsPalm && Snapshot.IsStamp && !HasArmedStampSession( ) && HasStampTarget( );
+    }
+
+    private bool HasArmedStampSession( )
+    {
+        foreach (var session in sessions.All)
         {
-            AddPointerToSession(selectionSession, id);
-            return new(selectionSession, false);
+            if (session.Position.Kind == BehaviorKind.Primary && session.Primary is { StampArmed: true })
+            {
+                return true;
+            }
         }
 
-        // 已有掌擦/擦除会话：同一擦除会话追加手掌，保持单橡皮聚类语义
-        if (sessions.FindPalmErase( ) is { } palmSession)
+        return false;
+    }
+
+    /// <summary>
+    /// 橡皮已进入 Active：新触点并入邻近橡皮组的最近触点所在组，超过阈值新建独立橡皮组；
+    /// 手掌只并入活动橡皮组，没有时才新建掌擦组
+    /// </summary>
+    private PointerAdmission AdmitActiveEraser(int id, TouchContact contact)
+    {
+        if (contact.IsPalm)
         {
-            AddPointerToSession(palmSession, id);
-            return new(palmSession, false);
+            if (TryFindNearbyActiveEraser(contact.Position, out var palmOwner) && palmOwner is not null)
+            {
+                return AttachPointer(palmOwner, id);
+            }
+
+            return StartEraserSession(id, contact, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
         }
 
-        if (sessions.FindByKind(BehaviorKind.Erase) is { } eraseSession)
+        if (TryFindNearestContact(contact.Position, out var owner) && owner is not null)
         {
-            AddPointerToSession(eraseSession, id);
-            return new(eraseSession, false);
+            return AttachPointer(owner, id);
         }
 
-        // 碎片聚类把既有会话指针转成了手掌：并入该会话，由会话迁移转为掌擦
-        if (sessions.FindPalmOnlySession( ) is { } fragmentSession)
+        return StartEraserSession(id, contact, SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool));
+    }
+
+    private bool TryFindNearbyActiveEraser(Point position, out InputSession? owner)
+    {
+        return TryFindNearestEraserContact(position, activeOnly: true, out owner);
+    }
+
+    private bool TryFindNearestContact(Point position, out InputSession? owner)
+    {
+        return TryFindNearestEraserContact(position, activeOnly: false, out owner);
+    }
+
+    private bool TryFindNearestEraserContact(Point position, bool activeOnly, out InputSession? owner)
+    {
+        var threshold = options.PalmMergeDistance2;
+        var best = double.MaxValue;
+        owner = null;
+
+        foreach (var session in sessions.All)
         {
-            AddPointerToSession(fragmentSession, id);
-            return new(fragmentSession, false);
+            if (session.Position.Kind != BehaviorKind.Erase)
+            {
+                continue;
+            }
+
+            if (activeOnly && session.Position.Phase != SessionPhase.Active)
+            {
+                continue;
+            }
+
+            foreach (var candidate in session.Contacts.Values)
+            {
+                var distance2 = Geometry.Distance2(candidate.Position, position);
+                if (distance2 < best)
+                {
+                    best = distance2;
+                    owner = session;
+                }
+            }
         }
 
-        // 其余情况（主操作/视口/选区在途）：开启独立掌擦会话，允许与绘制并存
+        return owner is not null && best <= threshold;
+    }
+
+    private PointerAdmission StartEraserSession(int id, TouchContact contact, SessionPosition position)
+    {
         var session = new InputSession( );
         session.AddPointer(id, contact);
-        StartSession(session, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
+        StartSession(session, position);
+        CaptureAll(session);
         return new(session, false);
     }
 
-    private PointerAdmission AdmitFinger(int id, TouchContact contact)
+    private PointerAdmission AttachPointer(InputSession session, int id)
     {
-        if (sessions.FindByKind(BehaviorKind.ViewTransform) is { } viewSession)
-        {
-            AddPointerToSession(viewSession, id);
-            return new(viewSession, false);
-        }
+        var joinedPrimaryActive = session.Position.Kind == BehaviorKind.Primary
+            && session.Position.Phase == SessionPhase.Active;
+        AddPointerToSession(session, id);
+        return new(session, joinedPrimaryActive);
+    }
 
-        if (sessions.FindByKind(BehaviorKind.SelectionTransform) is { } selectionSession)
+    private PointerAdmission StartTask(int id, TouchContact contact, Point canvasPos)
+    {
+        if (contact.IsPalm)
         {
-            AddPointerToSession(selectionSession, id);
-            return new(selectionSession, false);
-        }
+            // 选择工具下压在选区上的手掌不擦除
+            if (Snapshot.IsSelectionEntry && selection.HasSelection && selection.Bounds.Contains(canvasPos))
+            {
+                return default;
+            }
 
-        if (sessions.FindByKind(BehaviorKind.Primary) is { } primarySession)
-        {
-            var wasActive = primarySession.Position.Kind == BehaviorKind.Primary
-                && primarySession.Position.Phase == SessionPhase.Active;
-            AddPointerToSession(primarySession, id);
-            return new(primarySession, wasActive);
-        }
+            var palmSession = new InputSession( );
+            palmSession.AddPointer(id, contact);
+            StartSession(palmSession, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
+            if (Coordination == CoordinationMode.Collaborative)
+            {
+                CoordinationGroup = palmSession;
+            }
 
-        // 既有擦除会话（含掌擦）吸收后续手指：保持单擦除会话与剩余手指续擦语义；
-        // 主操作先起、手掌后落的情况由 AdmitPalm 另开掌擦会话实现并存
-        if (sessions.FindByKind(BehaviorKind.Erase) is { } eraseSession)
-        {
-            AddPointerToSession(eraseSession, id);
-            return new(eraseSession, false);
+            return new(palmSession, false);
         }
 
         var tool = Snapshot;
         var session = new InputSession( );
+        session.AddPointer(id, contact);
+
         if (tool.IsSelectionEntry)
         {
-            session.AddPointer(id, contact);
             StartSession(session, SessionPosition.SelectionActive);
+            EnterCollaboration(session);
         }
         else if (tool.IsErase)
         {
-            session.AddPointer(id, contact);
             StartSession(session, SessionPosition.Erase(SessionPhase.Pending, EraseSource.Tool));
+            if (Coordination == CoordinationMode.Collaborative)
+            {
+                CoordinationGroup = session;
+            }
         }
         else
         {
-            session.AddPointer(id, contact);
             StartSession(session, SessionPosition.Primary(SessionPhase.Pending));
+            if (Coordination == CoordinationMode.Collaborative)
+            {
+                CoordinationGroup = session;
+            }
         }
 
         return new(session, false);
@@ -119,7 +224,7 @@ public partial class InkCanvasNext
         TouchEventArgs e,
         bool joinedPrimaryActive)
     {
-        var handled = (owner is not null && HandlesEvent(owner)) || isPalm;
+        var handled = owner is null || HandlesEvent(owner) || isPalm;
 
         if (owner is null || isPalm || !sessions.Contains(owner) || !owner.ContainsPointer(id))
         {

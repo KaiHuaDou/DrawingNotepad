@@ -110,10 +110,15 @@ public partial class InkCanvasNext
         var hasContact = touches.TryGetValue(id, out var contact);
         var wasFinger = hasContact && !contact.IsPalm;
         var wasDriver = SelectionDriverId == id;
-        var owner = sessions.FindOwner(id);
+        var owner = sessions.Owner(id);
 
         touches.Remove(id);
         touchStarts.Remove(id);
+
+        if (touches.Count == 0)
+        {
+            ResetCoordination( );
+        }
 
         if (owner is null)
         {

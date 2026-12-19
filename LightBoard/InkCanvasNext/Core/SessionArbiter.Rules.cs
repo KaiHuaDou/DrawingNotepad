@@ -97,10 +97,16 @@ public partial class InkCanvasNext
         bool palm,
         bool canEnterMultiDraw,
         bool multiDrawFromDrawOnly,
+        bool eraserLocked,
         in ToolSnapshot tool)
     {
         if (state.Position.Phase == SessionPhase.Pending)
         {
+            if (eraserLocked)
+            {
+                return SessionPosition.Erase(SessionPhase.Active, state.Position.Source ?? EraseSource.Tool);
+            }
+
             return ReconcilePending(
                 BehaviorKind.Erase,
                 count,
@@ -122,9 +128,24 @@ public partial class InkCanvasNext
         return count == 0 ? null : SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool);
     }
 
-    private static SessionPosition? ReconcileView(int count)
+    private static SessionPosition? ReconcileView(
+        int count,
+        double d2,
+        double l2,
+        bool palm,
+        in ToolSnapshot tool)
     {
-        return count == 0 ? null : SessionPosition.ViewActive;
+        if (count == 0)
+        {
+            return null;
+        }
+
+        if (count >= 3 && palm && (d2 <= l2 || tool.IsErase))
+        {
+            return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
+        }
+
+        return SessionPosition.ViewActive;
     }
 
     private static SessionPosition? ReconcileSelection(

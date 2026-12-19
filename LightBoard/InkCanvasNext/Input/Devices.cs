@@ -53,6 +53,7 @@ public partial class InkCanvasNext
             sessions.Clear( );
             touches.Clear( );
             touchStarts.Clear( );
+            ResetCoordination( );
             MousePointer.Reset( );
             PenPointer.Reset( );
             HidePenCursor( );
@@ -122,7 +123,7 @@ public partial class InkCanvasNext
         SubscribeDeactivated(e.TouchDevice);
 
         var canvasPos = e.GetTouchPoint(InnerCanvas).Position;
-        var admission = AdmitPointer(id, isPalm, canvasPos);
+        var admission = AdmitPointer(id, canvasPos);
         UpdateSessions( );
 
         e.Handled = RoutePointerDown(admission.Session, id, isPalm, e, admission.JoinedPrimaryActive);
@@ -143,17 +144,12 @@ public partial class InkCanvasNext
         touch = touch with { Position = touchPoint.Position, Size = touchPoint.Size };
         touches[id] = touch;
 
-        var owner = sessions.FindOwner(id);
+        var owner = sessions.Owner(id);
         owner?.UpdateContact(id, touch);
 
         // 手掌移动也重评迁移：选区内落掌、绘制结束后滞留的手掌都能在移动时回到正确位置
         if (touch.IsPalm)
         {
-            if (owner is null)
-            {
-                AdmitPalm(id, touch, e.GetTouchPoint(InnerCanvas).Position);
-            }
-
             UpdateSessions( );
             e.Handled = true;
             UpdateAreaErasers( );
@@ -210,7 +206,7 @@ public partial class InkCanvasNext
         FlushSelectionFrame( );
 
         var id = e.TouchDevice.Id;
-        var owner = sessions.FindOwner(id);
+        var owner = sessions.Owner(id);
         var wasHandled = owner is not null && HandlesEvent(owner);
         var isPalm = IsPalmTouch(touches, id);
         var endedOutput = false;
@@ -246,6 +242,11 @@ public partial class InkCanvasNext
                 }
 
                 e.Handled = true;
+            }
+
+            if (owner.TryGetPointer(id, out var pointer) && pointer.Primary?.Stroke is { } strokeVisual)
+            {
+                AppendTouchPoints(strokeVisual, e);
             }
 
             endedOutput = EndPrimaryPointer(owner, id);

@@ -53,7 +53,7 @@ public partial class InkCanvasNext
         CancelLower(InputKind.Mouse);
         arbiter.Begin(InputKind.Mouse);
 
-        if (!Snapshot.IsCustomTool)
+        if (IsReadOnly || Snapshot.Mode == InkCanvasNextMode.EraseStroke)
         {
             return;
         }
@@ -204,6 +204,19 @@ public partial class InkCanvasNext
         }
 
         return action == MouseWheelAction.Zoom ? WheelCommand.Zoom : WheelCommand.Vertical;
+    }
+
+    /// <summary>
+    /// 当前图章是否有可写入对象：克隆要求有选区，粘贴要求剪贴板含墨迹
+    /// </summary>
+    private bool HasStampTarget( )
+    {
+        return Snapshot.Stamp switch
+        {
+            StampAction.Clone => HasSelection,
+            StampAction.Paste => CanPaste,
+            _ => false
+        };
     }
 
     /// <summary>

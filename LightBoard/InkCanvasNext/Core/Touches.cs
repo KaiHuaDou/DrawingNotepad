@@ -206,81 +206,82 @@ public partial class InkCanvasNext
         return default;
     }
 
+    private const int MaxEnvelopeContacts = 20;
+
     /// <summary>
-    /// 手指触点包络圆：视口坐标下的质心与最远距离，只统计前 limit 个手指触点
+    /// 橡皮包络圆：视口坐标下的质心与覆盖各触点接触区的最远距离；
+    /// 最多统计前 20 个触点，尺寸不可用的触点按零尺寸处理
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static (Point Center, double Radius) GetEnvelopeCircle(OrderedDictionary<int, TouchContact> contacts, int limit)
+    private static (Point Center, double Radius) GetEnvelopeCircle(OrderedDictionary<int, TouchContact> contacts)
     {
-        var capacity = Math.Min(contacts.Count, limit);
+        var capacity = Math.Min(contacts.Count, MaxEnvelopeContacts);
+        if (capacity == 0)
+        {
+            return (default, 0);
+        }
+
         Span<Point> positions = stackalloc Point[capacity];
+        Span<double> radii = stackalloc double[capacity];
+        double sumX = 0, sumY = 0;
         var count = 0;
 
-        foreach (var kv in contacts)
+        foreach (var contact in contacts.Values)
         {
-            if (kv.Value.IsPalm)
-            {
-                continue;
-            }
-
             if (count == capacity)
             {
                 break;
             }
 
-            positions[count++] = kv.Value.Position;
-        }
-
-        if (count == 0)
-        {
-            return (default, 1);
-        }
-
-        double sumX = 0, sumY = 0;
-        foreach (var pos in positions[..count])
-        {
-            sumX += pos.X;
-            sumY += pos.Y;
+            positions[count] = contact.Position;
+            radii[count] = IsUsableContactSize(contact.Size)
+                ? Math.Max(contact.Size.Width, contact.Size.Height) / 2
+                : 0;
+            sumX += contact.Position.X;
+            sumY += contact.Position.Y;
+            count++;
         }
 
         var center = new Point(sumX / count, sumY / count);
 
         double max = 0;
-        foreach (var pos in positions[..count])
+        for (var i = 0; i < count; i++)
         {
-            var distance2 = Geometry.Distance2(pos, center);
-            if (distance2 > max)
+            var distance = Geometry.Distance(positions[i], center) + radii[i];
+            if (distance > max)
             {
-                max = distance2;
+                max = distance;
             }
         }
 
-        return (center, Math.Sqrt(max));
+        return (center, max);
     }
 
     /// <summary>
-    /// 手指触点质心，内容坐标，只统计前 limit 个手指触点
+    /// 手指触点质心，内容坐标，最多统计前 20 个手指触点
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static Point GetCanvasCenter(OrderedDictionary<int, TouchContact> contacts, int limit, InkCanvas innerCanvas)
+    private static Point GetCanvasCenter(OrderedDictionary<int, TouchContact> contacts, InkCanvas innerCanvas)
     {
-        var capacity = Math.Min(contacts.Count, limit);
+        var capacity = Math.Min(contacts.Count, MaxEnvelopeContacts);
         double sumX = 0, sumY = 0;
         var count = 0;
+        var visited = 0;
 
-        foreach (var kv in contacts)
+        foreach (var contact in contacts.Values)
         {
-            if (kv.Value.IsPalm)
-            {
-                continue;
-            }
-
-            if (count == capacity)
+            if (visited == capacity)
             {
                 break;
             }
 
-            var pos = kv.Value.Device.GetTouchPoint(innerCanvas).Position;
+            visited++;
+            if (contact.IsPalm)
+            {
+                continue;
+            }
+
+            var pos = contact.Device.GetTouchPoint(innerCanvas).Position;
             sumX += pos.X;
             sumY += pos.Y;
             count++;
