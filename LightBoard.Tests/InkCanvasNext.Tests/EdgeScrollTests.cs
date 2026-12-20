@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 
 namespace InkCanvasNext.Tests;
 
@@ -22,7 +22,7 @@ public class EdgeScrollTests
         int side, double left, double top, double width, double height)
     {
         // 偏移 400/200、缩放 2：内容窗口为 200,100 起 400x300，热区深度 100 视口 DIP 折算为 50 内容 DIP
-        var band = InkCanvasNext.EdgeBandContentRect(
+        var band = EdgeBand.ContentRect(
             new View(2.0, 400, 200), Viewport, Threshold, (EdgeScrollSide) side);
 
         Assert.Equal(new Rect(left, top, width, height), band);
@@ -34,7 +34,7 @@ public class EdgeScrollTests
     [InlineData(800, 600, 0, 100)]
     public void EdgeBandContentRect_InvalidSizeOrThreshold_ReturnsEmpty(double width, double height, double scale, double threshold)
     {
-        var band = InkCanvasNext.EdgeBandContentRect(
+        var band = EdgeBand.ContentRect(
             new View(scale, 0, 0), new Size(width, height), threshold, EdgeScrollSide.Bottom);
 
         Assert.True(band.IsEmpty);
@@ -50,7 +50,7 @@ public class EdgeScrollTests
     {
         var band = new Rect(0, 0, 100, 100);
 
-        Assert.Equal(expected, InkCanvasNext.BandHasInk([new Rect(left, top, 10, 10)], band));
+        Assert.Equal(expected, EdgeBand.HasInk([new Rect(left, top, 10, 10)], band));
     }
 
     [Fact]
@@ -64,10 +64,10 @@ public class EdgeScrollTests
         ];
 
         // 跳到 540 后热区为 540..640，与第二段相交，再跳到 580
-        Assert.Equal(80, InkCanvasNext.BandClearDelta(bounds, band, EdgeScrollSide.Bottom));
+        Assert.Equal(80, EdgeBand.ClearDelta(bounds, band, EdgeScrollSide.Bottom));
 
         // 上侧对称：向上跳 40 后热区变为 460..560，与笔画的上边相接，视为脱开
-        Assert.Equal(40, InkCanvasNext.BandClearDelta([new(0, 560, 50, 20)], band, EdgeScrollSide.Top));
+        Assert.Equal(40, EdgeBand.ClearDelta([new(0, 560, 50, 20)], band, EdgeScrollSide.Top));
     }
 
     [Theory]
@@ -79,7 +79,7 @@ public class EdgeScrollTests
     {
         var band = new Rect(0, 500, 200, Threshold);
 
-        Assert.Equal(0, InkCanvasNext.BandClearDelta(
+        Assert.Equal(0, EdgeBand.ClearDelta(
             [new Rect(0, inkTop, 50, 20)], band, (EdgeScrollSide) side));
     }
 
@@ -88,8 +88,8 @@ public class EdgeScrollTests
     {
         var band = new Rect(0, 500, 200, Threshold);
 
-        Assert.Equal(0, InkCanvasNext.BandClearDelta([new Rect(400, 520, 50, 20)], band, EdgeScrollSide.Bottom));
-        Assert.Equal(40, InkCanvasNext.BandClearDelta([new Rect(0, 520, 50, 20)], band, EdgeScrollSide.Bottom));
+        Assert.Equal(0, EdgeBand.ClearDelta([new Rect(400, 520, 50, 20)], band, EdgeScrollSide.Bottom));
+        Assert.Equal(40, EdgeBand.ClearDelta([new Rect(0, 520, 50, 20)], band, EdgeScrollSide.Bottom));
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class EdgeScrollTests
     {
         var band = new Rect(500, 0, Threshold, 300);
 
-        Assert.Equal(40, InkCanvasNext.BandClearDelta([new Rect(520, 0, 20, 50)], band, EdgeScrollSide.Right));
-        Assert.Equal(40, InkCanvasNext.BandClearDelta([new Rect(560, 0, 20, 50)], band, EdgeScrollSide.Left));
+        Assert.Equal(40, EdgeBand.ClearDelta([new Rect(520, 0, 20, 50)], band, EdgeScrollSide.Right));
+        Assert.Equal(40, EdgeBand.ClearDelta([new Rect(560, 0, 20, 50)], band, EdgeScrollSide.Left));
     }
 }

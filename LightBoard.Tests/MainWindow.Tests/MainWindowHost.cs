@@ -35,10 +35,6 @@ public sealed class MainWindowHost : IDisposable
 
     public ThicknessSlider ThicknessSlider => Window.ThicknessSlider;
 
-    public IReadOnlyList<RadioButton> SelectionColorRadios => Window.SelectionColorBar.Swatches;
-
-    public ThicknessSlider SelectionThicknessSlider => Window.SelectionThicknessSlider;
-
     public IReadOnlyList<RadioButton> RadiosInGroup(string group)
     {
         return [.. Descendants((DependencyObject) Window.Content)

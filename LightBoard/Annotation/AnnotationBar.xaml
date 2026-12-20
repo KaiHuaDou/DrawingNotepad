@@ -168,9 +168,8 @@
                                 <RadioButton Style="{StaticResource ColorRadioStyle}"
                                              Background="#F99739"
                                              Click="ColorRadioChecked" GroupName="ColorGroup" />
-                                <RadioButton Foreground="#DD111111"
-                                             Style="{StaticResource ColorRadioStyle}"
-                                             Background="#ECD201"
+                                <RadioButton Style="{StaticResource ColorRadioStyle}"
+                                             Background="#ECD201" Foreground="#DD111111"
                                              Click="ColorRadioChecked" GroupName="ColorGroup" />
                                 <RadioButton Style="{StaticResource ColorRadioStyle}"
                                              Background="#9184EE"
@@ -199,12 +198,12 @@
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton x:Name="EraseAreaRadio"
                                              Style="{StaticResource RadioStyle}"
-                                             local:ToolValue.Mode="EraseArea" Click="ModeRadioChecked" Content="橡皮"
+                                             local:ToolValue.Mode="EraseArea" Click="ModeRadioChecked" Content="面积擦"
                                              GroupName="EditGroup" Tag="&#xE5E5;" />
+                                <Border Style="{StaticResource ToolSeparatorStyle}" />
                                 <RadioButton x:Name="EraseStrokeRadio"
-                                             Visibility="Collapsed"
                                              Style="{StaticResource RadioStyle}"
-                                             local:ToolValue.Mode="EraseStroke" Click="ModeRadioChecked" Content="橡皮"
+                                             local:ToolValue.Mode="EraseStroke" Click="ModeRadioChecked" Content="线擦"
                                              GroupName="EditGroup" Tag="&#xE5E9;" />
                                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                                 <Button x:Name="EraseAllButton"

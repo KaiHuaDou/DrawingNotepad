@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
@@ -50,12 +50,16 @@ public partial class InkCanvasNext : UserControl
         CanvasGrid.Width = canvasSize.Width;
         CanvasGrid.Height = canvasSize.Height;
 
-        eraser = new Eraser(this, EraserFeedback, EraserFeedbackLabel, this.options.Eraser);
+        eraserLayer = new VisualCanvas { IsHitTestVisible = false };
+        Panel.SetZIndex(eraserLayer, 1);
+        RootGrid.Children.Add(eraserLayer);
+        Eraser = new Eraser(this, eraserLayer, this.options.Eraser);
         EraserDiameter = this.options.Eraser.Diameter;
 
         MousePointer = new SyntheticTouchDevice(this, SyntheticTouchDevice.MouseId);
         PenPointer = new SyntheticTouchDevice(this, SyntheticTouchDevice.PenId);
         penCursor = new PenCursor(PenCursorMark, PenCursorOffset);
+        lineEraserCursor = new PenCursor(LineEraserMark, LineEraserOffset);
 
         selectionVisual = new SelectionVisual(SelectionLayer, canvasSize);
         selection = new SelectionController(this, selectionVisual);
@@ -87,7 +91,6 @@ public partial class InkCanvasNext : UserControl
         UnhookPenCursorWindow( );
         ResetTouchState( );
         Laser.Clear( );
-        UnhookMultiTouchFrame( );
         UnhookViewChangedFrame( );
     }
 
@@ -97,7 +100,9 @@ public partial class InkCanvasNext : UserControl
         InnerCanvas = new TaperInkCanvas
         {
             Background = Brushes.Transparent,
-            UseCustomCursor = true
+            UseCustomCursor = true,
+            EditingMode = InkCanvasEditingMode.None,
+            EditingModeInverted = InkCanvasEditingMode.None
         };
 
         Stylus.SetIsPressAndHoldEnabled(InnerCanvas, false);
@@ -144,7 +149,7 @@ public partial class InkCanvasNext : UserControl
     internal void RaiseViewOrSelectionChanged( )
     {
         // 手势中每帧都会走到这里：边缘提示要遍历全画布笔画，留到手势结束补一次
-        if (State == TouchState.Idle)
+        if (!HasSession)
         {
             UpdateEdgeHints( );
         }
@@ -220,56 +225,63 @@ public partial class InkCanvasNext : UserControl
 
     private void ApplyEditingMode(InkCanvasNextMode mode)
     {
-        if (State != TouchState.Idle)
+        if (HasSession)
         {
             // 手势接管期间切换工具：放弃进行中的形状，避免抬手时把过时形状提交；
             // 橡皮反馈平时只在触摸尾声刷新，工具变化必须立即按新判定隐藏
-            CancelShape( );
-            UpdateAreaEraser( );
+            CancelShapes( );
+            foreach (var session in sessions.Snapshot( ))
+            {
+                if (!session.Position.IsToolErase)
+                {
+                    continue;
+                }
+
+                var mismatch = mode is not (InkCanvasNextMode.EraseArea or InkCanvasNextMode.EraseStroke);
+                if (session.Erase is { } erase)
+                {
+                    erase.ToolMismatch = mismatch;
+                }
+
+                if (mismatch && session.Eraser is not null)
+                {
+                    EndEraserCycle(session);
+                    ReleaseSessionEraser(session);
+                }
+            }
+
+            UpdateErasers( );
             return;
         }
 
         ApplyModeToEditing(mode);
     }
 
-    private void ApplyModeToEditing(InkCanvasNextMode mode)
+    private void ApplyModeToEditing(InkCanvasNextMode mode, bool cancelShapes = true)
     {
+        // 原生编辑行为始终关闭：输入只经触摸状态机处理，避免 InkCanvas 内部状态与自研会话不一致
+        InnerCanvas.EditingMode = InkCanvasEditingMode.None;
+        InnerCanvas.EditingModeInverted = InkCanvasEditingMode.None;
+
         // 切换工具即中断形状绘制（鼠标路径同样经过状态机，形状取消依赖此处）
-        CancelShape( );
-        InnerCanvas.EditingModeInverted = ResolveInvertedEditingMode( );
+        if (cancelShapes)
+        {
+            CancelShapes( );
+        }
 
         if (IsReadOnly)
         {
-            InnerCanvas.EditingMode = InkCanvasEditingMode.None;
             ConfigureSelectMode(false);
             return;
         }
 
-        // 盖章期间单指只落章：原生收笔一律关闭（触屏上仅 Handled 掉触摸事件压不住手写笔管线）
+        // 盖章期间保留已有选区
         if (Snapshot.IsStamp)
         {
-            InnerCanvas.EditingMode = InkCanvasEditingMode.None;
             return;
         }
 
-        // InkCanvas 内置光标在 Ink 模式下随 DrawingAttributes 实变重建（GDI 构造，单次 0.7~2 ms），
-        // 进出高亮各触发 3 次实变；UseCustomCursor 后属性实变降到 10~30 µs（探针实测）
-        switch (mode)
-        {
-            case InkCanvasNextMode.Ink:
-                InnerCanvas.EditingMode = InkCanvasEditingMode.Ink;
-                ConfigureSelectMode(false);
-                break;
-            case InkCanvasNextMode.EraseStroke:
-                InnerCanvas.EditingMode = InkCanvasEditingMode.EraseByStroke;
-                ConfigureSelectMode(false);
-                break;
-            default:
-                // 其余模式由触摸状态机接管输入，原生编辑关闭
-                InnerCanvas.EditingMode = InkCanvasEditingMode.None;
-                ConfigureSelectMode(mode == InkCanvasNextMode.Select);
-                break;
-        }
+        ConfigureSelectMode(mode == InkCanvasNextMode.Select);
     }
 
     private void ConfigureSelectMode(bool inSelect)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 using System.Windows.Input;
 
@@ -22,7 +22,7 @@ public class WheelTests
     [InlineData((int) MouseWheelAction.None, (int) (ModifierKeys.Control | ModifierKeys.Alt), (int) WheelCommand.None)]
     public void ResolveWheel_ReturnsExpectedCommand(int action, int modifiers, int expected)
     {
-        var command = InkCanvasNext.ResolveWheel((MouseWheelAction) action, (ModifierKeys) modifiers);
+        var command = WheelResolver.Resolve((MouseWheelAction) action, (ModifierKeys) modifiers);
 
         Assert.Equal((WheelCommand) expected, command);
     }

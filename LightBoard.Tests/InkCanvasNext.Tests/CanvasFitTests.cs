@@ -74,7 +74,7 @@ public class CanvasFitTests
 
             var finger = host.Device( );
             finger.Down(host.Target, new Point(100, 100));
-            Assert.NotEqual(TouchState.Idle, canvas.State);
+            Assert.False(SessionAssert.Idle(canvas));
 
             var first = StrokeAt(-300, -200, -100, -50);
             var second = StrokeAt(-500, -400, -450, -350);
@@ -85,7 +85,7 @@ public class CanvasFitTests
             Assert.Equal(0, shifts);
 
             finger.Up(host.Target, new Point(100, 100));
-            Assert.Equal(TouchState.Idle, canvas.State);
+            Assert.True(SessionAssert.Idle(canvas));
             Assert.True(canvas.CanvasSize.Width > sizeBefore.Width);
             Assert.True(canvas.CanvasSize.Height > sizeBefore.Height);
 

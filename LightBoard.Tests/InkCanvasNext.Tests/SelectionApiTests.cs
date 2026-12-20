@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Input;
 
@@ -128,7 +128,7 @@ public class SelectionApiTests
         {
             using var host = CreateSelectHost(new Point(200, 100), new Point(300, 100));
             var bounds = host.Canvas.SelectionBounds;
-            var rotate = SelectionVisual.RotateHandleCenter(
+            var rotate = SelectionHandles.RotateHandleCenter(
                 bounds,
                 host.Canvas.ViewportContent,
                 host.Canvas.CurrentScale);

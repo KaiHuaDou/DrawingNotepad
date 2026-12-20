@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
@@ -25,10 +25,10 @@ public class TouchStateMachineTests
             var finger = host.Device( );
 
             finger.Down(host.Target, P1);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
 
             finger.Up(host.Target, P1);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -42,7 +42,7 @@ public class TouchStateMachineTests
 
             finger.Down(host.Target, P1);
             finger.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
         });
     }
 
@@ -55,7 +55,7 @@ public class TouchStateMachineTests
 
             host.Device( ).Down(host.Target, P1);
             host.Device( ).Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
@@ -69,7 +69,7 @@ public class TouchStateMachineTests
 
             host.Device( ).Down(host.Target, P1);
             host.Device( ).Down(host.Target, TestPoints.FarFrom(host, P1));
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
@@ -84,11 +84,11 @@ public class TouchStateMachineTests
             var finger = host.Device( );
             finger.Down(host.Target, P1);
             finger.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
 
             host.Device( ).Down(host.Target, TestPoints.FarFrom(host, P1));
 
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
         });
     }
 
@@ -104,7 +104,7 @@ public class TouchStateMachineTests
             finger.Move(host.Target, TestPoints.BeyondDisplacement(host, P1)); // EvalDraw -> Draw
             host.Device( ).Down(host.Target, TestPoints.FarFrom(host, P1));
 
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
         });
     }
 
@@ -119,11 +119,11 @@ public class TouchStateMachineTests
             var finger = host.Device( );
             finger.Down(host.Target, P1);
             finger.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
 
             host.Device( ).Down(host.Target, TestPoints.CloseTo(host, P1));
 
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
         });
     }
 
@@ -137,10 +137,10 @@ public class TouchStateMachineTests
             var finger = host.Device( );
             finger.Down(host.Target, P1);
             finger.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
 
             finger.Up(host.Target, TestPoints.BeyondDisplacement(host, P1));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -155,12 +155,13 @@ public class TouchStateMachineTests
             host.Device( ).Down(host.Target, cluster[0]);
             host.Device( ).Down(host.Target, cluster[1]);
             host.Device( ).Down(host.Target, cluster[2]);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
+    /// <summary>五指并拢先进入视口会话，手指数量达到掌擦阈值时转入掌擦</summary>
     [Fact]
-    public void Idle_FiveFingers_EntersEraser( )
+    public void Idle_FiveCloseFingers_EntersPalmErase( )
     {
         StaTest.Run(( ) =>
         {
@@ -172,7 +173,7 @@ public class TouchStateMachineTests
                 host.Device( ).Down(host.Target, point);
             }
 
-            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 
@@ -184,30 +185,32 @@ public class TouchStateMachineTests
         {
             using var host = new TouchHost( );
             var cluster = TestPoints.CloseCluster(host, P1, 5);
+            var palmSize = new Size(200, 200);
             var fingers = cluster.Select(_ => host.Device( )).ToArray( );
             for (var i = 0; i < fingers.Length; i++)
             {
-                fingers[i].Down(host.Target, cluster[i]);
+                fingers[i].Down(host.Target, cluster[i], palmSize);
             }
 
-            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
 
             for (var i = 1; i < fingers.Length; i++)
             {
                 fingers[i].Up(host.Target, cluster[i]);
             }
 
-            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
             Assert.Equal(1, host.Canvas.ActiveTouchCount);
 
-            // 抬指后才落笔：五指初始包络不覆盖它，擦除只能由剩余单指完成
-            var strokePoint = new Point(cluster[0].X + TestPoints.Spacing(host), cluster[0].Y);
+            // 抬指后才落笔：五指初始包络不覆盖它，擦除只能由剩余触点完成
+            var touchPoint = new Point(cluster[0].X + TestPoints.Spacing(host), cluster[0].Y);
+            var strokePoint = host.Canvas.TranslatePoint(touchPoint, host.Target);
             var stroke = new Stroke(
                 [new StylusPoint(strokePoint.X - 35, strokePoint.Y), new StylusPoint(strokePoint.X + 35, strokePoint.Y)],
                 new DrawingAttributes { Color = Colors.Black, Width = 3, Height = 3 });
             host.Canvas.Strokes.Add(stroke);
 
-            fingers[0].Move(host.Target, strokePoint);
+            fingers[0].Move(host.Target, touchPoint, palmSize);
 
             Assert.DoesNotContain(stroke, host.Canvas.Strokes);
         });
@@ -229,7 +232,7 @@ public class TouchStateMachineTests
                 host.Device( ).Down(host.Target, point);
             }
 
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
@@ -247,13 +250,13 @@ public class TouchStateMachineTests
                 host.Device( ).Down(host.Target, point);
             }
 
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
-    /// <summary>掌擦触点数为四：四指并拢直接掌擦</summary>
+    /// <summary>掌擦触点数为四：四指并拢进入视口会话后随第四指转入掌擦</summary>
     [Fact]
-    public void Idle_FourCloseFingers_PalmFingersFour_EntersEraser( )
+    public void Idle_FourCloseFingers_PalmFingersFour_EntersPalmErase( )
     {
         StaTest.Run(( ) =>
         {
@@ -265,7 +268,7 @@ public class TouchStateMachineTests
                 host.Device( ).Down(host.Target, point);
             }
 
-            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 
@@ -283,13 +286,13 @@ public class TouchStateMachineTests
                 host.Device( ).Down(host.Target, new Point(P1.X + i * step, P1.Y));
             }
 
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
         });
     }
 
-    /// <summary>掌擦触点数为四：双指缩放中并拢落下附加指，经平移评估迁入掌擦</summary>
+    /// <summary>掌擦触点数为四：视口会话中第三指保持视口变换，第四指达到阈值转掌擦</summary>
     [Fact]
-    public void PanZoom_TwoMoreCloseFingers_PalmFingersFour_EntersEraser( )
+    public void ViewTransform_MoreCloseFingers_PalmFingersFour_EntersPalmErase( )
     {
         StaTest.Run(( ) =>
         {
@@ -298,37 +301,42 @@ public class TouchStateMachineTests
 
             host.Device( ).Down(host.Target, cluster[0]);
             host.Device( ).Down(host.Target, cluster[1]);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             host.Device( ).Down(host.Target, cluster[2]);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             host.Device( ).Down(host.Target, cluster[3]);
 
-            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 
-    /// <summary>掌擦触点数为四：掌擦中又落远距手指仍保持掌擦，橡皮大小只取前四指</summary>
+    /// <summary>掌擦触点数为四：张开四指在擦除工具下进入掌擦，再落远距手指仍保持掌擦，橡皮大小只取前四指</summary>
     [Fact]
     public void Eraser_ExtraFarFinger_StaysEraserAndKeepsSize( )
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost(options: new( ) { PalmEraseFingers = 4 });
-            var cluster = TestPoints.CloseCluster(host, P1, 4);
+            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseArea };
+            var step = TestPoints.Spacing(host) + 1;
 
-            foreach (var point in cluster)
+            for (var i = 0; i < 4; i++)
             {
-                host.Device( ).Down(host.Target, point);
+                host.Device( ).Down(host.Target, new Point(P1.X + i * step, P1.Y));
             }
 
-            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
 
             host.Device( ).Down(host.Target, TestPoints.FarFrom(host, P1));
 
-            Assert.Equal(TouchState.Eraser, host.Canvas.State);
-            Assert.Equal(TestPoints.Spacing(host) * 3 / 8 + host.Canvas.options.Eraser.PalmExtra, host.Canvas.EraserFeedback.Width, 9);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
+            var expected = Math.Clamp(
+                step * 3 + host.Canvas.options.Eraser.PalmExtra,
+                EraserParameters.DiameterMin,
+                EraserParameters.DiameterMax);
+            Assert.Equal(expected, host.Canvas.Eraser.Diameter, 9);
         });
     }
 
@@ -342,11 +350,11 @@ public class TouchStateMachineTests
 
             var finger = host.Device( );
             finger.Down(host.Target, P1);
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             // 选区入口优先于 EvalDraw，且 count==0 回 Idle
             finger.Up(host.Target, P1);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -363,10 +371,10 @@ public class TouchStateMachineTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Move(host.Target, new Point(150, 150));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
@@ -381,10 +389,10 @@ public class TouchStateMachineTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             b.Up(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
@@ -400,10 +408,10 @@ public class TouchStateMachineTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             host.Device( ).Down(host.Target, TestPoints.FarFrom(host, P1));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
@@ -422,13 +430,13 @@ public class TouchStateMachineTests
             a.Down(host.Target, cluster[0]);
             b.Down(host.Target, cluster[1]);
             c.Down(host.Target, cluster[2]);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             c.Up(host.Target, cluster[2]);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             host.Device( ).Down(host.Target, TestPoints.CloseTo(host, cluster[0]));
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
@@ -443,11 +451,11 @@ public class TouchStateMachineTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Up(host.Target, P1);
             b.Up(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -467,13 +475,13 @@ public class TouchStateMachineTests
 
             var before = host.Canvas.OffsetX;
             a.Move(host.Target, new Point(50, 100)); // 向左平移 50px，位移超过阈值提交 Pan
-            Assert.Equal(TouchState.Pan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             // 平移直接写入视图变换，读取的偏移就是屏幕位置
             Assert.Equal(before + 50, host.Canvas.OffsetX, 6);
 
             a.Up(host.Target, new Point(50, 100));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             host.Canvas.UpdateLayout( );
             Assert.Equal(before + 50, host.Canvas.OffsetX, 6);
         });
@@ -496,32 +504,32 @@ public class TouchStateMachineTests
             a.Down(host.Target, cluster[0]);
             b.Down(host.Target, cluster[1]);
             c.Down(host.Target, cluster[2]);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Move(host.Target, TestPoints.BeyondDisplacement(host, cluster[0]));
-            Assert.Equal(TouchState.Pan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             // 提交后手指张开仍留在 Pan：平移锁定，不迁多指书写
             b.Move(host.Target, TestPoints.FarFrom(host, cluster[1]));
-            Assert.Equal(TouchState.Pan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             // 附加指同样不引发迁移
             var farPoint = TestPoints.FarFrom(host, P1);
             var d = host.Device( );
             d.Down(host.Target, farPoint);
-            Assert.Equal(TouchState.Pan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Up(host.Target, TestPoints.BeyondDisplacement(host, cluster[0]));
             b.Up(host.Target, TestPoints.FarFrom(host, cluster[1]));
             c.Up(host.Target, cluster[2]);
             d.Up(host.Target, farPoint);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
-    /// <summary>评估期内手指张开迁入多指书写</summary>
+    /// <summary>视口会话中张开手指保持视口变换，不转多指书写</summary>
     [Fact]
-    public void EvalPan_SpreadFingers_EntersMultiDraw( )
+    public void ViewTransform_SpreadFingers_StaysViewTransform( )
     {
         StaTest.Run(( ) =>
         {
@@ -534,11 +542,11 @@ public class TouchStateMachineTests
             a.Down(host.Target, cluster[0]);
             b.Down(host.Target, cluster[1]);
             c.Down(host.Target, cluster[2]);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             c.Move(host.Target, TestPoints.FarFrom(host, cluster[2]));
 
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
@@ -557,17 +565,17 @@ public class TouchStateMachineTests
             a.Down(host.Target, cluster[0]);
             b.Down(host.Target, cluster[1]);
             c.Down(host.Target, cluster[2]);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             c.Move(host.Target, TestPoints.FarFrom(host, cluster[2]));
 
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
-    /// <summary>评估期内落满掌擦触点数迁入掌擦</summary>
+    /// <summary>视口会话中落满掌擦触点数转入掌擦：不足阈值仍保持视口变换</summary>
     [Fact]
-    public void EvalPan_PalmFingers_EntersEraser( )
+    public void ViewTransform_PalmFingers_EntersPalmEraseAtThreshold( )
     {
         StaTest.Run(( ) =>
         {
@@ -578,12 +586,14 @@ public class TouchStateMachineTests
                 host.Device( ).Down(host.Target, cluster[i]);
             }
 
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             host.Device( ).Down(host.Target, cluster[3]);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+
             host.Device( ).Down(host.Target, cluster[4]);
 
-            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 
@@ -603,10 +613,10 @@ public class TouchStateMachineTests
             a.Down(host.Target, P1);
             b.Down(host.Target, farPoint);
             a.Move(host.Target, new Point(P1.X + 10, P1.Y));
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
 
             b.Up(host.Target, farPoint);
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
 
             var committed = host.Canvas.Strokes.Count;
             a.Move(host.Target, new Point(P1.X + 60, P1.Y));
@@ -629,11 +639,11 @@ public class TouchStateMachineTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, TestPoints.FarFrom(host, P1));
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
 
             a.Up(host.Target, P1);
             b.Up(host.Target, TestPoints.FarFrom(host, P1));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -646,11 +656,11 @@ public class TouchStateMachineTests
             using var host = new TouchHost( );
             var finger = host.Device( );
             finger.Down(host.Target, new Point(100, 100));
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
 
             host.Canvas.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -667,14 +677,14 @@ public class TouchStateMachineTests
             var farPoint = TestPoints.FarFrom(host, P1);
             a.Down(host.Target, P1);
             b.Down(host.Target, farPoint);
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
 
             a.Move(host.Target, new Point(120, 120));
             b.Move(host.Target, new Point(farPoint.X, farPoint.Y + 100));
 
             host.Canvas.ResetTouchState( );
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(2, host.Canvas.Strokes.Count);
         });
     }
@@ -694,16 +704,16 @@ public class TouchStateMachineTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, farPoint);
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             b.Up(host.Target, farPoint);
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             a.Up(host.Target, P1);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 
@@ -720,7 +730,7 @@ public class TouchStateMachineTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, closePoint);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseStroke };
@@ -728,8 +738,8 @@ public class TouchStateMachineTests
 
             a.Up(host.Target, P1);
             b.Up(host.Target, closePoint);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
-            Assert.Equal(InkCanvasEditingMode.EraseByStroke, host.Canvas.InnerCanvas.EditingMode);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 
@@ -743,15 +753,15 @@ public class TouchStateMachineTests
 
             var finger = host.Device( );
             finger.Down(host.Target, P1);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.True(SessionAssert.Pending(host.Canvas));
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseStroke };
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             finger.Up(host.Target, P1);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
-            Assert.Equal(InkCanvasEditingMode.EraseByStroke, host.Canvas.InnerCanvas.EditingMode);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
             Assert.Empty(host.Canvas.Strokes);
         });
     }
@@ -770,13 +780,13 @@ public class TouchStateMachineTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, closePoint);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             host.Canvas.ResetTouchState( );
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 
@@ -787,19 +797,20 @@ public class TouchStateMachineTests
         {
             using var host = new TouchHost( );
             var spacing = TestPoints.Spacing(host);
+            var palmSize = new Size(200, 200);
 
             for (var i = 0; i < 5; i++)
             {
-                host.Device( ).Down(host.Target, new Point(P1.X + i * spacing / 10, P1.Y));
+                host.Device( ).Down(host.Target, new Point(P1.X + i * spacing / 10, P1.Y), palmSize);
             }
 
-            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             host.Canvas.ResetTouchState( );
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
-            Assert.Equal(InkCanvasEditingMode.Ink, host.Canvas.InnerCanvas.EditingMode);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 }

@@ -22,7 +22,7 @@ public class ReadOnlyTests
             finger.Up(host.Target, TestPoints.BeyondDisplacement(host, new Point(100, 100)));
 
             Assert.Empty(host.Canvas.Strokes);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -40,7 +40,7 @@ public class ReadOnlyTests
                 host.Device( ).Down(host.Target, point);
             }
 
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
@@ -60,7 +60,7 @@ public class ReadOnlyTests
             a.Move(host.Target, new Point(start.X + 80, start.Y));
             b.Move(host.Target, TestPoints.FarFrom(host, start));
 
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
         });
     }
@@ -93,11 +93,11 @@ public class ReadOnlyTests
             using var host = new TouchHost( );
             var finger = host.Device( );
             finger.Down(host.Target, new Point(100, 100));
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
 
             host.Canvas.IsReadOnly = true;
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 

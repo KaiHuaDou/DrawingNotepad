@@ -127,7 +127,7 @@ public class ToolbarLaserTests
         {
             using var host = new MainWindowHost( );
             ToolDriver.Toggle(host.Window.LaserPenToggle, true);
-            host.Canvas.Laser.Start(host.Canvas.DrawingAttributes.DrawingAttributes, new Point(100, 100));
+            host.Canvas.Laser.Start(0, host.Canvas.DrawingAttributes.DrawingAttributes, new Point(100, 100));
             Assert.True(host.Canvas.Laser.VisualCount > 0);
 
             ToolDriver.Click(host.Window.EraseAllButton);

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
@@ -7,8 +7,7 @@ using System.Windows.Media;
 namespace InkCanvasNext.Tests;
 
 /// <summary>
-/// 手写笔路径：自定义工具经 PenPointer 合成触点进入触摸状态机，
-/// 墨迹与按笔擦保持原生路由；反转笔的编辑模式随工具切换
+/// 手写笔路径：可写模式下经 PenPointer 合成触点进入触摸状态机，反转笔仅在映射到面积擦时进入
 /// </summary>
 public class PenMachineTests
 {
@@ -22,10 +21,10 @@ public class PenMachineTests
             using var host = new TouchHost( );
 
             host.Mode = InkCanvasNextMode.Ink;
-            Assert.False(host.Canvas.UsesPenTouch(false));
+            Assert.True(host.Canvas.UsesPenTouch(false));
 
             host.Mode = InkCanvasNextMode.EraseStroke;
-            Assert.False(host.Canvas.UsesPenTouch(false));
+            Assert.True(host.Canvas.UsesPenTouch(false));
 
             host.Shape = ShapeKind.Line;
             Assert.True(host.Canvas.UsesPenTouch(false));
@@ -50,10 +49,10 @@ public class PenMachineTests
 
             pointer.Down(start);
             pointer.Move(moved);
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
             pointer.Up(moved);
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
         });
     }
@@ -71,10 +70,10 @@ public class PenMachineTests
 
             pointer.Down(start);
             pointer.Move(moved);
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
             pointer.Up(moved);
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
         });
     }
@@ -91,12 +90,12 @@ public class PenMachineTests
             var downAt = RootOf(host, new Point(155, 100));
 
             pointer.Down(downAt);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
 
             pointer.Up(downAt);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.False(host.Canvas.Eraser.FeedbackVisible);
         });
     }
 
@@ -117,7 +116,7 @@ public class PenMachineTests
             pointer.Move(RootOf(host, new Point(150, 100)));
             pointer.Up(RootOf(host, new Point(150, 100)));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.True(host.Canvas.HasSelection);
         });
     }
@@ -140,7 +139,7 @@ public class PenMachineTests
             pointer.Up(RootOf(host, new Point(270, 280)));
 
             var after = host.Canvas.Strokes[0].GetBounds( );
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(before.X + 50, after.X, 2);
             Assert.Equal(before.Y + 30, after.Y, 2);
         });
@@ -161,12 +160,12 @@ public class PenMachineTests
 
             var downAt = RootOf(host, P1);
             pointer.Down(downAt);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
 
             pointer.Up(TestPoints.CloseTo(host, downAt));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(2, host.Canvas.Strokes.Count);
         });
     }
@@ -179,7 +178,7 @@ public class PenMachineTests
             using var host = new TouchHost( );
 
             host.Mode = InkCanvasNextMode.Ink;
-            Assert.Equal(InkCanvasEditingMode.EraseByStroke, host.Canvas.InnerCanvas.EditingModeInverted);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
 
             host.Mode = InkCanvasNextMode.EraseArea;
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
@@ -189,7 +188,7 @@ public class PenMachineTests
 
             host.Canvas.IsReadOnly = false;
             host.Mode = InkCanvasNextMode.Ink;
-            Assert.Equal(InkCanvasEditingMode.EraseByStroke, host.Canvas.InnerCanvas.EditingModeInverted);
+            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
         });
     }
 
@@ -217,7 +216,7 @@ public class PenMachineTests
         pointer.Move(RootOf(host, new Point(150, 100)));
         pointer.Up(RootOf(host, new Point(150, 100)));
 
-        Assert.Equal(TouchState.Idle, host.Canvas.State);
+        Assert.True(SessionAssert.Idle(host.Canvas));
         Assert.True(host.Canvas.HasSelection);
     }
 

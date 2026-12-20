@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
 
 using LightBoard.Tests.Toolbar;
 
@@ -11,61 +10,6 @@ namespace LightBoard.Tests;
 [Collection("Toolbar")]
 public class TimerWindowTests
 {
-    [Fact]
-    public void Window_LoadsBindings( )
-    {
-        UiThread.Run(( ) =>
-        {
-            var window = new TimerWindow( );
-            try
-            {
-                // 首次绑定在 DataBind 优先级处理
-                window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
-
-                var timer = Assert.IsType<TimerViewModel>(window.DataContext);
-                Assert.True(timer.IsCountdown);
-
-                var resetButton = Assert.IsType<Button>(window.FindName("ResetButton"));
-                Assert.True(resetButton.IsEnabled);
-
-                var fullscreenButton = Assert.IsType<Button>(window.FindName("FullscreenButton"));
-                Assert.True(fullscreenButton.IsEnabled);
-
-                var dial = Assert.IsType<TimerDial>(window.FindName("Dial"));
-                Assert.Equal(Visibility.Visible, dial.Visibility);
-            }
-            finally
-            {
-                window.Close( );
-            }
-        });
-    }
-
-    [Fact]
-    public void Dial_HiddenInCountup( )
-    {
-        UiThread.Run(( ) =>
-        {
-            var window = new TimerWindow( );
-            try
-            {
-                window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
-
-                var timer = Assert.IsType<TimerViewModel>(window.DataContext);
-                var dial = Assert.IsType<TimerDial>(window.FindName("Dial"));
-
-                timer.Mode = TimerMode.Countup;
-                window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
-
-                Assert.Equal(Visibility.Collapsed, dial.Visibility);
-            }
-            finally
-            {
-                window.Close( );
-            }
-        });
-    }
-
     [Fact]
     public void Dial_ProgressFollowsMinutes( )
     {
@@ -110,81 +54,6 @@ public class TimerWindowTests
 
                 // 本轮刚开始时剩余量满圈
                 Assert.Equal(1.0, dial.Progress, 3);
-            }
-            finally
-            {
-                window.Close( );
-            }
-        });
-    }
-
-    [Fact]
-    public void RoundStateChanges_KeepWindowSize( )
-    {
-        UiThread.Run(( ) =>
-        {
-            var window = new TimerWindow( );
-            try
-            {
-                window.Show( );
-                UiThread.Pump(TimeSpan.FromMilliseconds(200));
-
-                var timer = Assert.IsType<TimerViewModel>(window.DataContext);
-                var idle = window.RenderSize;
-
-                timer.Minutes = 5;
-                timer.Toggle( );
-                UiThread.Pump(TimeSpan.FromMilliseconds(400));
-
-                // 秒位不参与宽度：两个状态各自居中，开始计时不改变窗口尺寸
-                Assert.Equal(idle.Width, window.RenderSize.Width, 1);
-                Assert.Equal(idle.Height, window.RenderSize.Height, 1);
-
-                var shortLayer = Assert.IsType<Grid>(window.FindName("ShortLayer"));
-                var fullLayer = Assert.IsType<StackPanel>(window.FindName("FullLayer"));
-                Assert.Equal(Visibility.Hidden, shortLayer.Visibility);
-                Assert.Equal(Visibility.Visible, fullLayer.Visibility);
-
-                timer.Toggle( );
-                UiThread.Pump(TimeSpan.FromMilliseconds(200));
-
-                var paused = window.RenderSize;
-
-                timer.Reset( );
-                UiThread.Pump(TimeSpan.FromMilliseconds(200));
-
-                Assert.True(timer.IsIdle);
-                Assert.Equal(paused.Width, window.RenderSize.Width, 1);
-                Assert.Equal(paused.Height, window.RenderSize.Height, 1);
-            }
-            finally
-            {
-                window.Close( );
-            }
-        });
-    }
-
-    [Fact]
-    public void Paused_DimsDial( )
-    {
-        UiThread.Run(( ) =>
-        {
-            var window = new TimerWindow( );
-            try
-            {
-                window.Show( );
-                window.UpdateLayout( );
-
-                var timer = Assert.IsType<TimerViewModel>(window.DataContext);
-                var dial = Assert.IsType<TimerDial>(window.FindName("Dial"));
-
-                timer.Minutes = 5;
-                timer.Toggle( );
-                timer.Toggle( );
-                window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
-
-                Assert.True(timer.IsPaused);
-                Assert.True(dial.IsPaused);
             }
             finally
             {

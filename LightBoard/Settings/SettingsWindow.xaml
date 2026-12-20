@@ -288,9 +288,7 @@
                         Style="{StaticResource ResetButtonStyle}"
                         Click="RowResetClick" Content="&#xF140;"
                         Tag="{Binding}" />
-                <ItemsControl DockPanel.Dock="Right"
-                              VerticalAlignment="Center"
-                              ItemsSource="{Binding Options}">
+                <ItemsControl DockPanel.Dock="Right" VerticalAlignment="Center" ItemsSource="{Binding Options}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" />
@@ -299,10 +297,10 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <RadioButton Margin="0,0,20,0"
-                                         Content="{Binding Label}"
-                                         GroupName="{Binding GroupName}"
                                          IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                         Style="{StaticResource FlatRadioStyle}" />
+                                         Style="{StaticResource FlatRadioStyle}"
+                                         Content="{Binding Label}"
+                                         GroupName="{Binding GroupName}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

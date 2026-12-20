@@ -48,7 +48,7 @@ internal static class TestSelection
     }
 
     // 合成触点需要 PresentationSource 才能送达画布；HwndSource 宿主已经具备，窗口宿主需要先显示
-    private static void EnsureWindowShown(InkCanvasNext.InkCanvasNext canvas)
+    internal static void EnsureWindowShown(InkCanvasNext.InkCanvasNext canvas)
     {
         if (PresentationSource.FromVisual(canvas) is not null)
         {

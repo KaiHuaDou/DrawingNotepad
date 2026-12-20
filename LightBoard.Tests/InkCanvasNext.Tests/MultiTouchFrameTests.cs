@@ -21,7 +21,7 @@ public class MultiTouchFrameTests
 
             finger1.Down(host.Target, P1);
             finger2.Down(host.Target, TestPoints.FarFrom(host, P1));
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
 
             finger1.Move(host.Target, new Point(410, 300));
             Assert.Empty(host.Canvas.Strokes);

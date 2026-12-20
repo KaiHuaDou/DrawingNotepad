@@ -177,32 +177,14 @@ public partial class InkCanvasNext
 
         // 深拷贝必须保留：落章要对副本平移并加入画布，浅引用会拖动原选中笔画
         var clone = new StrokeCollection([.. selection.SelectedStrokes.Select(s => s.Clone( ))]);
-        CenterAt(clone, point);
+        clone.CenterAt(point);
         InnerCanvas.Strokes.Add(clone);
     }
 
     /// <summary>
     /// 获取剪贴板是否有可粘贴的墨迹；只读时为 false
     /// </summary>
-    public bool CanPaste
-    {
-        get
-        {
-            if (IsReadOnly)
-            {
-                return false;
-            }
-
-            try
-            {
-                return Clipboard.ContainsData(StrokeCollection.InkSerializedFormat);
-            }
-            catch (ExternalException)
-            {
-                return false;
-            }
-        }
-    }
+    public bool CanPaste => !IsReadOnly && StrokeClipboard.ContainsStrokes;
 
     /// <summary>
     /// 把剪贴板中的墨迹粘贴到指定点，内容包围盒左上角与点重合；返回是否粘贴成功
@@ -210,12 +192,12 @@ public partial class InkCanvasNext
     /// <param name="point">粘贴位置，内容坐标</param>
     public bool Paste(Point point)
     {
-        if (IsReadOnly || !TryReadClipboardStrokes(out var strokes))
+        if (IsReadOnly || !StrokeClipboard.TryRead(out var strokes))
         {
             return false;
         }
 
-        MoveTopLeftTo(strokes, point);
+        strokes.MoveTopLeftTo(point);
         InnerCanvas.Strokes.Add(strokes);
         return true;
     }
@@ -225,66 +207,14 @@ public partial class InkCanvasNext
     /// </summary>
     public bool StampPasteAt(Point point)
     {
-        if (!TryReadClipboardStrokes(out var strokes))
+        if (!StrokeClipboard.TryRead(out var strokes))
         {
             return false;
         }
 
-        CenterAt(strokes, point);
+        strokes.CenterAt(point);
         InnerCanvas.Strokes.Add(strokes);
         return true;
-    }
-
-    private static bool TryReadClipboardStrokes(out StrokeCollection strokes)
-    {
-        strokes = [];
-
-        try
-        {
-            if (!Clipboard.ContainsData(StrokeCollection.InkSerializedFormat))
-            {
-                return false;
-            }
-
-            var data = Clipboard.GetData(StrokeCollection.InkSerializedFormat);
-            if (data is not MemoryStream ms)
-            {
-                return false;
-            }
-
-            ms.Position = 0;
-            var loaded = new StrokeCollection(ms);
-            if (loaded.Count == 0)
-            {
-                return false;
-            }
-
-            strokes = loaded;
-            return true;
-        }
-        catch (ExternalException)
-        {
-            return false;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-    }
-
-    private static void MoveTopLeftTo(StrokeCollection strokes, Point point)
-    {
-        var bounds = strokes.GetBounds( );
-        if (bounds.IsEmpty)
-        {
-            return;
-        }
-
-        var matrix = new Matrix(1, 0, 0, 1, point.X - bounds.Left, point.Y - bounds.Top);
-        foreach (var stroke in strokes)
-        {
-            stroke.Transform(matrix, false);
-        }
     }
 
     /// <summary>
@@ -310,24 +240,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        CenterAt(strokes, new Point(visible.X + visible.Width / 2, visible.Y + visible.Height / 2));
-    }
-
-    private static void CenterAt(StrokeCollection strokes, Point point)
-    {
-        var bounds = strokes.GetBounds( );
-        if (bounds.IsEmpty)
-        {
-            return;
-        }
-
-        var offsetX = point.X - (bounds.Left + bounds.Width / 2);
-        var offsetY = point.Y - (bounds.Top + bounds.Height / 2);
-        var matrix = new Matrix(1, 0, 0, 1, offsetX, offsetY);
-        foreach (var stroke in strokes)
-        {
-            stroke.Transform(matrix, false);
-        }
+        strokes.CenterAt(new Point(visible.X + visible.Width / 2, visible.Y + visible.Height / 2));
     }
 }
 

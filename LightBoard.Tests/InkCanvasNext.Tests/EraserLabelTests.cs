@@ -21,14 +21,14 @@ public class EraserLabelTests
             var finger = host.Device( );
             finger.Down(host.Target, Start);
 
-            Assert.Equal(Visibility.Visible, host.Canvas.EraserFeedback.Visibility);
-            Assert.Equal(Visibility.Visible, host.Canvas.EraserFeedbackLabel.Visibility);
-            Assert.Equal("3", host.Canvas.EraserFeedbackLabel.Text);
+            Assert.True(host.Canvas.Eraser.FeedbackVisible);
+            Assert.True(host.Canvas.Eraser.FeedbackLabelVisible);
+            Assert.Equal("3", host.Canvas.Eraser.Label);
 
             finger.Up(host.Target, Start);
 
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedbackLabel.Visibility);
+            Assert.False(host.Canvas.Eraser.FeedbackVisible);
+            Assert.False(host.Canvas.Eraser.FeedbackLabelVisible);
         });
     }
 
@@ -43,8 +43,8 @@ public class EraserLabelTests
             var finger = host.Device( );
             finger.Down(host.Target, Start);
 
-            Assert.Equal(Visibility.Visible, host.Canvas.EraserFeedback.Visibility);
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedbackLabel.Visibility);
+            Assert.True(host.Canvas.Eraser.FeedbackVisible);
+            Assert.False(host.Canvas.Eraser.FeedbackLabelVisible);
 
             finger.Up(host.Target, Start);
         });
@@ -61,12 +61,12 @@ public class EraserLabelTests
 
             var finger = host.Device( );
             finger.Down(host.Target, Start);
-            Assert.Equal(Visibility.Visible, host.Canvas.EraserFeedbackLabel.Visibility);
+            Assert.True(host.Canvas.Eraser.FeedbackLabelVisible);
 
             host.Canvas.EraserLabel = null;
 
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedbackLabel.Visibility);
-            Assert.Equal(Visibility.Visible, host.Canvas.EraserFeedback.Visibility);
+            Assert.False(host.Canvas.Eraser.FeedbackLabelVisible);
+            Assert.True(host.Canvas.Eraser.FeedbackVisible);
 
             finger.Up(host.Target, Start);
         });

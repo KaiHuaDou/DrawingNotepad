@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -27,7 +27,7 @@ public class SelectionVisualLayoutTests
             // 第二指并入把套索交给双指缩放：本次路径放弃，图层清空
             var second = host.Device( );
             second.Down(host.Target, TestPoints.CloseTo(host, new Point(60, 60)));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.False(HasVisiblePixel(host), "放弃的套索不应留在画面上");
         });
     }
@@ -49,7 +49,7 @@ public class SelectionVisualLayoutTests
 
             var bounds = host.Canvas.SelectionBounds;
             var viewport = host.Canvas.ViewportContent;
-            var handle = SelectionVisual.RotateHandleCenter(bounds, viewport, host.Canvas.CurrentScale);
+            var handle = SelectionHandles.RotateHandleCenter(bounds, viewport, host.Canvas.CurrentScale);
 
             Assert.True(handle.Y > bounds.Bottom);
             Assert.InRange(handle.Y, viewport.Top, viewport.Bottom);

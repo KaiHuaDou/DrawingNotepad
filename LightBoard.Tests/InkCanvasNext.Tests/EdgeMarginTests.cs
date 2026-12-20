@@ -81,14 +81,14 @@ public class EdgeMarginTests
             a.Down(host.Target, cluster[0]);
             b.Down(host.Target, cluster[1]);
             c.Down(host.Target, cluster[2]);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             // 手指左移推高滚动偏移但被夹在最大值，视口保持贴住右缘
             a.Move(host.Target, new Point(50, 100));
             a.Up(host.Target, new Point(50, 100));
             b.Up(host.Target, cluster[1]);
             c.Up(host.Target, cluster[2]);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
 
             host.Canvas.UpdateLayout( );
             Assert.True(host.Canvas.CanvasSize.Width - host.Canvas.OffsetX >= viewport.Width * 2);
@@ -116,14 +116,14 @@ public class EdgeMarginTests
             a.Down(host.Target, cluster[0]);
             b.Down(host.Target, cluster[1]);
             c.Down(host.Target, cluster[2]);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             // 手指左移推高滚动偏移，远离左/上边缘
             a.Move(host.Target, new Point(50, 100));
             a.Up(host.Target, new Point(50, 100));
             b.Up(host.Target, cluster[1]);
             c.Up(host.Target, cluster[2]);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
 
             Assert.Equal(width, host.Canvas.InnerCanvas.Width, 5);
             Assert.Equal(height, host.Canvas.InnerCanvas.Height, 5);

@@ -27,13 +27,13 @@ public class SelectionInputGestureTests
 
             var a = host.Device( );
             a.Down(host.Target, P1);
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             host.Device( ).Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Move(host.Target, new Point(200, 200));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.False(host.Canvas.HasSelection);
         });
     }
@@ -50,12 +50,12 @@ public class SelectionInputGestureTests
             host.Device( ).Down(host.Target, cluster[0]);
             host.Device( ).Down(host.Target, cluster[1]);
             host.Device( ).Down(host.Target, cluster[2]);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
         });
     }
 
     [Fact]
-    public void SelectMode_FiveFingers_EntersEraser( )
+    public void SelectMode_FiveCloseFingers_EntersPalmErase( )
     {
         StaTest.Run(( ) =>
         {
@@ -68,7 +68,7 @@ public class SelectionInputGestureTests
                 host.Device( ).Down(host.Target, point);
             }
 
-            Assert.Equal(TouchState.Eraser, host.Canvas.State);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
         });
     }
 
@@ -84,7 +84,7 @@ public class SelectionInputGestureTests
             finger.Down(host.Target, P1);
             finger.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
             finger.Up(host.Target, TestPoints.BeyondDisplacement(host, P1));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
         });
     }
@@ -102,11 +102,11 @@ public class SelectionInputGestureTests
 
             var finger = host.Device( );
             finger.Down(host.Target, P1);
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             finger.Up(host.Target, P1);
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.True(host.Canvas.HasSelection);
             Assert.Same(stroke, Assert.Single(host.Canvas.SelectedStrokes));
         });
@@ -132,7 +132,7 @@ public class SelectionInputGestureTests
             second.Down(host.Target, empty);
             second.Up(host.Target, empty);
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.False(host.Canvas.HasSelection);
         });
     }
@@ -149,10 +149,10 @@ public class SelectionInputGestureTests
             var finger = host.Device( );
             finger.Down(host.Target, P1);
             // 盖章期间选区入口被跳过：单指进入单指绘制上下文，抬手落章（此处无选区，落章为空操作）
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             finger.Up(host.Target, P1);
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
         });
     }
@@ -171,14 +171,14 @@ public class SelectionInputGestureTests
             var a = host.Device( );
             var b = host.Device( );
             a.Down(host.Target, P1);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
 
             b.Down(host.Target, secondPoint);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Up(host.Target, P1);
             b.Up(host.Target, secondPoint);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
             Assert.Null(host.Canvas.GetSelectionScreenBounds(host.Canvas));
         });
@@ -201,23 +201,23 @@ public class SelectionInputGestureTests
             finger.Move(host.Target, new Point(150, 400));
             finger.Move(host.Target, new Point(150, 100));
             finger.Up(host.Target, new Point(150, 100));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.NotNull(host.Canvas.GetSelectionScreenBounds(host.Canvas));
 
             // 已有选区后双指缩放/旋转仍保持 Selection，松开后选区保留
             var a = host.Device( );
             var b = host.Device( );
             a.Down(host.Target, new Point(225, 250));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
             b.Down(host.Target, new Point(235, 250));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             a.Move(host.Target, new Point(245, 260));
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             a.Up(host.Target, new Point(245, 260));
             b.Up(host.Target, new Point(235, 250));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.NotNull(host.Canvas.GetSelectionScreenBounds(host.Canvas));
         });
     }
@@ -239,7 +239,7 @@ public class SelectionInputGestureTests
             lasso.Move(host.Target, new Point(300, 400));
             lasso.Move(host.Target, new Point(150, 400));
             lasso.Move(host.Target, lassoPoint);
-            Assert.Equal(TouchState.Selection, host.Canvas.State);
+            Assert.True(SessionAssert.Selection(host.Canvas));
 
             // 两根附加指彼此与套索指的间距均不超过 l/4：三指并拢迁入平移评估
             var secondPoint = TestPoints.CloseTo(host, lassoPoint);
@@ -248,12 +248,12 @@ public class SelectionInputGestureTests
             var third = host.Device( );
             second.Down(host.Target, secondPoint);
             third.Down(host.Target, thirdPoint);
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             lasso.Up(host.Target, lassoPoint);
             second.Up(host.Target, secondPoint);
             third.Up(host.Target, thirdPoint);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Null(host.Canvas.GetSelectionScreenBounds(host.Canvas));
         });
     }

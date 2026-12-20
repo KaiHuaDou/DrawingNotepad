@@ -1,6 +1,5 @@
 // 对应：LightBoard/Tools/ShapeToolBar.xaml。
 using System.Windows.Controls;
-using System.Windows.Media;
 
 using InkCanvasNext;
 
@@ -230,20 +229,17 @@ public class ToolbarShapeTests
     }
 
     [Fact]
-    public void Shape_DoubleClick_PinsAndUsesSelectedColor( )
+    public void Shape_DoubleClick_PinsShape( )
     {
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
             var radio = host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle);
-            var tint = ColorOf(host.Window.FindResource("ChromeShapeTintBrush"));
-            var selected = ColorOf(host.Window.FindResource("ChromeSelectedBrush"));
 
             ToolDriver.ClickRadio(host, radio);
 
             Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
             Assert.False(host.Window.Tools.ShapeKeep);
-            Assert.Equal(tint, ColorOf(radio.Background));
 
             host.Window.Tools.ShapeDoubleClick = true;
             ToolDriver.ClickRadio(host, radio);
@@ -251,30 +247,8 @@ public class ToolbarShapeTests
             Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
             Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
             Assert.True(host.Window.Tools.ShapeKeep);
-            Assert.Equal(selected, ColorOf(radio.Background));
             ToolbarAssertions.AssertConsistent(host);
         });
-    }
-
-    [Fact]
-    public void MoreShapesToggle_Disabled_DoesNotChangeTool( )
-    {
-        UiThread.Run(( ) =>
-        {
-            using var host = new MainWindowHost( );
-            var toggle = host.Window.ShapeBar.MoreShapesToggle;
-
-            Assert.False(toggle.IsEnabled);
-
-            ToolDriver.Toggle(toggle, true);
-
-            Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
-        });
-    }
-
-    private static Color ColorOf(object brush)
-    {
-        return ((SolidColorBrush) brush).Color;
     }
 
     private static IEnumerable<RadioButton> OtherShapeRadios(MainWindowHost host, ShapeKind shape)

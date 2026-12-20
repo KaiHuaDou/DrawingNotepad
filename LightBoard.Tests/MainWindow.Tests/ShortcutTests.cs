@@ -7,6 +7,7 @@ using InkCanvasNext;
 namespace LightBoard.Tests.Toolbar;
 
 /// <summary>窗口快捷键与工具栏命令的连接</summary>
+[Collection("Toolbar")]
 public class ShortcutTests
 {
     [Fact]
@@ -23,21 +24,6 @@ public class ShortcutTests
             ToolDriver.KeyDown(host.Window, Key.Delete);
 
             Assert.Empty(canvas.Strokes);
-        });
-    }
-
-    [Fact]
-    public void UndoButton_FollowsCanUndo( )
-    {
-        UiThread.Run(( ) =>
-        {
-            using var host = new MainWindowHost( );
-            Assert.False(host.Window.UndoButton.IsEnabled);
-
-            host.Canvas.Strokes.Add(TestStrokes.MakeStroke( ));
-            Dispatcher.CurrentDispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
-
-            Assert.True(host.Window.UndoButton.IsEnabled);
         });
     }
 

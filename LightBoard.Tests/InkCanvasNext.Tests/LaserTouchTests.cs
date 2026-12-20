@@ -24,7 +24,7 @@ public class LaserTouchTests
 
             Assert.Empty(host.Canvas.Strokes);
             Assert.True(host.Canvas.Laser.VisualCount > 0);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -45,7 +45,7 @@ public class LaserTouchTests
 
             Assert.Empty(host.Canvas.Strokes);
             Assert.True(host.Canvas.Laser.VisualCount > 0);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -103,7 +103,7 @@ public class LaserTouchTests
             first.Down(host.Target, start);
             second.Down(host.Target, TestPoints.CloseTo(host, start));
 
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.Equal(0, host.Canvas.Laser.VisualCount);
             Assert.Empty(host.Canvas.Strokes);
         });
@@ -123,7 +123,7 @@ public class LaserTouchTests
             first.Down(host.Target, start);
             second.Down(host.Target, TestPoints.FarFrom(host, start));
 
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.Equal(0, host.Canvas.Laser.VisualCount);
             Assert.Empty(host.Canvas.Strokes);
         });
@@ -145,7 +145,8 @@ public class LaserTouchTests
             first.Move(host.Target, end);
             second.Down(host.Target, TestPoints.CloseTo(host, end));
 
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            // 激光按主操作多指输出处理：第二指加入后各自一条轨迹，已有轨迹继续
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
             Assert.True(host.Canvas.Laser.VisualCount > 0);
             Assert.Empty(host.Canvas.Strokes);
         });
@@ -166,26 +167,29 @@ public class LaserTouchTests
                 devices[i].Down(host.Target, points[i]);
             }
 
-            Assert.NotEqual(TouchState.Eraser, host.Canvas.State);
+            Assert.False(SessionAssert.PalmErase(host.Canvas));
             Assert.Equal(0, host.Canvas.Laser.VisualCount);
             Assert.Empty(host.Canvas.Strokes);
         });
     }
 
     [Fact]
-    public void PalmContact_DoesNotErase( )
+    public void PalmContact_Erases( )
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Canvas.Strokes.Add(MakeStroke( ));
+            var touchPoint = new Point(150, 100);
+            host.Canvas.Strokes.Add(MakeStroke(host.Canvas.TranslatePoint(touchPoint, host.Target)));
             host.Mode = InkCanvasNextMode.Laser;
             var device = host.Device( );
 
-            device.Down(host.Target, new Point(150, 100), new Size(400, 300));
+            device.Down(host.Target, touchPoint, new Size(400, 300));
 
-            Assert.Single(host.Canvas.Strokes);
-            Assert.NotEqual(TouchState.Eraser, host.Canvas.State);
+            // 激光与荧光笔同规则开放掌擦
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
+            Assert.True(host.Canvas.EraserActive);
+            Assert.Empty(host.Canvas.Strokes);
         });
     }
 
@@ -273,10 +277,10 @@ public class LaserTouchTests
         });
     }
 
-    private static Stroke MakeStroke( )
+    private static Stroke MakeStroke(Point center)
     {
         return new Stroke(
-            [new StylusPoint(100, 100), new StylusPoint(200, 100)],
+            [new StylusPoint(center.X - 50, center.Y), new StylusPoint(center.X + 50, center.Y)],
             new DrawingAttributes( ));
     }
 }

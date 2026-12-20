@@ -6,8 +6,8 @@ using System.Windows.Media;
 namespace InkCanvasNext.Tests;
 
 /// <summary>
-/// 鼠标路径测试：自定义工具（形状/选区/面积擦/盖章）经合成触点进入触摸状态机，
-/// 原生工具（墨迹/按笔擦）绕过状态机维持原生收笔
+/// 鼠标路径测试：可写模式下各工具经合成触点进入触摸状态机，
+/// 只读模式不产生合成触点
 /// 翻译层用 RaiseEvent 冒烟（位置取真实光标，仅断言状态与 Handled）；
 /// 状态机行为用 MousePointer 直驱（坐标精确，与触摸测试同约定）
 /// </summary>
@@ -26,23 +26,50 @@ public class MouseMachineTests
             host.Shape = ShapeKind.Line;
 
             host.Target.RaiseEvent(LeftButton(Mouse.PreviewMouseDownEvent));
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
 
             host.Target.RaiseEvent(LeftButton(Mouse.PreviewMouseUpEvent));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
     [Fact]
-    public void InkTool_MouseDown_BypassesMachine( )
+    public void InkTool_MouseDown_EntersPending( )
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Ink };
+            host.Mode = InkCanvasNextMode.Ink;
 
             host.Target.RaiseEvent(LeftButton(Mouse.PreviewMouseDownEvent));
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
+
+            host.Target.RaiseEvent(LeftButton(Mouse.PreviewMouseUpEvent));
+            Assert.True(SessionAssert.Idle(host.Canvas));
+        });
+    }
+
+    /// <summary>墨迹工具鼠标按下后拖动，抬手提交笔画</summary>
+    [Fact]
+    public void InkTool_MouseDrag_CommitsStroke( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            host.Mode = InkCanvasNextMode.Ink;
+            var pointer = host.Canvas.MousePointer;
+            var start = RootOf(host, new Point(100, 100));
+            var beyond = TestPoints.BeyondDisplacement(host, start);
+
+            pointer.Down(start);
+            pointer.Move(beyond);
+            Assert.True(SessionAssert.Draw(host.Canvas));
+
+            pointer.Move(RootOf(host, new Point(240, 100)));
+            pointer.Up(RootOf(host, new Point(240, 100)));
+
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.Single(host.Canvas.Strokes);
         });
     }
 
@@ -60,10 +87,10 @@ public class MouseMachineTests
 
             pointer.Down(P1);
             pointer.Move(moved);
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
             pointer.Up(moved);
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
         });
     }
@@ -81,12 +108,12 @@ public class MouseMachineTests
             var downAt = RootOf(host, new Point(155, 100));
 
             pointer.Down(downAt);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
 
             pointer.Up(downAt);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.False(host.Canvas.Eraser.FeedbackVisible);
         });
     }
 
@@ -107,7 +134,7 @@ public class MouseMachineTests
             pointer.Move(RootOf(host, new Point(150, 100)));
             pointer.Up(RootOf(host, new Point(150, 100)));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.NotNull(host.Canvas.GetSelectionScreenBounds(host.Canvas));
         });
     }
@@ -128,12 +155,12 @@ public class MouseMachineTests
 
             var downAt = RootOf(host, P1);
             pointer.Down(downAt);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             Assert.Single(host.Canvas.Strokes); // 按下不落章
 
             pointer.Up(TestPoints.CloseTo(host, downAt));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(2, host.Canvas.Strokes.Count); // 抬手落章，克隆一份
         });
     }
@@ -148,13 +175,13 @@ public class MouseMachineTests
             var start = new Point(100, 100);
 
             host.Canvas.MousePointer.Down(start);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
 
             host.Canvas.ResetTouchState( );
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
 
             host.Canvas.MousePointer.Down(start);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             host.Canvas.MousePointer.Up(start);
         });
     }
@@ -176,7 +203,7 @@ public class MouseMachineTests
             Assert.False(pointer.IsDown);
 
             pointer.Down(start);
-            Assert.Equal(TouchState.EvalDraw, host.Canvas.State);
+            Assert.True(SessionAssert.Pending(host.Canvas));
             pointer.Up(start);
         });
     }
@@ -191,7 +218,7 @@ public class MouseMachineTests
         pointer.Move(RootOf(host, new Point(150, 100)));
         pointer.Up(RootOf(host, new Point(150, 100)));
 
-        Assert.Equal(TouchState.Idle, host.Canvas.State);
+        Assert.True(SessionAssert.Idle(host.Canvas));
         Assert.True(host.Canvas.HasSelection);
     }
 

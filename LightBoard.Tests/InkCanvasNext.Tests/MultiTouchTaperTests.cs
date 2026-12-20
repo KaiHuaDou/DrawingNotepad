@@ -22,7 +22,7 @@ public class MultiTouchTaperTests
 
             finger1.Down(host.Target, Start);
             finger2.Down(host.Target, TestPoints.FarFrom(host, Start));
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
 
             for (var i = 1; i < Moves; i++)
             {

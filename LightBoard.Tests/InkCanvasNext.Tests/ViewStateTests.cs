@@ -84,7 +84,7 @@ public class ViewStateTests
             b.Up(host.Target, new Point(second.X - step, second.Y));
             host.Canvas.UpdateLayout( );
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(visual.OffsetX, host.Canvas.OffsetX, 6);
             Assert.Equal(visual.OffsetY, host.Canvas.OffsetY, 6);
             Assert.Equal(visual.OffsetX, MappedOffsetX(host), 6);
@@ -97,7 +97,7 @@ public class ViewStateTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { TouchSpacingThreshold = 2000 });
             var start = host.Canvas.CurrentView;
             var a = host.Device( );
             var b = host.Device( );
@@ -107,7 +107,7 @@ public class ViewStateTests
 
             a.Down(host.Target, P1);
             b.Down(host.Target, second);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Move(host.Target, new Point(P1.X - step, P1.Y));
             b.Move(host.Target, new Point(second.X - step, second.Y));
@@ -184,7 +184,7 @@ public class ViewStateTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { TouchSpacingThreshold = 2000 });
             var start = host.Canvas.CurrentView;
             var a = host.Device( );
             var b = host.Device( );
@@ -196,13 +196,13 @@ public class ViewStateTests
             b.Down(host.Target, second);
             a.Move(host.Target, new Point(P1.X - step, P1.Y));
             b.Move(host.Target, new Point(second.X - step, second.Y));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Up(host.Target, new Point(P1.X - step, P1.Y));
-            Assert.Equal(TouchState.EvalPan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             b.Move(host.Target, new Point(second.X - 2 * step, second.Y));
-            Assert.Equal(TouchState.Pan, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             b.Up(host.Target, new Point(second.X - 2 * step, second.Y));
             host.Canvas.UpdateLayout( );
@@ -261,7 +261,7 @@ public class ViewStateTests
             a.Up(host.Target, new Point(P1.X - step, P1.Y));
             b.Up(host.Target, new Point(second.X - step, second.Y));
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(0, layouts);
         });
     }

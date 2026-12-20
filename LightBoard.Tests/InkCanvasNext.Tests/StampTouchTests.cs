@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Ink;
 
@@ -29,7 +30,78 @@ public class StampTouchTests
 
             Assert.Equal(2, host.Canvas.Strokes.Count);
             AssertStampCenter(host.Canvas.Strokes[1], End1);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+        });
+    }
+
+    [Fact]
+    public void PasteStamp_SingleFingerTap_StampsAtLiftPoint( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            IDataObject? previous;
+            try
+            {
+                previous = Clipboard.GetDataObject( );
+            }
+            catch (System.Runtime.InteropServices.ExternalException e)
+            {
+                Assert.Skip($"剪贴板不可用：{e.Message}");
+                return;
+            }
+
+            try
+            {
+                var source = new StrokeCollection { TestStrokes.MakeStroke( ) };
+                using var stream = new MemoryStream( );
+                source.Save(stream);
+                Clipboard.SetDataObject(new DataObject(StrokeCollection.InkSerializedFormat, stream), true);
+
+                host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Stamp = StampAction.Paste };
+                var finger = host.Device( );
+                finger.Down(host.Target, P1);
+                Assert.Empty(host.Canvas.Strokes);
+
+                finger.Up(host.Target, End1);
+
+                var stroke = Assert.Single(host.Canvas.Strokes);
+                AssertStampCenter(stroke, End1);
+                Assert.True(SessionAssert.Idle(host.Canvas));
+            }
+            finally
+            {
+                if (previous is null)
+                {
+                    Clipboard.Clear( );
+                }
+                else
+                {
+                    Clipboard.SetDataObject(previous, true);
+                }
+            }
+        });
+    }
+
+    [Fact]
+    public void CloneStamp_DuringPalmEraser_StampsAtLiftPoint( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = CreateStampHost( );
+            var palm = host.Device( );
+            palm.Down(host.Target, new Point(600, 600), new Size(320, 220));
+            Assert.True(host.Canvas.EraserActive);
+
+            var finger = host.Device( );
+            var stampPoint = new Point(900, 500);
+            finger.Down(host.Target, stampPoint);
+            Assert.Single(host.Canvas.Strokes);
+
+            finger.Up(host.Target, stampPoint);
+
+            Assert.Equal(2, host.Canvas.Strokes.Count);
+            AssertStampCenter(host.Canvas.Strokes[1], stampPoint);
         });
     }
 
@@ -43,7 +115,7 @@ public class StampTouchTests
 
             finger.Down(host.Target, P1);
             finger.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
             finger.Up(host.Target, End1);
 
             Assert.Equal(2, host.Canvas.Strokes.Count);
@@ -62,7 +134,7 @@ public class StampTouchTests
 
             finger1.Down(host.Target, P1);
             finger2.Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             finger1.Move(host.Target, new Point(120, 80));
             finger2.Move(host.Target, new Point(220, 160));
@@ -71,7 +143,7 @@ public class StampTouchTests
 
             // 双指捏合缩放照常可用，全程不落章
             Assert.Single(host.Canvas.Strokes);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -87,7 +159,7 @@ public class StampTouchTests
 
             finger1.Down(host.Target, P1);
             finger2.Down(host.Target, farPoint);
-            Assert.Equal(TouchState.MultiDraw, host.Canvas.State);
+            Assert.True(SessionAssert.MultiDraw(host.Canvas));
 
             finger1.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
             finger2.Move(host.Target, new Point(farPoint.X, farPoint.Y + 500));
@@ -96,7 +168,7 @@ public class StampTouchTests
 
             // MultiDraw 在盖章期间被排除：不创建笔画，抬手也不残留落章
             Assert.Single(host.Canvas.Strokes);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -114,7 +186,7 @@ public class StampTouchTests
 
             // 序列中途退出盖章：抬手不落章
             Assert.Single(host.Canvas.Strokes);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
@@ -131,11 +203,11 @@ public class StampTouchTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, secondPoint);
-            Assert.Equal(TouchState.PanZoom, host.Canvas.State);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Up(host.Target, P1);
             b.Up(host.Target, secondPoint);
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
+            Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
 
             var finger = host.Device( );

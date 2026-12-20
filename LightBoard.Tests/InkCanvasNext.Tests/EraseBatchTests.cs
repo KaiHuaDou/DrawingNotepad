@@ -179,13 +179,13 @@ public class EraseBatchTests
             host.Canvas.Strokes.Add(HorizontalLine(300, target.X));
 
             var finger = BeginErase(host, target);
-            Assert.Equal(TouchState.Draw, host.Canvas.State);
+            Assert.True(SessionAssert.Draw(host.Canvas));
 
             var replacement = new StrokeCollection( );
             host.Canvas.Strokes = replacement;
 
-            Assert.Equal(TouchState.Idle, host.Canvas.State);
-            Assert.Equal(Visibility.Collapsed, host.Canvas.EraserFeedback.Visibility);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.False(host.Canvas.Eraser.FeedbackVisible);
             Assert.False(host.Canvas.CanUndo);
 
             var fresh = HorizontalLine(300, target.X);

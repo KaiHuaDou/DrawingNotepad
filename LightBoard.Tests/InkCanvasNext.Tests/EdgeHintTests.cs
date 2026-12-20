@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Input;
@@ -235,7 +235,7 @@ public class EdgeHintTests
             a.Up(host.Target, new Point(cluster[0].X, 1300));
             b.Up(host.Target, cluster[1]);
             c.Up(host.Target, cluster[2]);
-            Assert.Equal(TouchState.Idle, canvas.State);
+            Assert.True(SessionAssert.Idle(canvas));
 
             // 抬手提交手势增量，偏移贴到顶边后自动补一屏左/上余量，提示统一刷新
             canvas.UpdateLayout( );
@@ -281,7 +281,7 @@ public class EdgeHintTests
             EdgeScrollSide.Left => canvas.options.EdgeScrollLeftThreshold,
             _ => canvas.options.EdgeScrollRightThreshold,
         };
-        var band = InkCanvasNext.EdgeBandContentRect(view, canvas.ViewportSize, threshold, side);
+        var band = EdgeBand.ContentRect(view, canvas.ViewportSize, threshold, side);
 
         return new Point(band.Left + band.Width / 2, band.Top + band.Height / 2);
     }
@@ -306,9 +306,9 @@ public class EdgeHintTests
             EdgeScrollSide.Left => canvas.options.EdgeScrollLeftThreshold,
             _ => canvas.options.EdgeScrollRightThreshold,
         };
-        var band = InkCanvasNext.EdgeBandContentRect(view, canvas.ViewportSize, threshold, side);
+        var band = EdgeBand.ContentRect(view, canvas.ViewportSize, threshold, side);
 
-        return InkCanvasNext.BandHasInk([.. canvas.Strokes.Select(s => s.GetBounds( ))], band);
+        return EdgeBand.HasInk([.. canvas.Strokes.Select(s => s.GetBounds( ))], band);
     }
 
     private static void PumpUntilIdle(InkCanvasNext canvas)

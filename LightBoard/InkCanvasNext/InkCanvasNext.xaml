@@ -1,7 +1,7 @@
 <UserControl x:Class="InkCanvasNext.InkCanvasNext"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid PreviewMouseWheel="CanvasPreviewMouseWheel">
+    <Grid x:Name="RootGrid" PreviewMouseWheel="CanvasPreviewMouseWheel">
         <Canvas x:Name="ViewportHost" ClipToBounds="True">
             <Grid x:Name="TranslateHost">
                 <Grid.RenderTransform>
@@ -25,25 +25,21 @@
             </Grid>
         </Canvas>
 
-        <Canvas x:Name="EraserOverlayCanvas" Panel.ZIndex="1" IsHitTestVisible="False">
-            <Grid x:Name="EraserFeedback"
-                  Width="0" Height="0"
-                  Visibility="Collapsed">
-                <Ellipse Fill="#AAFEFEFE" Stroke="#AA333333" StrokeThickness="2" />
-                <TextBlock x:Name="EraserFeedbackLabel"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Visibility="Collapsed"
-                           Foreground="#1E1E1E"
-                           FontSize="22" FontWeight="Bold" />
-            </Grid>
-        </Canvas>
-
         <Canvas x:Name="PenCursorLayer" Panel.ZIndex="64" IsHitTestVisible="False">
             <Grid x:Name="PenCursorMark"
                   Width="0" Height="0"
                   Visibility="Collapsed">
                 <Grid.RenderTransform>
                     <TranslateTransform x:Name="PenCursorOffset" />
+                </Grid.RenderTransform>
+                <Ellipse Fill="Transparent" Stroke="#1E1E1E" StrokeThickness="3" />
+                <Ellipse Fill="Transparent" Stroke="#E6E6E6" StrokeThickness="1" />
+            </Grid>
+            <Grid x:Name="LineEraserMark"
+                  Width="0" Height="0"
+                  Visibility="Collapsed">
+                <Grid.RenderTransform>
+                    <TranslateTransform x:Name="LineEraserOffset" />
                 </Grid.RenderTransform>
                 <Ellipse Fill="Transparent" Stroke="#1E1E1E" StrokeThickness="3" />
                 <Ellipse Fill="Transparent" Stroke="#E6E6E6" StrokeThickness="1" />

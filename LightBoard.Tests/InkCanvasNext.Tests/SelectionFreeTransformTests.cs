@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows;
 
@@ -158,7 +158,7 @@ public class SelectionFreeTransformTests
     {
         var bounds = host.Canvas.SelectionBounds;
         var center = new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
-        var start = SelectionVisual.RotateHandleCenter(bounds, host.Canvas.ViewportContent, host.Canvas.CurrentScale);
+        var start = SelectionHandles.RotateHandleCenter(bounds, host.Canvas.ViewportContent, host.Canvas.CurrentScale);
         var radius = Math.Sqrt(
             (start.X - center.X) * (start.X - center.X)
             + (start.Y - center.Y) * (start.Y - center.Y));
