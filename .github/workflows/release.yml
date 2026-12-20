@@ -37,21 +37,21 @@ jobs:
           ref: ${{ env.RELEASE_TAG }}
 
       # 程序与安装包的版本取自 LightBoard.csproj 的 Version，此处校验 tag 与之一致，
-      # 避免发版版本与产物版本错位
+      # 避免发版版本与产物版本错位；tag 后缀（如 -alpha.1）不参与比较
       - name: Verify tag matches project version
         shell: bash
         run: |
-          TOP=$(python3 .github/scripts/changelog.py version)
-          if [ "$TOP" != "${RELEASE_TAG#v}" ]; then
+          TOP=$(python3 .github/scripts/changelog.py version --numeric)
+          TAG=${RELEASE_TAG#v}
+          if [ "${TAG%%-*}" != "$TOP" ]; then
             echo "::error::$RELEASE_TAG 与 LightBoard.csproj 的 Version $TOP 不一致：该 commit 构建出的程序与安装包版本为 $TOP"
             exit 1
           fi
 
-      # 本地打 tag 后立即 push 时构建可能尚未建立，缺失时按 tag 触发一次
-      - name: Resolve build run for this commit
+      - name: Resolve latest successful build run
         id: build
         shell: bash
-        run: python3 .github/scripts/resolve_build_run.py --workflow "$BUILD_WORKFLOW" --tag "$RELEASE_TAG"
+        run: python3 .github/scripts/resolve_build_run.py --workflow "$BUILD_WORKFLOW"
 
       # 逐个 --name 下载：--pattern 只命中一个产物时会直接解到 --dir，目录结构随命中数量变化
       # 十六个产物都是构建的必备项，任一缺失即失败
@@ -80,7 +80,7 @@ jobs:
 
       - name: Extract release notes from CHANGELOG.md
         shell: bash
-        run: python3 .github/scripts/changelog.py notes --tag "$RELEASE_TAG" --out release_notes.md
+        run: python3 .github/scripts/changelog.py notes --tag "${RELEASE_TAG%%-*}" --out release_notes.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3

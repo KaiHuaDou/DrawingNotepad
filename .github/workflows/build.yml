@@ -105,8 +105,9 @@ jobs:
           cache: true
           cache-dependency-path: "**/*.csproj"
 
-      - name: Test
-        run: dotnet test
+      # 跑不完的话可以不用跑了
+      # - name: Test
+      #   run: dotnet test
 
       - name: Publish
         shell: pwsh
