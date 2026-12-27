@@ -10,7 +10,7 @@ namespace LightBoard;
 /// </summary>
 public static class SettingsStore
 {
-    private static readonly string SettingsJson = Path.Join(App.AppPath, "settings.json");
+    private static readonly string SettingsJson = Path.Join(App.DataPath, "settings.json");
     private static readonly string SettingsJsonTemp = $"{SettingsJson}.tmp";
 
     public static LightBoardSettings Current { get; private set; } = new( );

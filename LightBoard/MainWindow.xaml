@@ -678,9 +678,6 @@
                             Grid.Column="1"
                             Margin="8,0,0,0"
                             Style="{StaticResource ToolSliderStyle}"
-                            MouseMove="CameraBrightnessMouseMove"
-                            PreviewMouseLeftButtonDown="CameraBrightnessPreviewMouseLeftButtonDown"
-                            PreviewMouseLeftButtonUp="CameraBrightnessPreviewMouseLeftButtonUp"
                             Maximum="1" Minimum="0" />
                 </Grid>
                 <StackPanel x:Name="CameraButtonRow" Margin="0,4,0,0" Orientation="Horizontal">

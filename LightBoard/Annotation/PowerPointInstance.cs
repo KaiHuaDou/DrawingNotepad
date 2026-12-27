@@ -9,26 +9,40 @@ using LightBoard.External;
 namespace LightBoard;
 
 /// <summary>
+/// 从运行对象表查找 PowerPoint 的结果；无法读取运行对象表时 <see cref="RunningObjects"/> 为 -1
+/// </summary>
+/// <param name="Application">找到的 Application 对象，没有时为 null</param>
+/// <param name="RunningObjects">运行对象表枚举到的条目总数</param>
+/// <param name="Failure">读取 COM 属性失败的说明，没有失败时为 null</param>
+internal sealed record PowerPointLookup(object? Application, int RunningObjects, string? Failure);
+
+/// <summary>
 /// 从运行对象表找正在运行的 PowerPoint 实例
 /// </summary>
 internal static class PowerPointInstance
 {
     /// <summary>
-    /// 取运行中的 PowerPoint 的 Application 对象；没有实例时返回 null
+    /// 取运行中的 PowerPoint 的 Application 对象
     /// </summary>
-    public static object? Find( )
+    public static PowerPointLookup Find( )
     {
+        string? failure = null;
+
         try
         {
             if (NativeMethods.GetRunningObject("PowerPoint.Application") is { } direct)
             {
-                return direct;
+                return new PowerPointLookup(direct, 0, null);
             }
         }
-        catch (COMException) { }
+        catch (COMException e)
+        {
+            failure = Describe(e);
+        }
 
         // PowerPoint 通常只把打开的演示文稿登记进运行对象表，Application 要从文稿反查
-        foreach (var document in NativeMethods.GetRunningObjects(Matches))
+        var documents = NativeMethods.GetRunningObjects(Matches, out var runningObjects);
+        foreach (var document in documents)
         {
             object? owner = null;
             try
@@ -43,6 +57,7 @@ internal static class PowerPointInstance
             }
             catch (Exception e) when (e is COMException or TargetInvocationException or MissingMethodException)
             {
+                failure = Describe(e);
             }
             finally
             {
@@ -51,11 +66,17 @@ internal static class PowerPointInstance
 
             if (owner is not null)
             {
-                return owner;
+                return new PowerPointLookup(owner, runningObjects, null);
             }
         }
 
-        return null;
+        return new PowerPointLookup(null, runningObjects, failure);
+    }
+
+    private static string Describe(Exception e)
+    {
+        var cause = e is TargetInvocationException { InnerException: { } inner } ? inner : e;
+        return $"{cause.Message}（0x{cause.HResult:X8}）";
     }
 
     private static bool Matches(string name)

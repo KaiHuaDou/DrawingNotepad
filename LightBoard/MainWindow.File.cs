@@ -159,7 +159,7 @@ public partial class MainWindow
             try
             {
                 Board.Write(
-                    Path.Join(App.AppPath, "fastsave", $"{DateTime.Now:yyyyMMdd-HHmmss}.lbf"),
+                    Path.Join(App.DataPath, "fastsave", $"{DateTime.Now:yyyyMMdd-HHmmss}.lbf"),
                     BoardState.SnapshotPages( ),
                     BoardState.Underlay);
                 Dirty = false;

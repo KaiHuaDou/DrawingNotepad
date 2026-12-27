@@ -32,6 +32,11 @@ public partial class AnnotationBar
 
     private double BarHeight => Bar.ActualHeight * toolbarScale;
 
+    // 放映批注栏默认贴住放映窗口底边，屏幕批注仍留出间隙
+    private double BottomGap => Mode == AnnotationBarMode.SlideShow ? 0 : BarGap;
+
+    private Visibility PagerVisibility => Mode == AnnotationBarMode.SlideShow && !collapsed ? Visibility.Visible : Visibility.Collapsed;
+
     // 工具栏倍率只改本地尺寸，屏幕尺寸要乘倍率
     private void ApplyToolbarScale( )
     {
@@ -62,7 +67,7 @@ public partial class AnnotationBar
         }
 
         BarTransform.X = (ActualWidth - BarWidth) / 2;
-        BarTransform.Y = ActualHeight - BarHeight - BarGap;
+        BarTransform.Y = ActualHeight - BarHeight - BottomGap;
 
         // 区域只由布局回调刷新，改完位置要自己补一次，否则栏被裁在旧位置
         UpdateWindowRegion( );
@@ -134,6 +139,8 @@ public partial class AnnotationBar
         collapsed = !collapsed;
         BarRow.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
         BarBody.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        LeftPager.Visibility = PagerVisibility;
+        RightPager.Visibility = PagerVisibility;
 
         ResizeBar(collapsed ? double.NaN : rowExpanded ? BaseBarHeight * 2 : BaseBarHeight);
     }

@@ -193,7 +193,7 @@ public partial class ExportWindow : Window
     private static string DefaultDirectory( )
     {
         var directory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
-        return directory.Length == 0 ? App.AppPath : directory;
+        return directory.Length == 0 ? App.DataPath : directory;
     }
 
     private static string TrimName(string text, ExportFormat value)

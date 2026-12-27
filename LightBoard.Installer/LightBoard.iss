@@ -2,9 +2,9 @@
 ; 需要 Inno Setup 7.0.2 或更高版本编译
 ;
 ; 编译命令（AppVersion 默认为 0.0.0，CI 从 csproj 的 Version 提取后传入）：
-;   ISCC -DAppVersion=1.2.3 LightBoard.iss                        框架依赖版，含 .NET 运行时检测
-;   ISCC -DAppVersion=1.2.3 -DSelfContained LightBoard.iss        自包含版，无运行时检测
-;   上述命令均可加 -DArm64 构建 Windows Arm64 版本，或加 -DOpenCv 构建带 OpenCV 的变体
+;   ISCC --define=AppVersion=1.2.3 LightBoard.iss                         框架依赖版，含 .NET 运行时检测
+;   ISCC --define=AppVersion=1.2.3 --define=SelfContained LightBoard.iss  自包含版，无运行时检测
+;   上述命令均可加 --define=Arm64 构建 Windows Arm64 版本，或加 --define=OpenCv 构建带 OpenCV 的变体
 ;
 ; 产物来源（各变体读取各自的发布目录，与发布、构建的先后顺序无关）：
 ;   框架依赖版 ← LightBoard/bin/publish[-cv]-<架构>
@@ -13,11 +13,14 @@
 ;
 ; 框架依赖版在运行时缺失时，在 PrepareToInstall 阶段从 aka.ms 下载最新 .NET 11 Desktop Runtime
 ; 并静默安装，普通模式与静默模式（/SILENT、/VERYSILENT）行为一致。
+;
+; 安装时可选择为所有用户安装或仅为我安装，静默模式用 /ALLUSERS 或 /CURRENTUSER 指定
+; 升级保留已安装的范围；所有用户安装需要管理员权限
 
 #ifndef AppVersion
     #define AppVersion "0.0.0"
 #endif
-; VersionInfoVersion 只接受点分数字；预发布版本需另传 -DAppVersionNumeric=1.2.3
+; VersionInfoVersion 只接受点分数字；预发布版本需另传 --define=AppVersionNumeric=1.2.3
 #ifndef AppVersionNumeric
     #define AppVersionNumeric AppVersion
 #endif
@@ -49,6 +52,7 @@
 
 #define AppName "LightBoard"
 #define AppDisplayName "轻白板"
+#define InstallModeFile "install-mode"
 #ifndef SelfContained
     #ifdef Arm64
         #define DesktopRuntimeUrl "https://aka.ms/dotnet/11.0/windowsdesktop-runtime-win-arm64.exe"
@@ -77,6 +81,7 @@ SetupArchitecture=x64
 ArchitecturesAllowed={#ArchitecturesValue}
 ArchitecturesInstallIn64BitMode={#ArchitecturesValue}
 PrivilegesRequired=admin
+PrivilegesRequiredOverridesAllowed=dialog
 SetupLogging=yes
 
 Compression=lzma2/max
@@ -89,7 +94,14 @@ Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 
 [Files]
 ; 发布目录可能残留应用运行时生成的数据（本地从发布目录直接启动过）：不得打入安装包
-Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "\settings.json,\error.log,\XpsCache,\recover,\fastsave"
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "\portable,\settings.json,\error.log,\lottery.json,\XpsCache\*,\recover\*,\fastsave\*,\annotations\*,\photos\*,\screen\*,\temp\*"
+
+[Dirs]
+; 所有用户安装创建共享数据目录，普通用户需要写入设置、缓存和自动备份
+Name: "{commonappdata}\LightBoard"; Permissions: users-modify; Check: IsAdminInstallMode
+
+[UninstallDelete]
+Type: files; Name: "{app}\{#InstallModeFile}"
 
 [Icons]
 Name: "{group}\{#AppDisplayName}"; Filename: "{app}\{#AppName}.exe"
@@ -99,25 +111,101 @@ Name: "{autodesktop}\{#AppDisplayName}"; Filename: "{app}\{#AppName}.exe"
 Filename: "{app}\{#AppName}.exe"; Description: "{cm:LaunchProgram,{#AppDisplayName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+const
+    DataDirectoryName = 'LightBoard';
+    InstallModeFile = '{#InstallModeFile}';
+
 var
     DeleteUserDataOnUninstall: Boolean;
+    UninstallAllUsers: Boolean;
+    UninstallDataDirectory: String;
 
 // 数据文件由卸载程序在卸载阶段按用户选择处理，不写入 [UninstallDelete]：
 // 该节的 Check 在安装阶段评估，首次安装时数据尚不存在，条目会被永久跳过。
-function HasUserData: Boolean;
+function HasDataIn(const Directory: String): Boolean;
+var
+    Root: String;
 begin
+    Root := AddBackslash(Directory);
     Result :=
-        FileExists(ExpandConstant('{app}\settings.json')) or
-        FileExists(ExpandConstant('{app}\error.log')) or
-        DirExists(ExpandConstant('{app}\XpsCache')) or
-        DirExists(ExpandConstant('{app}\recover')) or
-        DirExists(ExpandConstant('{app}\fastsave'));
+        FileExists(Root + 'settings.json') or
+        FileExists(Root + 'error.log') or
+        FileExists(Root + 'lottery.json') or
+        DirExists(Root + 'XpsCache') or
+        DirExists(Root + 'recover') or
+        DirExists(Root + 'fastsave') or
+        DirExists(Root + 'annotations') or
+        DirExists(Root + 'photos') or
+        DirExists(Root + 'screen') or
+        DirExists(Root + 'temp');
+end;
+
+// 旧版本没有安装范围标记，缺少时按卸载器当前权限判断
+function InstalledInAllUsersMode: Boolean;
+var
+    Mode: AnsiString;
+begin
+    if not LoadStringFromFile(AddBackslash(ExpandConstant('{app}')) + InstallModeFile, Mode) then
+    begin
+        Result := IsAdminInstallMode;
+        Exit;
+    end;
+
+    if Mode = 'allusers' then
+        Result := True
+    else if Mode = 'currentuser' then
+        Result := False
+    else
+        Result := IsAdminInstallMode;
+end;
+
+function DataDirectoryPath(AllUsers: Boolean): String;
+begin
+    if AllUsers then
+        Result := ExpandConstant('{commonappdata}\' + DataDirectoryName)
+    else
+        Result := ExpandConstant('{localappdata}\' + DataDirectoryName);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+    Mode: AnsiString;
+begin
+    if CurStep <> ssPostInstall then
+        Exit;
+
+    if IsAdminInstallMode then
+        Mode := 'allusers'
+    else
+        Mode := 'currentuser';
+    SaveStringToFile(AddBackslash(ExpandConstant('{app}')) + InstallModeFile, Mode, False);
+end;
+
+procedure DeleteDataIn(const Directory: String);
+var
+    Root: String;
+begin
+    Root := AddBackslash(Directory);
+    DelTree(Root + 'XpsCache', True, True, True);
+    DelTree(Root + 'recover', True, True, True);
+    DelTree(Root + 'fastsave', True, True, True);
+    DelTree(Root + 'annotations', True, True, True);
+    DelTree(Root + 'photos', True, True, True);
+    DelTree(Root + 'screen', True, True, True);
+    DelTree(Root + 'temp', True, True, True);
+    DeleteFile(Root + 'settings.json');
+    DeleteFile(Root + 'error.log');
+    DeleteFile(Root + 'lottery.json');
 end;
 
 function InitializeUninstall: Boolean;
+var
+    Question: String;
 begin
     Result := True;
-    DeleteUserDataOnUninstall := HasUserData;
+    UninstallAllUsers := InstalledInAllUsersMode;
+    UninstallDataDirectory := DataDirectoryPath(UninstallAllUsers);
+    DeleteUserDataOnUninstall := HasDataIn(ExpandConstant('{app}')) or HasDataIn(UninstallDataDirectory);
     if not DeleteUserDataOnUninstall then
         Exit;
 
@@ -128,18 +216,20 @@ begin
         Exit;
     end;
 
-    DeleteUserDataOnUninstall := MsgBox('是否删除设置、日志、缓存与自动备份？', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+    if UninstallAllUsers then
+        Question := '是否删除本程序的数据？包括所有用户的设置、日志、缓存、自动备份、批注与相片。'
+    else
+        Question := '是否删除本程序的数据？包括当前用户的设置、日志、缓存、自动备份、批注与相片。';
+    DeleteUserDataOnUninstall := MsgBox(Question, mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
     if (CurUninstallStep = usPostUninstall) and DeleteUserDataOnUninstall then
     begin
-        DelTree(ExpandConstant('{app}\XpsCache'), True, True, True);
-        DelTree(ExpandConstant('{app}\recover'), True, True, True);
-        DelTree(ExpandConstant('{app}\fastsave'), True, True, True);
-        DeleteFile(ExpandConstant('{app}\settings.json'));
-        DeleteFile(ExpandConstant('{app}\error.log'));
+        DeleteDataIn(ExpandConstant('{app}'));
+        DeleteDataIn(UninstallDataDirectory);
+        RemoveDir(UninstallDataDirectory);
     end;
 end;
 
@@ -223,6 +313,14 @@ begin
     Result := True;
 end;
 
+function StartDesktopRuntimeInstaller(const InstallerPath: String; var ResultCode: Integer): Boolean;
+begin
+    if IsAdmin then
+        Result := Exec(InstallerPath, '/install /quiet /norestart', '', SW_SHOW, ewWaitUntilTerminated, ResultCode)
+    else
+        Result := ShellExec('runas', InstallerPath, '/install /quiet /norestart', '', SW_SHOW, ewWaitUntilTerminated, ResultCode);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
     InstallerPath: String;
@@ -247,9 +345,12 @@ begin
 
     if not WizardSilent then
         WizardForm.StatusLabel.Caption := '正在安装 .NET 11 Desktop Runtime……';
-    if not Exec(InstallerPath, '/install /quiet /norestart', '', SW_SHOW, ewWaitUntilTerminated, ResultCode) then
+    if not StartDesktopRuntimeInstaller(InstallerPath, ResultCode) then
     begin
-        Result := '无法启动 .NET 11 Desktop Runtime 安装程序。'#13#10 + '可从以下地址手动安装后再运行：' + ManualDownloadUrl;
+        if IsAdmin then
+            Result := '无法启动 .NET 11 Desktop Runtime 安装程序。可从以下地址手动安装后再运行：' + ManualDownloadUrl
+        else
+            Result := '无法启动 .NET 11 Desktop Runtime 安装程序。当前用户安装需要管理员授权才能安装运行时；可改用自包含安装包，或从以下地址手动安装后再运行：' + ManualDownloadUrl;
         Exit;
     end;
 

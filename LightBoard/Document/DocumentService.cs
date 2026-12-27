@@ -41,7 +41,7 @@ public sealed class DocumentService : IDisposable
 
     private static readonly string[] ImageExtensions = [".bmp", ".gif", ".ico", ".jpg", ".jpeg", ".png", ".tiff"];
 
-    private static readonly string CacheDir = Path.Join(App.AppPath, "XpsCache");
+    private static readonly string CacheDir = Path.Join(App.DataPath, "XpsCache");
     private static readonly ConcurrentDictionary<string, Lazy<Task<(string Path, string? Temp)>>> Converting = new( );
     private readonly string? tempPath;
     private readonly LruCache pageCache = new(PageCacheCapacity);

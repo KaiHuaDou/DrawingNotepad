@@ -64,9 +64,8 @@ public sealed partial class AnnotationBar : Window
         Mode = mode;
         Title = mode == AnnotationBarMode.SlideShow ? "放映批注" : "屏幕批注";
 
-        var pagerVisibility = mode == AnnotationBarMode.SlideShow ? Visibility.Visible : Visibility.Collapsed;
-        LeftPager.Visibility = pagerVisibility;
-        RightPager.Visibility = pagerVisibility;
+        LeftPager.Visibility = PagerVisibility;
+        RightPager.Visibility = PagerVisibility;
 
         // 屏幕批注只剩这一个窗口，进入即接管键盘；放映批注不抢 PowerPoint 的焦点
         ShowActivated = mode != AnnotationBarMode.SlideShow;

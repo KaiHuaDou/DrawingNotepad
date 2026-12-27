@@ -50,8 +50,9 @@ internal static partial class NativeMethods
                     return true;
                 }
             }
-            catch (ArgumentException)
+            catch (ArgumentException e)
             {
+                App.LogMessage($"放映批注：读取放映窗口进程失败：{e.Message}（0x{e.HResult:X8}）");
                 return true;
             }
 
@@ -118,7 +119,7 @@ internal static partial class NativeMethods
         }
 
         var target = "!" + clsid.ToString("B").ToUpperInvariant( );
-        var found = GetRunningObjects(name => string.Equals(name, target, StringComparison.OrdinalIgnoreCase));
+        var found = GetRunningObjects(name => string.Equals(name, target, StringComparison.OrdinalIgnoreCase), out _);
 
         var value = found.Count > 0 ? found[0] : null;
 
@@ -133,9 +134,12 @@ internal static partial class NativeMethods
     /// <summary>
     /// 枚举运行对象表，返回名字满足 <paramref name="match"/> 的 COM 对象；返回的对象由调用方接管
     /// </summary>
-    public static unsafe List<object> GetRunningObjects(Func<string, bool> match)
+    /// <param name="match">条目名称匹配条件</param>
+    /// <param name="enumerated">枚举到的条目总数，无法读取运行对象表时为 -1</param>
+    public static unsafe List<object> GetRunningObjects(Func<string, bool> match, out int enumerated)
     {
         var found = new List<object>( );
+        enumerated = -1;
 
         if (PInvoke.GetRunningObjectTable(0, out var table).Failed || table is null)
         {
@@ -151,10 +155,12 @@ internal static partial class NativeMethods
             _ = PInvoke.CreateBindCtx(0, out context);
 
             var items = new IMoniker[1];
+            var count = 0;
 
             // 一次只取一个，S_FALSE 即枚举到底
             while (monikers.Next(1, items, null) == 0)
             {
+                count++;
                 var moniker = items[0];
                 try
                 {
@@ -171,6 +177,7 @@ internal static partial class NativeMethods
                     }
                     catch (Exception e) when (e is COMException or InvalidCastException)
                     {
+                        App.LogMessage($"放映批注：读取运行对象 {name} 失败：{e.Message}（0x{e.HResult:X8}）");
                         continue;
                     }
 
@@ -184,6 +191,8 @@ internal static partial class NativeMethods
                     _ = Marshal.ReleaseComObject(moniker);
                 }
             }
+
+            enumerated = count;
         }
         finally
         {

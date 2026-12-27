@@ -52,6 +52,9 @@ public partial class MainWindow
         CameraDeviceBox.DropDownOpened += CameraDeviceBoxDropDownOpened;
         CameraFormatBox.SelectionChanged += CameraFormatBoxSelectionChanged;
         CameraBrightnessSlider.ValueChanged += CameraBrightnessValueChanged;
+        CameraBrightnessSlider.MouseMove += CameraBrightnessMouseMove;
+        CameraBrightnessSlider.PreviewMouseLeftButtonDown += CameraBrightnessPreviewMouseLeftButtonDown;
+        CameraBrightnessSlider.PreviewMouseLeftButtonUp += CameraBrightnessPreviewMouseLeftButtonUp;
         CameraRotateButton.Click += CameraRotateClick;
         CameraMirrorButton.Click += CameraMirrorClick;
         CameraFreezeButton.Click += CameraFreezeClick;

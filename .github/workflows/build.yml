@@ -84,7 +84,7 @@ jobs:
             folder: FolderProfileArm64
             runtime: SelfContainedArm64
             suffix: "-arm64"
-            iscc: "-DArm64"
+            iscc: "--define=Arm64"
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
 
@@ -156,6 +156,14 @@ jobs:
               $target,
               [System.IO.Compression.CompressionLevel]::Optimal,
               $false)
+            # 免安装包以 portable 文件声明数据写入程序目录
+            $zip = [System.IO.Compression.ZipFile]::Open($target, [System.IO.Compression.ZipArchiveMode]::Update)
+            try {
+              $stream = $zip.CreateEntry('portable').Open()
+              $stream.Dispose()
+            } finally {
+              $zip.Dispose()
+            }
           }
 
       - name: Upload app
@@ -206,9 +214,9 @@ jobs:
           $prefix = "LightBoard${{ matrix.suffix }}"
           $variants = @(
             @{ out = "$prefix-installer";              extra = @() },
-            @{ out = "$prefix-installer-cv";           extra = @('-DOpenCv') },
-            @{ out = "$prefix-installer-runtime";      extra = @('-DSelfContained') },
-            @{ out = "$prefix-installer-cv-runtime";   extra = @('-DOpenCv', '-DSelfContained') }
+            @{ out = "$prefix-installer-cv";           extra = @('--define=OpenCv') },
+            @{ out = "$prefix-installer-runtime";      extra = @('--define=SelfContained') },
+            @{ out = "$prefix-installer-cv-runtime";   extra = @('--define=OpenCv', '--define=SelfContained') }
           )
           foreach ($variant in $variants) {
             $isccArgs = @($variant.extra)
@@ -216,8 +224,8 @@ jobs:
               $isccArgs += $env:ISCC_DEFINE
             }
             $isccArgs += @(
-              "-DAppVersion=$env:APP_VERSION",
-              "-DAppVersionNumeric=$env:APP_VERSION_NUMERIC",
+              "--define=AppVersion=$env:APP_VERSION",
+              "--define=AppVersionNumeric=$env:APP_VERSION_NUMERIC",
               "--output-dir=LightBoard.Installer\Output\$($variant.out)",
               "LightBoard.Installer\LightBoard.iss"
             )

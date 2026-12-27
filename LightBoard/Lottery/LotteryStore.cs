@@ -7,11 +7,11 @@ using System.Text.Json.Serialization;
 namespace LightBoard;
 
 /// <summary>
-/// 集合模式的数据集与选中项，保存在程序目录的 lottery.json
+/// 集合模式的数据集与选中项，保存在数据目录的 lottery.json
 /// </summary>
 internal static class LotteryStore
 {
-    internal static readonly string FilePath = Path.Join(App.AppPath, "lottery.json");
+    internal static readonly string FilePath = Path.Join(App.DataPath, "lottery.json");
 
     internal static LotteryState Load( )
     {

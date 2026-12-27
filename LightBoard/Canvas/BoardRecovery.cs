@@ -29,7 +29,7 @@ internal static class BoardRecovery
     /// </summary>
     public static string? FindLatest( )
     {
-        return FindLatest(Path.Join(App.AppPath, "recover"));
+        return FindLatest(Path.Join(App.DataPath, "recover"));
     }
 
     internal static string? FindLatest(string directory)
@@ -56,7 +56,7 @@ internal static class BoardRecovery
         }
 
         Write(
-            Path.Join(App.AppPath, "recover", $"{DateTime.Now:yyyyMMdd-HHmmss}.lbf"),
+            Path.Join(App.DataPath, "recover", $"{DateTime.Now:yyyyMMdd-HHmmss}.lbf"),
             BoardState.SnapshotPages( ),
             BoardState.Underlay);
     }
@@ -77,7 +77,7 @@ internal static class BoardRecovery
         }
 
         savedRevision = BoardState.Revision;
-        var path = Path.Join(App.AppPath, "recover", $"{DateTime.Now:yyyyMMdd-HHmmss}.lbf");
+        var path = Path.Join(App.DataPath, "recover", $"{DateTime.Now:yyyyMMdd-HHmmss}.lbf");
         var pages = BoardState.SnapshotPages( );
 
         Task.Run(( ) => Write(path, ClonePages(pages), BoardState.Underlay));

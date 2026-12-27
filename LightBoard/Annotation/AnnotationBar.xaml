@@ -236,7 +236,7 @@
             </Grid>
         </Border>
         <Border x:Name="LeftPager"
-                Margin="20,0,0,20" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                Margin="20,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                 Panel.ZIndex="64"
                 Style="{StaticResource ContainerStyle}">
             <StackPanel Orientation="Horizontal">
@@ -248,7 +248,7 @@
             </StackPanel>
         </Border>
         <Border x:Name="RightPager"
-                Margin="0,0,20,20" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,20,0" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Panel.ZIndex="64"
                 Style="{StaticResource ContainerStyle}">
             <StackPanel Orientation="Horizontal">

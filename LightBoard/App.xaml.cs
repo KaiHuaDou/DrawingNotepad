@@ -13,6 +13,8 @@ public partial class App : Application, ISingleInstance
 {
     public static readonly string AppPath = Path.GetDirectoryName(Environment.ProcessPath)!;
 
+    public static string DataPath { get; } = AppDataPaths.Resolve(AppPath);
+
     public static string? PendingOpen { get; set; }
 
     public static class Program
@@ -34,47 +36,22 @@ public partial class App : Application, ISingleInstance
         }
     }
 
-    // %TEMP% 不可写时 Ookii TaskDialog 与文档渲染会失败，改用程序目录下的临时目录
+    // %TEMP% 不可写时 Ookii TaskDialog 与文档渲染会失败，改用数据目录下的临时目录
     private static void UseWritableTempDirectory( )
     {
-        if (CanWrite(Path.GetTempPath( )))
+        if (AppDataPaths.CanWriteDirectory(Path.GetTempPath( )))
         {
             return;
         }
 
-        var directory = Path.Join(AppPath, "temp");
-        if (!CanWrite(directory))
+        var directory = Path.Join(DataPath, "temp");
+        if (!AppDataPaths.CanWriteDirectory(directory))
         {
             return;
         }
 
         Environment.SetEnvironmentVariable("TMP", directory);
         Environment.SetEnvironmentVariable("TEMP", directory);
-    }
-
-    private static bool CanWrite(string directory)
-    {
-        var file = Path.Join(directory, Path.GetRandomFileName( ));
-        try
-        {
-            Directory.CreateDirectory(directory);
-            using FileStream stream = new(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            return true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            return false;
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(file);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-            }
-        }
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -93,7 +70,7 @@ public partial class App : Application, ISingleInstance
 
     public static void LogException(Exception e)
     {
-        LogMessage($"{e.Message}\n{e.StackTrace}");
+        LogMessage($"{e.GetType( ).Name} 0x{e.HResult:X8}\n{e.Message}\n{e.StackTrace}");
     }
 
     /// <summary>
@@ -103,7 +80,7 @@ public partial class App : Application, ISingleInstance
     {
         try
         {
-            File.AppendAllText(Path.Join(AppPath, "error.log"), $"\nTime:{DateTime.Now:yyyy-MM-dd HH:mm:ss}\n{message}\n");
+            File.AppendAllText(Path.Join(DataPath, "error.log"), $"\nTime:{DateTime.Now:yyyy-MM-dd HH:mm:ss}\n{message}\n");
         }
         catch { }
     }

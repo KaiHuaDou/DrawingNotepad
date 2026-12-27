@@ -29,7 +29,7 @@ internal static class CameraPhoto
 
         try
         {
-            var directory = Path.Join(App.AppPath, "photos");
+            var directory = Path.Join(App.DataPath, "photos");
             Directory.CreateDirectory(directory);
             var path = Path.Join(directory, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}.png");
             File.WriteAllBytes(path, bytes);

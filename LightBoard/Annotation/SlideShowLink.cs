@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 using LightBoard.External;
@@ -21,15 +20,14 @@ internal sealed record SlideShowStart(int Slide, int Count, string FilePath);
 /// 与运行中的 PowerPoint 的连接：订阅放映事件、翻页与结束放映。
 /// 事件在 PowerPoint 的 COM 线程到达，订阅方自行切到 UI 线程
 /// </summary>
-internal sealed class SlideShowLink : IDisposable
+internal sealed partial class SlideShowLink : IDisposable
 {
-    private const int CallRejected = unchecked((int) 0x80010001);
-    private const int RetryLater = unchecked((int) 0x8001010A);
-
     private Application? application;
     private SlideShowWindow? showWindow;
     private bool reportedMiss;
     private bool reportedEmpty;
+    private bool reportedNoObject;
+    private bool reportedSubscription;
 
     // NetOffice 的 Application 代理 Dispose 时会调 Quit，会关掉用户正在用的 PowerPoint
     static SlideShowLink( )
@@ -67,16 +65,16 @@ internal sealed class SlideShowLink : IDisposable
             return true;
         }
 
-        var comObject = PowerPointInstance.Find( );
-        if (comObject is null)
+        var lookup = PowerPointInstance.Find( );
+        if (lookup.Application is null)
         {
-            ReportMiss( );
+            ReportMiss(lookup);
             return false;
         }
 
         reportedMiss = false;
 
-        var running = new Application(null, comObject);
+        var running = new Application(null, lookup.Application);
 
         try
         {
@@ -84,9 +82,16 @@ internal sealed class SlideShowLink : IDisposable
             running.SlideShowNextSlideEvent += SlideShowAdvanced;
             running.SlideShowEndEvent += SlideShowEnded;
             application = running;
+            reportedSubscription = false;
         }
-        catch (COMException)
+        catch (COMException e)
         {
+            if (!reportedSubscription)
+            {
+                reportedSubscription = true;
+                Note($"订阅放映事件失败：{e.Message}（0x{e.HResult:X8}）");
+            }
+
             running.Dispose( );
             return false;
         }
@@ -121,9 +126,16 @@ internal sealed class SlideShowLink : IDisposable
         showWindow = ShowWindowFromCollection( );
         if (showWindow is null)
         {
-            Note("有放映窗口，但 COM 取不到放映对象");
+            if (!reportedNoObject)
+            {
+                reportedNoObject = true;
+                Note("有放映窗口，但 COM 取不到放映对象");
+            }
+
             return false;
         }
+
+        reportedNoObject = false;
 
         if (TryReadShow( ) is not { } start)
         {
@@ -145,49 +157,6 @@ internal sealed class SlideShowLink : IDisposable
         {
             Report(e, "读取放映窗口集合失败");
             return null;
-        }
-    }
-
-    // 连接失败对外是静默的：PowerPoint 在跑却连不上时留一条记录，便于定位
-    private void ReportMiss( )
-    {
-        if (reportedMiss)
-        {
-            return;
-        }
-
-        try
-        {
-            if (Process.GetProcessesByName("POWERPNT").Length == 0)
-            {
-                return;
-            }
-        }
-        catch (InvalidOperationException)
-        {
-            return;
-        }
-
-        reportedMiss = true;
-        Note("PowerPoint 正在运行，但运行对象表里没有可连接的条目");
-    }
-
-    private static void Note(string message)
-    {
-        App.LogMessage($"放映批注：{message}");
-    }
-
-    // 忙时的拒绝调用不算故障：PowerPoint 进放映或读盘期间会短暂拒绝跨进程调用
-    private static bool IsBusy(COMException e)
-    {
-        return e.ErrorCode is CallRejected or RetryLater;
-    }
-
-    private static void Report(COMException e, string message)
-    {
-        if (!IsBusy(e))
-        {
-            Note($"{message}：{e.Message}");
         }
     }
 
@@ -214,7 +183,10 @@ internal sealed class SlideShowLink : IDisposable
             // 静态构造已关闭自动退出，这里的 Dispose 只释放代理
             running.Dispose( );
         }
-        catch (COMException) { }
+        catch (COMException e)
+        {
+            Note($"释放 PowerPoint 失败：{e.Message}（0x{e.HResult:X8}）");
+        }
     }
 
     /// <summary>
@@ -238,7 +210,7 @@ internal sealed class SlideShowLink : IDisposable
         }
         catch (COMException e)
         {
-            Note($"连接已失效：{e.Message}");
+            Note($"连接已失效：{e.Message}（0x{e.HResult:X8}）");
             return false;
         }
     }
@@ -258,6 +230,27 @@ internal sealed class SlideShowLink : IDisposable
         Run(static view => view.Exit( ));
     }
 
+    /// <summary>
+    /// 打开 PowerPoint 放映视图中的“查看所有幻灯片”屏幕
+    /// </summary>
+    public void ShowSlideNavigation( )
+    {
+        var window = showWindow;
+        if (window is null)
+        {
+            return;
+        }
+
+        try
+        {
+            window.SlideNavigation.Visible = true;
+        }
+        catch (COMException e)
+        {
+            Report(e, "打开查看所有幻灯片失败");
+        }
+    }
+
     // COM 调用必须在创建代理的线程上：这里都在 UI 线程，PowerPoint 忙碌时只阻塞这一帧
     private void Run(Action<SlideShowView> action)
     {
@@ -271,8 +264,9 @@ internal sealed class SlideShowLink : IDisposable
         {
             action(window.View);
         }
-        catch (COMException)
+        catch (COMException e)
         {
+            Note($"执行放映命令失败：{e.Message}（0x{e.HResult:X8}）");
             showWindow = null;
             Ended?.Invoke(this, EventArgs.Empty);
         }
@@ -311,8 +305,9 @@ internal sealed class SlideShowLink : IDisposable
         {
             SlideChanged?.Invoke(this, window.View.CurrentShowPosition);
         }
-        catch (COMException)
+        catch (COMException e)
         {
+            Note($"读取放映页码失败：{e.Message}（0x{e.HResult:X8}）");
             showWindow = null;
             Ended?.Invoke(this, EventArgs.Empty);
         }
@@ -333,8 +328,9 @@ internal sealed class SlideShowLink : IDisposable
                 return;
             }
         }
-        catch (COMException)
+        catch (COMException e)
         {
+            Note($"判断放映归属失败：{e.Message}（0x{e.HResult:X8}）");
         }
 
         showWindow = null;

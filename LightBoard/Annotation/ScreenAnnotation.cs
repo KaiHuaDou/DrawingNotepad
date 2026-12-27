@@ -7,7 +7,7 @@ namespace LightBoard;
 
 /// <summary>
 /// 屏幕批注：进入时隐藏主窗口，在它所在的显示器上铺开批注栏；退出时还原。
-/// 墨迹随本实例留存，退出程序时另存一份到 screen 文件夹
+/// 墨迹随本实例留存，退出程序时另存一份到数据目录的 screen 文件夹
 /// </summary>
 internal static class ScreenAnnotation
 {
@@ -58,7 +58,7 @@ internal static class ScreenAnnotation
     }
 
     /// <summary>
-    /// 把本实例的屏幕批注存到程序目录的 screen 文件夹，文件名取保存时间；没有墨迹时忽略
+    /// 把本实例的屏幕批注存到数据目录的 screen 文件夹，文件名取保存时间；没有墨迹时忽略
     /// </summary>
     public static void Save( )
     {
@@ -68,7 +68,7 @@ internal static class ScreenAnnotation
             return;
         }
 
-        var path = Path.Join(App.AppPath, "screen", $"{DateTime.Now:yyyyMMdd-HHmmss}.isf");
+        var path = Path.Join(App.DataPath, "screen", $"{DateTime.Now:yyyyMMdd-HHmmss}.isf");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
         using var stream = File.Create(path);
