@@ -145,7 +145,7 @@ public class PalmEraseTests
     }
 
     [Fact]
-    public void PalmUpWithFingerRemaining_LeavesToolErase( )
+    public void PalmUpWithFarFingerRemaining_KeepsFingerSession( )
     {
         StaTest.Run(( ) =>
         {
@@ -159,8 +159,10 @@ public class PalmEraseTests
 
             var sessions = host.Canvas.CaptureDebugSnapshot( ).Sessions;
             Assert.DoesNotContain(sessions, s => s.Position.IsPalmErase);
-            Assert.Single(sessions, s => s.Position.IsToolErase);
-            Assert.True(host.Canvas.EraserActive);
+            var remaining = Assert.Single(sessions);
+            Assert.Equal(BehaviorKind.Primary, remaining.Position.Kind);
+            Assert.Equal(SessionPhase.Pending, remaining.Position.Phase);
+            Assert.False(host.Canvas.EraserActive);
 
             finger.Up(host.Target, P2);
             Assert.True(SessionAssert.Idle(host.Canvas));
@@ -212,7 +214,7 @@ public class PalmEraseTests
             var firstWidth = host.Canvas.Eraser.Diameter;
 
             palm.Up(host.Target, P1);
-            Assert.Single(host.Canvas.CaptureDebugSnapshot( ).Sessions, s => s.Position.IsToolErase);
+            Assert.Single(host.Canvas.CaptureDebugSnapshot( ).Sessions, s => s.Position.Kind == BehaviorKind.Primary);
 
             var second = new Size(700, 500);
             host.Device( ).Down(host.Target, new Point(900, 300), second);
@@ -396,6 +398,24 @@ public class PalmEraseTests
 
             Assert.True(SessionAssert.PalmErase(host.Canvas));
             Assert.Contains(originStroke, host.Canvas.Strokes);
+        });
+    }
+
+    [Fact]
+    public void PalmDiameter_IgnoresContactHeight( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var shortHost = new TouchHost( );
+            using var tallHost = new TouchHost( );
+            var shortPalm = shortHost.Device( );
+            var tallPalm = tallHost.Device( );
+
+            shortPalm.Down(shortHost.Target, P1, new Size(200, 101));
+            tallPalm.Down(tallHost.Target, P1, new Size(200, 1000));
+
+            Assert.Equal(shortHost.Canvas.Eraser.Diameter, tallHost.Canvas.Eraser.Diameter, 0.5);
+            Assert.True(shortHost.Canvas.Eraser.Diameter >= shortHost.Canvas.options.Eraser.PalmMinDiameter);
         });
     }
 

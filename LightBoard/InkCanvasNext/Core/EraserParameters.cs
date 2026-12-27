@@ -26,7 +26,7 @@ public sealed record EraserParameters
     } = PalmExtraDefault;
 
     /// <summary>
-    /// 面积掌擦的基础直径，视口 DIP；实际直径按接触区域对角线分档放大
+    /// 面积掌擦的基础直径，视口 DIP；实际直径按手掌簇包围盒对角线分档放大，包围盒只考虑触点宽度
     /// </summary>
     public double PalmBaseDiameter
     {

@@ -34,7 +34,7 @@ public partial class InkCanvasNext
 
         if (EraserCommitted)
         {
-            return AdmitActiveEraser(id, contact);
+            return AdmitActiveEraser(id, contact, canvasPos);
         }
 
         if (Snapshot.IsShape
@@ -57,7 +57,7 @@ public partial class InkCanvasNext
             if (Snapshot.IsAreaErase && sessions.Count > 0)
             {
                 EnterEraserCommit( );
-                return AdmitActiveEraser(id, contact);
+                return AdmitActiveEraser(id, contact, canvasPos);
             }
 
             return StartTask(id, contact, canvasPos);
@@ -100,10 +100,10 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 橡皮已进入 Active：新触点并入邻近橡皮组的最近触点所在组，超过阈值新建独立橡皮组；
-    /// 手掌只并入活动橡皮组，没有时才新建掌擦组
+    /// 橡皮已进入 Active：阈值内并入最近的擦除组；阈值外的手指按当前工具另起普通会话，
+    /// 阈值外的手掌另起掌擦组
     /// </summary>
-    private PointerAdmission AdmitActiveEraser(int id, TouchContact contact)
+    private PointerAdmission AdmitActiveEraser(int id, TouchContact contact, Point canvasPos)
     {
         if (contact.IsPalm)
         {
@@ -128,7 +128,7 @@ public partial class InkCanvasNext
             return AttachPointer(owner, id);
         }
 
-        return StartEraserSession(id, contact, SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool));
+        return StartTask(id, contact, canvasPos);
     }
 
     private PointerAdmission StartEraserSession(int id, TouchContact contact, SessionPosition position)

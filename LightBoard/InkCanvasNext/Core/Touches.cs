@@ -206,7 +206,7 @@ internal static class TouchContacts
     }
 
     /// <summary>
-    /// 橡皮包络圆：视口坐标下的质心与覆盖各触点接触区的最远距离；
+    /// 橡皮包络圆：视口坐标下的质心与覆盖各触点横向接触区的最大距离，半径取触点宽度的一半；
     /// 最多统计前 20 个触点，尺寸不可用的触点按零尺寸处理
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -233,7 +233,7 @@ internal static class TouchContacts
 
             positions[count] = contact.Position;
             radii[count] = TouchContact.IsUsableSize(contact.Size)
-                ? Math.Max(contact.Size.Width, contact.Size.Height) / 2
+                ? contact.Size.Width / 2
                 : 0;
             sumX += contact.Position.X;
             sumY += contact.Position.Y;

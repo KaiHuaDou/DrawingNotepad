@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -149,7 +149,7 @@ public partial class InkCanvasNext
         SessionPosition? to,
         bool multiEntry)
     {
-        if (from.Position.IsToolErase && (to is null || !to.Value.IsToolErase))
+        if (from.Position.IsToolErase && (to?.IsToolErase != true))
         {
             ReleaseStrokeEraser(from);
         }

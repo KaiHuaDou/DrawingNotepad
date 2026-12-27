@@ -28,7 +28,7 @@ internal readonly record struct PalmGeometry(
     private const double DiagonalFallbackRatio = 3.5;
 
     /// <summary>
-    /// 手掌簇的包围盒，尺寸参与边界计算
+    /// 手掌簇的包围盒：横向按触点宽度的一半外扩，纵向只取触点位置，不使用触点高度
     /// </summary>
     internal static (double Width, double Height) Box(IReadOnlyList<TouchContact> contacts)
     {
@@ -40,11 +40,10 @@ internal readonly record struct PalmGeometry(
         foreach (var contact in contacts)
         {
             var halfWidth = contact.Size.Width / 2;
-            var halfHeight = contact.Size.Height / 2;
             minX = Math.Min(minX, contact.Position.X - halfWidth);
             maxX = Math.Max(maxX, contact.Position.X + halfWidth);
-            minY = Math.Min(minY, contact.Position.Y - halfHeight);
-            maxY = Math.Max(maxY, contact.Position.Y + halfHeight);
+            minY = Math.Min(minY, contact.Position.Y);
+            maxY = Math.Max(maxY, contact.Position.Y);
         }
 
         return (maxX - minX, maxY - minY);

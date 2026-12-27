@@ -59,8 +59,8 @@
 | 掌擦 | 触点尺寸超过阈值、靠近已有手掌或面积和超过阈值而记为手掌的触点激活的擦除会话（`EraseSource.Palm`），使用手掌簇面积分档直径与包络直径 |
 | 多指擦 | 手指数量达到 `PalmEraseFingers`（默认 5）且满足并拢或擦除工具条件后激活的擦除；与掌擦共用 `EraseSource.Palm` 与参数，无手掌触点时按触点包络与 `EraserDiameter` 取直径 |
 | 手掌簇 | 掌擦中以最后落下的手掌为种子、按 `PalmMergeDistance` 连通的触点集合（`PalmCluster`） |
-| 包络圆 | 覆盖擦除组触点接触区的圆，由质心与最远接触距离构成（`GetEnvelopeCircle`） |
-| 面积分档直径 | 掌擦圆按手掌簇包围盒对角线落入分档后乘 `PalmBaseDiameter` 的直径 |
+| 包络圆 | 覆盖擦除组触点接触区的圆，由质心与最远接触距离构成，接触半径只取触点宽度的一半（`GetEnvelopeCircle`） |
+| 面积分档直径 | 掌擦圆按手掌簇包围盒对角线落入分档后乘 `PalmBaseDiameter` 的直径，包围盒只使用触点宽度 |
 | 面积擦 | 用圆形命中测试器按区域擦除（`Eraser`，模式 `EraseArea`） |
 | 笔画擦 | `EraseStroke` 模式下沿轨迹命中的笔画先透明度减半，抬手删除（`StrokeEraser`） |
 | 线擦圆环 | 笔画擦期间显示的 20 视口 DIP 圆环（`LineEraserMark`） |

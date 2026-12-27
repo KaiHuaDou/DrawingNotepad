@@ -292,10 +292,10 @@ Preview 输入
 5. `CoordinationGroup` 存在：与组内触点并拢则 `AttachPointer`，否则返回空；
 6. 其余 `StartTask`。
 
-`AdmitActiveEraser`：
+`AdmitActiveEraser(id, contact, canvasPos)`：
 
-- 手掌触点：`TryFindNearbyActiveEraser` 在 Active 的 `Erase` 会话中查找距离不超过 `PalmMergeDistance` 的最近触点，命中则并入该会话，否则新建 `Erase(Active, Palm)` 会话；
-- 其他触点：`TryFindNearestContact` 在所有 `Erase` 会话中查找最近触点，命中则并入，否则新建 `Erase(Active, Tool)` 会话；
+- 手掌触点：`TryFindNearestEraserContact` 在 Active 的 `Erase` 会话中查找距离不超过 `PalmMergeDistance` 的最近触点，命中则并入该会话，否则新建 `Erase(Active, Palm)` 会话；
+- 其他触点：`TryFindNearestEraserContact` 在所有 `Erase` 会话中查找最近触点，命中则并入；阈值外调用 `StartTask` 按当前 `Snapshot` 新建会话，当前工具为擦除时进入工具擦除，否则按工具进入主操作或选区；
 - 两个查询共享 `TryFindNearestEraserContact(position, activeOnly, out owner)`，候选包含手指与手掌触点，阈值为 `PalmMergeDistance`；
 - `StartEraserSession` 新建会话、`StartSession` 后 `CaptureAll`。
 
@@ -538,9 +538,9 @@ Preview 输入
 **手掌几何**：
 
 - `BuildPalmCluster`：取 `contacts.Values` 中最后一个手掌触点为种子，加入 `erase.PalmCluster`；反复把距簇内任一成员不超过 `PalmMergeDistance` 的手掌触点加入，直到没有变化；
-- `GetPalmBox(PalmCluster)`：以每个手掌触点位置与尺寸的一半计算轴平行并集包围盒，返回宽高；
+- `GetPalmBox(PalmCluster)`：横向按触点位置与宽度的一半、纵向只按触点位置计算轴平行并集包围盒，返回宽高，不使用触点高度；
 - `diagonal = sqrt(width² + height²)`；`PalmRatio(diagonal)` 分档：`< 300` 取 `1.5`，`< 720` 取 `2.2`，`< 1000` 取 `2.85`，其余取 `3.5`；屏幕宽度超过 `PalmLargeScreenWidth`（3000 物理像素）时档位乘 `PalmLargeScreenRatio`（0.8）；
-- `GetEnvelopeCircle(contacts)`：按触点顺序取最多 20 个触点，计算位置与尺寸；`Position` 取全部所选触点的位置平均为视口质心；可用尺寸（20 ~ 2000）取 `Math.Max(Width, Height) / 2` 为触点半径，不可用尺寸按半径 0；半径为质心到各触点 `Distance + 半径` 的最大值；
+- `GetEnvelopeCircle(contacts)`：按触点顺序取最多 20 个触点，计算位置与尺寸；`Position` 取全部所选触点的位置平均为视口质心；可用尺寸（20 ~ 2000）取 `Width / 2` 为触点半径，不使用高度；不可用尺寸按半径 0；半径为质心到各触点 `Distance + 半径` 的最大值；
 - `GetPalmGeometry`：`PalmCluster` 为空返回默认；用 `GetPalmBox(PalmCluster)`、`GetEnvelopeCircle(contacts)`（全部会话触点）、`TranslatePoint(center, InnerCanvas)` 算出内容质心；`area = PalmBaseDiameter * ratio`，`envelope = radius * 2 + PalmExtra`，`raw = Clamp(Max(area, envelope), PalmMinDiameter, DiameterMax)`；`ClusterSignature = GetContactSignature(contacts)`；
 - `ResolvePalmDiameter(erase, geometry)`：从 `AreaCycleStart` 起经过时间不超过 `PalmSizeAdjustDuration` 时写 `erase.FrozenPalmDiameter = geometry.RawDiameter`，否则保持已冻结值；
 - `GetContactSignature(contacts)`：按 `contacts.Count`、各触点 id 与 `Kind` 计算哈希；`GetEnvelopeCircle` 与 `GetCanvasCenter` 都最多使用前 20 个触点。
@@ -749,7 +749,7 @@ InkCanvasNext（UserControl）
 4. **独占资源**：`ViewTransform` 占用 `ViewOwner`、`SelectionTransform` 占用 `SelectionOwner`；共享写 `Primary` / `Erase` 不占槽；
 5. **最后会话结算**：视图与选区会话期间不补画布余量、不刷新边缘提示；最后一个会话退出时统一 `ApplyModeToEditing`、`ApplyPendingRebase`、`ApplyView` 与 `UpdateEdgeHints`；
 6. **捕获重入**：批量释放捕获期间 `releasingCaptures` 抑制 `LostTouchCapture` 重入；
-7. **多指橡皮**：`EraserCommitted` 在任意 `Erase(Active)` 进入时置位；全部触点抬起清协作状态；进入 Active 时同会话多触点按 `PalmMergeDistance` 拆分；后续新触点按最近触点并入已有擦除组，或在 `AdmitActiveEraser` 中新建 `Erase(Active, Tool)`；
+7. **多指橡皮**：`EraserCommitted` 在任意 `Erase(Active)` 进入时置位；全部触点抬起清协作状态；进入 Active 时同会话多触点按 `PalmMergeDistance` 拆分；后续新触点在阈值内并入已有擦除组，阈值外的手指交给 `StartTask` 按当前工具新建会话，阈值外的手掌另起掌擦组；
 8. **手掌**：手掌触点来自真实触摸尺寸与聚类；`UsesEraserCycle` 区分 Palm 与 Tool 擦除；手掌面积直径与包络直径取大者并限制到 `[PalmMinDiameter, EraserParameters.DiameterMax]`；直径在 `PalmSizeAdjustDuration` 内调整，之后冻结；手掌簇成员签名变化时在新中心 `Rebase`；
 9. **图章**：图章动作只在 `Primary` 会话抬手位置写入；`IsStampStart` 在存在目标时允许图章触点在其他会话存活时新建独立 `Primary`；多指手势、迁入 `CustomPipeline`、退出 `Primary` 时清 `StampArmed`；
 10. **自绘标志**：进入自绘主操作必须经 `EnterCustomPrimaryPipeline` 设置 `primary.CustomPipeline = true`；

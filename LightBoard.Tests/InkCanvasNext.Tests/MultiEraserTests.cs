@@ -417,8 +417,18 @@ public class MultiEraserTests
 
             var extra = host.Device( );
             extra.Down(host.Target, new Point(b2.X + spacing * 2.5, b2.Y));
-            Assert.Equal(3, EraseSessions(host.Canvas).Length);
-            Assert.All(EraseSessions(host.Canvas), session => Assert.True(session.Eraser is { Active: true }));
+            var all = host.Canvas.CaptureDebugSnapshot( ).Sessions;
+            var eraseSessions = all.Where(session => session.Position.Kind == BehaviorKind.Erase).ToArray( );
+            Assert.Equal(2, eraseSessions.Length);
+            Assert.All(eraseSessions, session => Assert.True(session.Eraser is { Active: true }));
+            var extraSession = Assert.Single(all, session => session.Position.Kind != BehaviorKind.Erase);
+            Assert.Equal(
+                mode == "Select" ? BehaviorKind.SelectionTransform : BehaviorKind.Primary,
+                extraSession.Position.Kind);
+            if (extraSession.Position.Kind == BehaviorKind.Primary)
+            {
+                Assert.Equal(SessionPhase.Pending, extraSession.Position.Phase);
+            }
         });
     }
 
@@ -460,7 +470,7 @@ public class MultiEraserTests
     [InlineData("Stamp")]
     [InlineData("Highlighter")]
     [InlineData("Laser")]
-    public void Mode_PalmContact_ActivatesEraser_AndFarFingerCreatesSecond(string mode)
+    public void Mode_PalmContact_ActivatesEraser_AndFarFingerFollowsTool(string mode)
     {
         StaTest.Run(( ) =>
         {
@@ -477,9 +487,88 @@ public class MultiEraserTests
             var finger = host.Device( );
             finger.Down(host.Target, TestPoints.FarFrom(host, P1));
 
-            var sessions = EraseSessions(host.Canvas);
-            Assert.Equal(2, sessions.Length);
-            Assert.All(sessions, session => Assert.True(session.Eraser is { Active: true }));
+            var all = host.Canvas.CaptureDebugSnapshot( ).Sessions;
+            var erase = Assert.Single(all, session => session.Position.Kind == BehaviorKind.Erase);
+            Assert.True(erase.Position.IsPalmErase);
+            Assert.True(erase.Eraser is { Active: true });
+            var extra = Assert.Single(all, session => session.Position.Kind != BehaviorKind.Erase);
+            Assert.Equal(
+                mode == "Select" ? BehaviorKind.SelectionTransform : BehaviorKind.Primary,
+                extra.Position.Kind);
+            if (extra.Position.Kind == BehaviorKind.Primary)
+            {
+                Assert.Equal(SessionPhase.Pending, extra.Position.Phase);
+            }
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PalmEraser_Active_FarFingerInk_WritesStroke(bool highlighter)
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var attributes = host.Canvas.DrawingAttributes.DrawingAttributes;
+            attributes.IsHighlighter = highlighter;
+            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { DrawingAttributes = attributes };
+            host.Device( ).Down(host.Target, P1, new Size(320, 240));
+
+            var far = new Point(P1.X + host.Canvas.options.PalmMergeDistance * 2, P1.Y);
+            var finger = host.Device( );
+            finger.Down(host.Target, far);
+            var end = TestPoints.BeyondDisplacement(host, far);
+            finger.Move(host.Target, end);
+            finger.Up(host.Target, end);
+
+            var stroke = Assert.Single(host.Canvas.Strokes);
+            Assert.Equal(highlighter, stroke.DrawingAttributes.IsHighlighter);
+            Assert.Single(EraseSessions(host.Canvas));
+        });
+    }
+
+    [Fact]
+    public void PalmEraser_Active_FarFingerShape_CommitsShape( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            host.Shape = ShapeKind.Line;
+            host.Device( ).Down(host.Target, P1, new Size(320, 240));
+
+            var far = new Point(P1.X + host.Canvas.options.PalmMergeDistance * 2, P1.Y);
+            var end = TestPoints.BeyondDisplacement(host, far);
+            var finger = host.Device( );
+            finger.Down(host.Target, far);
+            finger.Move(host.Target, end);
+            finger.Up(host.Target, end);
+
+            var stroke = Assert.Single(host.Canvas.Strokes);
+            Assert.Equal(2, stroke.StylusPoints.Count);
+            Assert.Single(EraseSessions(host.Canvas));
+        });
+    }
+
+    [Fact]
+    public void PalmEraser_Active_FarFingerLaser_StartsTrail( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            host.Mode = InkCanvasNextMode.Laser;
+            host.Device( ).Down(host.Target, P1, new Size(320, 240));
+
+            var far = new Point(P1.X + host.Canvas.options.PalmMergeDistance * 2, P1.Y);
+            var end = TestPoints.BeyondDisplacement(host, far);
+            var finger = host.Device( );
+            finger.Down(host.Target, far);
+            finger.Move(host.Target, end);
+            finger.Up(host.Target, end);
+
+            Assert.Empty(host.Canvas.Strokes);
+            Assert.True(host.Canvas.Laser.VisualCount > 0);
+            Assert.Single(EraseSessions(host.Canvas));
         });
     }
 
@@ -540,7 +629,7 @@ public class MultiEraserTests
                     (Position: secondPoint, Size: fingerSize),
                     (Position: palmPoint, Size: palmSize)
                 }
-                .Max(contact => (contact.Position - center).Length + Math.Max(contact.Size.Width, contact.Size.Height) / 2);
+                .Max(contact => (contact.Position - center).Length + contact.Size.Width / 2);
             var expected = Math.Clamp(
                 radius * 2 + host.Canvas.options.Eraser.PalmExtra,
                 host.Canvas.options.Eraser.PalmMinDiameter,
@@ -582,7 +671,7 @@ public class MultiEraserTests
             using var host = new TouchHost( );
             host.Mode = InkCanvasNextMode.EraseArea;
             var gap = host.Canvas.options.PalmMergeDistance * 0.5;
-            var contactSize = new Size(40, 40);
+            var contactSize = new Size(40, 180);
             var first = host.Device( );
             first.Down(host.Target, P1, contactSize);
             var moved = TestPoints.BeyondDisplacement(host, P1);
@@ -599,7 +688,7 @@ public class MultiEraserTests
                     (Position: moved, Size: contactSize),
                     (Position: secondPoint, Size: contactSize)
                 }
-                .Max(contact => (contact.Position - center).Length + Math.Max(contact.Size.Width, contact.Size.Height) / 2);
+                .Max(contact => (contact.Position - center).Length + contact.Size.Width / 2);
             var expected = Math.Clamp(
                 Math.Max(
                     host.Canvas.EraserDiameter,
