@@ -49,6 +49,7 @@ public partial class MainWindow : Window
 
         ApplyToolbarScale( );
         ApplyToolLabelVisibility( );
+        ApplyEraseStrokeButtonVisibility( );
 
         CanvasNext = new InkCanvasNext.InkCanvasNext(CanvasViewport.CanvasSize, CanvasViewport.InitialOffset, SettingsStore.Current.CreateCanvasOptions( ))
         {

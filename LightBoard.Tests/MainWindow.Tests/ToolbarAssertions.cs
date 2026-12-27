@@ -58,6 +58,7 @@ internal static class ToolbarAssertions
             {
                 Assert.Equal(shape && tool.ShapeKind == shapeKind, window.ShapeBar.RadioOf(shapeKind).IsChecked == true);
             }
+
             Assert.Equal(tool.Mode == InkCanvasNextMode.EraseStroke, window.EraseStrokeRadio.IsChecked == true);
             Assert.Equal(tool.Mode == InkCanvasNextMode.EraseArea, window.EraseAreaRadio.IsChecked == true);
             Assert.Equal(tool.Mode == InkCanvasNextMode.Select, window.SelectRadio.IsChecked == true);

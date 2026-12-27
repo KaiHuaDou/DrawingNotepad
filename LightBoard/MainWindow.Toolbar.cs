@@ -139,6 +139,13 @@ public partial class MainWindow
         resources["ToolIconSize"] = showLabel ? ToolIconSizeWithLabel : ToolIconSizeWithoutLabel;
     }
 
+    private static void ApplyEraseStrokeButtonVisibility( )
+    {
+        Application.Current.Resources["EraseStrokeButtonVisibility"] = SettingsStore.Current.EffectiveShowEraseStrokeButton
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
     /// <summary>
     /// 帮助模式强制打开按钮标签，关闭帮助后按用户设置还原
     /// </summary>

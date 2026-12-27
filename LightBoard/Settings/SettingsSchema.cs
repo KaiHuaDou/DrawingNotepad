@@ -199,6 +199,10 @@ internal static class SettingsSchema
                     s => s.EffectiveShowToolLabel,
                     s => s.ShowToolLabel,
                     (s, v) => s with { ShowToolLabel = v }),
+                new SettingsToggle("显示线擦按钮", nameof(LightBoardSettings.ShowEraseStrokeButton),
+                    s => s.EffectiveShowEraseStrokeButton,
+                    s => s.ShowEraseStrokeButton,
+                    (s, v) => s with { ShowEraseStrokeButton = v }),
             ]),
 
             new("切换目标",
@@ -223,11 +227,11 @@ internal static class SettingsSchema
 
             new("自动备份",
             [
-                new SettingsField("备份间隔", nameof(LightBoardSettings.RecoveryIntervalMinutes), "分钟",
+                new SettingsField("备份间隔", nameof(LightBoardSettings.RecoveryIntervalSeconds), "秒",
                     SettingsLimits.RecoveryIntervalMin, SettingsLimits.RecoveryIntervalMax, 1, true,
-                    s => s.EffectiveRecoveryInterval.TotalMinutes,
-                    s => s.RecoveryIntervalMinutes,
-                    (s, v) => s with { RecoveryIntervalMinutes = v is null ? null : (int) v.Value }),
+                    s => s.EffectiveRecoveryInterval.TotalSeconds,
+                    s => s.RecoveryIntervalSeconds,
+                    (s, v) => s with { RecoveryIntervalSeconds = v is null ? null : (int) v.Value }),
             ]),
 
             new("导出",

@@ -202,10 +202,11 @@
                                              GroupName="EditGroup" Tag="&#xE5E5;" />
                                 <Border Style="{StaticResource ToolSeparatorStyle}" />
                                 <RadioButton x:Name="EraseStrokeRadio"
+                                             Visibility="{DynamicResource EraseStrokeButtonVisibility}"
                                              Style="{StaticResource RadioStyle}"
                                              local:ToolValue.Mode="EraseStroke" Click="ModeRadioChecked" Content="线擦"
                                              GroupName="EditGroup" Tag="&#xE5E9;" />
-                                <Border Style="{StaticResource ToolSeparatorStyle}" />
+                                <Border x:Name="EraseStrokeSeparator" Visibility="{DynamicResource EraseStrokeButtonVisibility}" Style="{StaticResource ToolSeparatorStyle}" />
                                 <Button x:Name="EraseAllButton"
                                         Style="{StaticResource ButtonStyle}"
                                         Foreground="{DynamicResource ChromeDangerBrush}"

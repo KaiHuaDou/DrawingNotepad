@@ -20,6 +20,8 @@ public partial class App : Application, ISingleInstance
         [STAThread]
         public static void Main(string[] args)
         {
+            UseWritableTempDirectory( );
+
             if (args?.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
             {
                 PendingOpen = args[0];
@@ -29,6 +31,49 @@ public partial class App : Application, ISingleInstance
             app.InitializeComponent( );
             app.Run( );
             SingleInstance.Cleanup( );
+        }
+    }
+
+    // %TEMP% 不可写时 Ookii TaskDialog 与文档渲染会失败，改用程序目录下的临时目录
+    private static void UseWritableTempDirectory( )
+    {
+        if (CanWrite(Path.GetTempPath( )))
+        {
+            return;
+        }
+
+        var directory = Path.Join(AppPath, "temp");
+        if (!CanWrite(directory))
+        {
+            return;
+        }
+
+        Environment.SetEnvironmentVariable("TMP", directory);
+        Environment.SetEnvironmentVariable("TEMP", directory);
+    }
+
+    private static bool CanWrite(string directory)
+    {
+        var file = Path.Join(directory, Path.GetRandomFileName( ));
+        try
+        {
+            Directory.CreateDirectory(directory);
+            using FileStream stream = new(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return false;
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(file);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
         }
     }
 
@@ -156,7 +201,15 @@ public partial class App : Application, ISingleInstance
 
         BoardRecovery.SaveNow( );
 
-        ShowException(e.Exception, "程序即将关闭。错误日志已记录。墨迹已备份。");
+        try
+        {
+            ShowException(e.Exception, "程序即将关闭。错误日志已记录。墨迹已备份。");
+        }
+        catch (Exception dialogException)
+        {
+            // 异常处理中弹窗再失败会直接终止进程，只能记录
+            LogException(dialogException);
+        }
 
         Current.Shutdown(1);
     }

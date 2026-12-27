@@ -34,6 +34,9 @@
     <Visibility x:Key="ToolLabelVisibility">Visible</Visibility>
     <sys:Double x:Key="ToolIconSize">26</sys:Double>
 
+    <!--线擦按钮及其右侧分隔线的显隐，运行期按设置覆盖-->
+    <Visibility x:Key="EraseStrokeButtonVisibility">Visible</Visibility>
+
     <Style x:Key="IconTextStyle" TargetType="TextBlock">
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Center" />

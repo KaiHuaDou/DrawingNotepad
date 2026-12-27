@@ -31,6 +31,7 @@ public record LightBoardSettings(
     double? EraserRebuildThreshold = null,
     double? ToolbarScale = null,
     bool? ShowToolLabel = null,
+    bool? ShowEraseStrokeButton = null,
     string? SwitchOutProcessName = null,
     SelectionDragMode? SelectionDragMode = null,
     bool? ToolAutoRevert = null,
@@ -39,7 +40,7 @@ public record LightBoardSettings(
     bool? PenUseDevicePressure = null,
     bool? PenHoverCursor = null,
     bool? PenBarrelErase = null,
-    int? RecoveryIntervalMinutes = null,
+    int? RecoveryIntervalSeconds = null,
     ExportFormat? LastExportFormat = null,
     int? LastExportScale = null,
     string? LastExportPath = null,
@@ -136,6 +137,8 @@ public record LightBoardSettings(
 
     internal bool EffectiveShowToolLabel => ShowToolLabel ?? SettingsLimits.ShowToolLabelDefault;
 
+    internal bool EffectiveShowEraseStrokeButton => ShowEraseStrokeButton ?? SettingsLimits.ShowEraseStrokeButtonDefault;
+
     internal string EffectiveSwitchOutProcess
         => string.IsNullOrWhiteSpace(SwitchOutProcessName) ? SettingsLimits.SwitchOutProcessDefault : SwitchOutProcessName.Trim( );
 
@@ -156,7 +159,7 @@ public record LightBoardSettings(
     internal bool EffectivePenBarrelErase => PenBarrelErase ?? PenParameters.BarrelEraseDefault;
 
     internal TimeSpan EffectiveRecoveryInterval
-        => TimeSpan.FromMinutes(Math.Clamp(RecoveryIntervalMinutes ?? SettingsLimits.RecoveryIntervalDefault, SettingsLimits.RecoveryIntervalMin, SettingsLimits.RecoveryIntervalMax));
+        => TimeSpan.FromSeconds(Math.Clamp(RecoveryIntervalSeconds ?? SettingsLimits.RecoveryIntervalDefault, SettingsLimits.RecoveryIntervalMin, SettingsLimits.RecoveryIntervalMax));
 
     internal ExportFormat EffectiveExportFormat
         => LastExportFormat is { } value && Enum.IsDefined(value) ? value : ExportFormat.Png;
@@ -188,14 +191,15 @@ internal static class SettingsLimits
     public const double ToolbarScaleMin = 0.75;
     public const double ToolbarScaleMax = 1.5;
     public const bool ShowToolLabelDefault = true;
+    public const bool ShowEraseStrokeButtonDefault = true;
     public const bool ToolAutoRevertDefault = false;
     public const int ToolAutoRevertCountDefault = 1;
     public const int ToolAutoRevertCountMin = 1;
     public const int ToolAutoRevertCountMax = 10;
     public const bool ShowRevertCountDefault = true;
-    public const int RecoveryIntervalDefault = 1;
-    public const int RecoveryIntervalMin = 1;
-    public const int RecoveryIntervalMax = 60;
+    public const int RecoveryIntervalDefault = 60;
+    public const int RecoveryIntervalMin = 10;
+    public const int RecoveryIntervalMax = 600;
     public const int ExportScaleDefault = 100;
     public static readonly int[] ExportScales = [25, 50, 100];
     public const bool PassthroughHideInkDefault = true;

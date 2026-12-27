@@ -76,6 +76,7 @@ public class SettingsTests
         Assert.False(data.EffectiveToolAutoRevert);
         Assert.Equal(SettingsLimits.ToolAutoRevertCountDefault, data.EffectiveToolAutoRevertCount);
         Assert.True(data.EffectiveShowRevertCount);
+        Assert.True(data.EffectiveShowEraseStrokeButton);
         Assert.True(data.EffectivePenUseDevicePressure);
         Assert.True(data.EffectivePenHoverCursor);
         Assert.True(data.EffectivePenBarrelErase);
@@ -205,9 +206,9 @@ public class SettingsTests
     [Fact]
     public void RecoveryInterval_OutOfRange_Clamped( )
     {
-        Assert.Equal(TimeSpan.FromMinutes(SettingsLimits.RecoveryIntervalMax), new LightBoardSettings { RecoveryIntervalMinutes = 99 }.EffectiveRecoveryInterval);
-        Assert.Equal(TimeSpan.FromMinutes(SettingsLimits.RecoveryIntervalMin), new LightBoardSettings { RecoveryIntervalMinutes = 0 }.EffectiveRecoveryInterval);
-        Assert.Equal(TimeSpan.FromMinutes(SettingsLimits.RecoveryIntervalDefault), new LightBoardSettings( ).EffectiveRecoveryInterval);
+        Assert.Equal(TimeSpan.FromSeconds(SettingsLimits.RecoveryIntervalMax), new LightBoardSettings { RecoveryIntervalSeconds = 999 }.EffectiveRecoveryInterval);
+        Assert.Equal(TimeSpan.FromSeconds(SettingsLimits.RecoveryIntervalMin), new LightBoardSettings { RecoveryIntervalSeconds = 0 }.EffectiveRecoveryInterval);
+        Assert.Equal(TimeSpan.FromSeconds(SettingsLimits.RecoveryIntervalDefault), new LightBoardSettings( ).EffectiveRecoveryInterval);
     }
 
     [Fact]

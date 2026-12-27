@@ -70,6 +70,7 @@ public partial class MainWindow
         {
             Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
             ApplyToolLabelVisibility( );
+            ApplyEraseStrokeButtonVisibility( );
         };
         settingsWindow.Show( );
     }

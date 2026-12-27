@@ -153,7 +153,7 @@ public class ShapeGestureTests
 
             Assert.Equal(3, host.Canvas.Strokes.Count);
             var stroke = host.Canvas.Strokes[0];
-            var count = InkCanvasNext.CircleSegments + 1;
+            const int count = InkCanvasNext.CircleSegments + 1;
             Assert.Equal(count, stroke.StylusPoints.Count);
             foreach (var stylusPoint in stroke.StylusPoints)
             {
@@ -194,7 +194,7 @@ public class ShapeGestureTests
             Assert.Equal(InkCanvasNext.CircleSegments + 1, right.Count);
             Assert.Equal(InkCanvasNext.CircleSegments + 1, left.Count);
 
-            var vertexIndex = InkCanvasNext.CircleSegments / 2;
+            const int vertexIndex = InkCanvasNext.CircleSegments / 2;
             Assert.Equal(new Point(640, 500), right[vertexIndex].ToPoint( ));
             Assert.Equal(new Point(560, 500), left[vertexIndex].ToPoint( ));
             for (var i = 0; i < right.Count; i++)
