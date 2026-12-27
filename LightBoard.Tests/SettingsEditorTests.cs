@@ -44,6 +44,8 @@ public class SettingsEditorTests
         Item<SettingsToggle>(editor, nameof(LightBoardSettings.ShowRevertCount)).Checked = false;
         Item<SettingsToggle>(editor, nameof(LightBoardSettings.HideInkInScreenPassthrough)).Checked = false;
         Item<SettingsToggle>(editor, nameof(LightBoardSettings.HideInkInSlideShowPassthrough)).Checked = false;
+        Item<SettingsToggle>(editor, nameof(LightBoardSettings.ScreenAnnotationDisableViewTransform)).Checked = true;
+        Item<SettingsToggle>(editor, nameof(LightBoardSettings.SlideShowAnnotationDisableViewTransform)).Checked = true;
 
         var settings = editor.Build( );
 
@@ -63,6 +65,8 @@ public class SettingsEditorTests
         Assert.False(settings.ShowRevertCount);
         Assert.False(settings.HideInkInScreenPassthrough);
         Assert.False(settings.HideInkInSlideShowPassthrough);
+        Assert.True(settings.ScreenAnnotationDisableViewTransform);
+        Assert.True(settings.SlideShowAnnotationDisableViewTransform);
         Assert.Null(settings.PinchLockDistance);
     }
 
@@ -122,7 +126,7 @@ public class SettingsEditorTests
         var error = editor.FirstError;
 
         Assert.NotNull(error);
-        Assert.Equal("工具栏", error.Value.Section.Title);
+        Assert.Equal("工具", error.Value.Section.Title);
         Assert.Equal(nameof(LightBoardSettings.ToolbarScale), error.Value.Item.Key);
     }
 

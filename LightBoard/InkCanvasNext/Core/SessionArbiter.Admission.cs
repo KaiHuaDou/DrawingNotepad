@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
@@ -31,9 +31,21 @@ public partial class InkCanvasNext
         if (sessions.TryFindNearestEraserContact(
                 contact.Position,
                 options.PalmMergeDistance2,
-                out var eraserOwner) && eraserOwner is not null)
+                out var eraserOwner)
+            && eraserOwner is not null
+            && (!IsIndependentFinger(contact) || eraserOwner.Position.IsPalmErase))
         {
             return AttachPointer(eraserOwner, id);
+        }
+
+        if (IsIndependentFinger(contact))
+        {
+            if (Snapshot.IsErase && sessions.Count > 0 && !EraserCommitted)
+            {
+                EnterEraserCommit( );
+            }
+
+            return StartTask(id, contact, canvasPos);
         }
 
         if (IsStampStart(contact))
@@ -93,6 +105,14 @@ public partial class InkCanvasNext
         }
 
         return StartTask(id, contact, canvasPos);
+    }
+
+    /// <summary>
+    /// 关闭视口变换时，非选择工具的手指各自建立独立任务
+    /// </summary>
+    private bool IsIndependentFinger(TouchContact contact)
+    {
+        return !options.ViewTransformEnabled && !contact.IsPalm && !Snapshot.IsSelectionEntry;
     }
 
     /// <summary>

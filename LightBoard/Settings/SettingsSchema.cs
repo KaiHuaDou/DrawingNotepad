@@ -15,7 +15,7 @@ internal static class SettingsSchema
     {
         return
         [
-            new("手势",
+            new("手势与视图",
             [
                 new SettingsField("单指起笔位移阈值", nameof(LightBoardSettings.TouchDisplacementThreshold), ViewportDIP,
                     InkCanvasNextOptions.GestureMin, InkCanvasNextOptions.GestureMax, 1, false,
@@ -49,60 +49,6 @@ internal static class SettingsSchema
                             ? null
                             : first.Value ? SelectionDragMode.Lasso : SelectionDragMode.Rectangle
                     }),
-            ]),
-
-            new("书写",
-            [
-                new SettingsToggle("笔画按曲线拟合", nameof(LightBoardSettings.FitToCurve),
-                    s => s.EffectiveFitToCurve,
-                    s => s.FitToCurve,
-                    (s, v) => s with { FitToCurve = v }),
-                new SettingsToggle("笔画末端渐细", nameof(LightBoardSettings.Taper),
-                    s => s.EffectiveTaper,
-                    s => s.Taper,
-                    (s, v) => s with { Taper = v }),
-                new SettingsField("末端采样点数", nameof(LightBoardSettings.TaperPoints), "点",
-                    TaperParameters.PointsMin, TaperParameters.PointsMax, 1, true,
-                    s => s.EffectiveTaperPoints,
-                    s => s.TaperPoints,
-                    (s, v) => s with { TaperPoints = v is null ? null : (int) v.Value }),
-            ]),
-
-            new("形状",
-            [
-                new SettingsToggle("椭圆与双曲线绘制焦点", nameof(LightBoardSettings.ShapeDrawFocus),
-                    s => s.EffectiveShapeDrawFocus,
-                    s => s.ShapeDrawFocus,
-                    (s, v) => s with { ShapeDrawFocus = v }),
-            ]),
-
-            new("激光笔",
-            [
-                new SettingsField("轨迹消失时间", nameof(LightBoardSettings.LaserLifetime), "秒",
-                    InkCanvasNextOptions.LaserLifetimeMin, InkCanvasNextOptions.LaserLifetimeMax, 0.5, false,
-                    s => s.EffectiveLaserLifetime,
-                    s => s.LaserLifetime,
-                    (s, v) => s with { LaserLifetime = v }),
-            ]),
-
-            new("手写笔",
-            [
-                new SettingsToggle("手写笔按压力改变粗细", nameof(LightBoardSettings.PenUseDevicePressure),
-                    s => s.EffectivePenUseDevicePressure,
-                    s => s.PenUseDevicePressure,
-                    (s, v) => s with { PenUseDevicePressure = v }),
-                new SettingsToggle("手写笔悬停时显示笔尖", nameof(LightBoardSettings.PenHoverCursor),
-                    s => s.EffectivePenHoverCursor,
-                    s => s.PenHoverCursor,
-                    (s, v) => s with { PenHoverCursor = v }),
-                new SettingsToggle("笔杆按钮临时擦除", nameof(LightBoardSettings.PenBarrelErase),
-                    s => s.EffectivePenBarrelErase,
-                    s => s.PenBarrelErase,
-                    (s, v) => s with { PenBarrelErase = v }),
-            ]),
-
-            new("边缘滚动提示",
-            [
                 new SettingsToggle("热区内有墨迹时显示滚动按钮", nameof(LightBoardSettings.EdgeScrollHint),
                     s => s.EffectiveEdgeScrollHint,
                     s => s.EdgeScrollHint,
@@ -127,6 +73,48 @@ internal static class SettingsSchema
                     s => s.EffectiveEdgeScrollRightThreshold,
                     s => s.EdgeScrollRightThreshold,
                     (s, v) => s with { EdgeScrollRightThreshold = v }),
+            ]),
+
+            new("绘制",
+            [
+                new SettingsToggle("笔画按曲线拟合", nameof(LightBoardSettings.FitToCurve),
+                    s => s.EffectiveFitToCurve,
+                    s => s.FitToCurve,
+                    (s, v) => s with { FitToCurve = v }),
+                new SettingsToggle("笔画末端渐细", nameof(LightBoardSettings.Taper),
+                    s => s.EffectiveTaper,
+                    s => s.Taper,
+                    (s, v) => s with { Taper = v }),
+                new SettingsField("末端采样点数", nameof(LightBoardSettings.TaperPoints), "点",
+                    TaperParameters.PointsMin, TaperParameters.PointsMax, 1, true,
+                    s => s.EffectiveTaperPoints,
+                    s => s.TaperPoints,
+                    (s, v) => s with { TaperPoints = v is null ? null : (int) v.Value }),
+                new SettingsToggle("椭圆与双曲线绘制焦点", nameof(LightBoardSettings.ShapeDrawFocus),
+                    s => s.EffectiveShapeDrawFocus,
+                    s => s.ShapeDrawFocus,
+                    (s, v) => s with { ShapeDrawFocus = v }),
+                new SettingsField("轨迹消失时间", nameof(LightBoardSettings.LaserLifetime), "秒",
+                    InkCanvasNextOptions.LaserLifetimeMin, InkCanvasNextOptions.LaserLifetimeMax, 0.5, false,
+                    s => s.EffectiveLaserLifetime,
+                    s => s.LaserLifetime,
+                    (s, v) => s with { LaserLifetime = v }),
+            ]),
+
+            new("手写笔",
+            [
+                new SettingsToggle("手写笔按压力改变粗细", nameof(LightBoardSettings.PenUseDevicePressure),
+                    s => s.EffectivePenUseDevicePressure,
+                    s => s.PenUseDevicePressure,
+                    (s, v) => s with { PenUseDevicePressure = v }),
+                new SettingsToggle("手写笔悬停时显示笔尖", nameof(LightBoardSettings.PenHoverCursor),
+                    s => s.EffectivePenHoverCursor,
+                    s => s.PenHoverCursor,
+                    (s, v) => s with { PenHoverCursor = v }),
+                new SettingsToggle("笔杆按钮临时擦除", nameof(LightBoardSettings.PenBarrelErase),
+                    s => s.EffectivePenBarrelErase,
+                    s => s.PenBarrelErase,
+                    (s, v) => s with { PenBarrelErase = v }),
             ]),
 
             new("橡皮",
@@ -162,16 +150,21 @@ internal static class SettingsSchema
                     (s, v) => s with { EraserRebuildThreshold = v }),
             ]),
 
-            new("撤销",
+            new("历史与备份",
             [
                 new SettingsField("撤销历史条数", nameof(LightBoardSettings.MaxHistoryCount), "条",
                     InkCanvasNextOptions.MaxHistoryCountMin, InkCanvasNextOptions.MaxHistoryCountMax, 10, true,
                     s => s.EffectiveMaxHistoryCount,
                     s => s.MaxHistoryCount,
                     (s, v) => s with { MaxHistoryCount = v is null ? null : (int) v.Value }),
+                new SettingsField("备份间隔", nameof(LightBoardSettings.RecoveryIntervalSeconds), "秒",
+                    SettingsLimits.RecoveryIntervalMin, SettingsLimits.RecoveryIntervalMax, 1, true,
+                    s => s.EffectiveRecoveryInterval.TotalSeconds,
+                    s => s.RecoveryIntervalSeconds,
+                    (s, v) => s with { RecoveryIntervalSeconds = v is null ? null : (int) v.Value }),
             ]),
 
-            new("工具回退",
+            new("工具",
             [
                 new SettingsToggle("橡皮、荧光笔、选择用完自动回到画笔", nameof(LightBoardSettings.ToolAutoRevert),
                     s => s.EffectiveToolAutoRevert,
@@ -186,10 +179,6 @@ internal static class SettingsSchema
                     s => s.EffectiveShowRevertCount,
                     s => s.ShowRevertCount,
                     (s, v) => s with { ShowRevertCount = v }),
-            ]),
-
-            new("工具栏",
-            [
                 new SettingsField("工具栏大小", nameof(LightBoardSettings.ToolbarScale), "倍率",
                     SettingsLimits.ToolbarScaleMin, SettingsLimits.ToolbarScaleMax, 0.05, false,
                     s => s.EffectiveToolbarScale,
@@ -203,10 +192,6 @@ internal static class SettingsSchema
                     s => s.EffectiveShowEraseStrokeButton,
                     s => s.ShowEraseStrokeButton,
                     (s, v) => s with { ShowEraseStrokeButton = v }),
-            ]),
-
-            new("切换目标",
-            [
                 new SettingsText("切换目标进程", nameof(LightBoardSettings.SwitchOutProcessName),
                     s => s.EffectiveSwitchOutProcess,
                     s => s.SwitchOutProcessName,
@@ -223,15 +208,14 @@ internal static class SettingsSchema
                     s => s.EffectiveHideInkInSlideShowPassthrough,
                     s => s.HideInkInSlideShowPassthrough,
                     (s, v) => s with { HideInkInSlideShowPassthrough = v }),
-            ]),
-
-            new("自动备份",
-            [
-                new SettingsField("备份间隔", nameof(LightBoardSettings.RecoveryIntervalSeconds), "秒",
-                    SettingsLimits.RecoveryIntervalMin, SettingsLimits.RecoveryIntervalMax, 1, true,
-                    s => s.EffectiveRecoveryInterval.TotalSeconds,
-                    s => s.RecoveryIntervalSeconds,
-                    (s, v) => s with { RecoveryIntervalSeconds = v is null ? null : (int) v.Value }),
+                new SettingsToggle("屏幕批注时不变换视图", nameof(LightBoardSettings.ScreenAnnotationDisableViewTransform),
+                    s => s.EffectiveScreenAnnotationDisableViewTransform,
+                    s => s.ScreenAnnotationDisableViewTransform,
+                    (s, v) => s with { ScreenAnnotationDisableViewTransform = v }),
+                new SettingsToggle("PPT 批注时不变换视图", nameof(LightBoardSettings.SlideShowAnnotationDisableViewTransform),
+                    s => s.EffectiveSlideShowAnnotationDisableViewTransform,
+                    s => s.SlideShowAnnotationDisableViewTransform,
+                    (s, v) => s with { SlideShowAnnotationDisableViewTransform = v }),
             ]),
 
             new("导出",

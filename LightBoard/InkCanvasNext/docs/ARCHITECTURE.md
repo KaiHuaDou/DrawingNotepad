@@ -330,13 +330,13 @@ Preview 输入
 
 规则表（`SessionArbiter.Rules.cs` 纯函数）：
 
-- `ReconcilePending(kind, count, d2, l2, c2, x2, palm, simultaneous, canEnterMultiDraw, multiDrawFromDrawOnly, tool)`：
+   - `ReconcilePending(kind, count, d2, l2, c2, x2, palm, simultaneous, canEnterMultiDraw, multiDrawFromDrawOnly, viewTransformEnabled, tool)`：
   - `count == 0` 返回空；
   - `count == 1 && x2 > c2`：`Erase` 返回 `Erase(Active, Tool)`，否则 `Primary(Active)`；
   - `count >= 3 && palm && simultaneous && (d2 <= l2 || tool.IsErase)`：返回 `Erase(Active, Palm)`；
-  - `count >= 2 && d2 <= l2 && simultaneous`：返回 `ViewActive`；
+   - `count >= 2 && d2 <= l2 && simultaneous && viewTransformEnabled`：返回 `ViewActive`；
   - `count >= 2 && d2 > l2 && canEnterMultiDraw`：返回 `Primary(Active)`；
-  - `count >= 2 && d2 > l2 && multiDrawFromDrawOnly && tool.AllowsMultiDraw && simultaneous`：返回 `ViewActive`；
+   - `count >= 2 && d2 > l2 && multiDrawFromDrawOnly && tool.AllowsMultiDraw && simultaneous && viewTransformEnabled`：返回 `ViewActive`；
   - 其余：`Erase` 返回 `Erase(Pending, Tool)`，否则 `Primary(Pending)`。
 - `ReconcilePrimary`：`Pending` 走 `ReconcilePending`；`Active` 时 `count == 0` 返回空，否则保持 `Primary(Active)`。
 - `ReconcileErase`：
@@ -348,8 +348,8 @@ Preview 输入
   - `count == 0` 返回空；
   - `count >= 3 && selectionMixed`：保持 `SelectionActive`；
   - `count >= 3 && selectionAllOutside && palm && d2 <= l2 && simultaneous`：返回 `Erase(Active, Palm)`；
-  - `count >= 3 && selectionAllOutside && d2 <= l2 && simultaneous`：返回 `ViewActive`；
-  - `count == 2 && selectionAllOutside && d2 <= l2 && isPathGesture && simultaneous`：返回 `ViewActive`；
+   - `count >= 3 && selectionAllOutside && d2 <= l2 && simultaneous`：`viewTransformEnabled` 为真返回 `ViewActive`，否则返回 `SelectionActive`；
+   - `count == 2 && selectionAllOutside && d2 <= l2 && isPathGesture && simultaneous`：`viewTransformEnabled` 为真返回 `ViewActive`，否则返回 `SelectionActive`；
   - `count >= 2 && selectionAllOutside && d2 > l2 && canEnterMultiDraw && simultaneous`：返回 `Primary(Active)`；
   - 其余保持 `SelectionActive`。
 
@@ -554,7 +554,7 @@ Preview 输入
 
 ### 6.3 ViewTransform（视口变换）
 
-`ViewTransform` 仅在手指近乎同时落下时激活，激活后独占输入：进入时结束其余会话并设为协作组，同一时刻最多一个 `ViewOwner`；新触点在并拢时并入该会话，否则忽略。`ViewTransform` 由 `ViewTransformState` 与 `Gestures.cs` 管理：
+`ViewTransform` 仅在 `ViewTransformEnabled` 开启且手指近乎同时落下时激活，激活后独占输入：进入时结束其余会话并设为协作组，同一时刻最多一个 `ViewOwner`；新触点在并拢时并入该会话，否则忽略。`ViewTransform` 由 `ViewTransformState` 与 `Gestures.cs` 管理：
 
 - `InitGesture`：`state.Reset()` 后 `RebaseViewGesture`；
 - `RebaseViewGesture`：取前两根手指位置，写 `PanPoint0`、`PinchDistance0`（单指为 0）、`InitialScale = CurrentScale`、`PanZoomAnchor`（单指取第一指，双指取中点），并以 `PinchDistance0` 初始化 `SpanFilter`；

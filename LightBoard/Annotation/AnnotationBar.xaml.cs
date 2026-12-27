@@ -78,7 +78,7 @@ public sealed partial class AnnotationBar : Window
         }
 
         // 画布要跟随设置里的手势、橡皮与历史选项，构造放在代码里
-        Ink = new InkCanvasNext.InkCanvasNext(new Size(0, 0), new Point(0, 0), SettingsStore.Current.CreateCanvasOptions( ))
+        Ink = new InkCanvasNext.InkCanvasNext(new Size(0, 0), new Point(0, 0), SettingsStore.Current.CreateAnnotationCanvasOptions(mode))
         {
             Background = Brushes.Transparent
         };

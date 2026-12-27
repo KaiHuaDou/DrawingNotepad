@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -66,6 +66,7 @@ public partial class InkCanvasNext
             UpdateSession(session);
         }
 
+        CoalescePalmEraseSessions( );
         CoalesceToolEraseSessions( );
     }
 
@@ -204,6 +205,7 @@ public partial class InkCanvasNext
         var x2 = contacts.Get1stFingerDispl2(touchStarts);
         var simultaneous = contacts.IsNearSimultaneous(options.SimultaneousTouchWindow, options.SimultaneousTouchMoveTolerance2);
         var multiDrawFromDrawOnly = options.MultiDrawFromDrawOnly;
+        var viewTransformEnabled = options.ViewTransformEnabled;
         var canEnterMultiDraw = tool.AllowsMultiDraw
             && (!multiDrawFromDrawOnly
                 || (session.Position.Kind == BehaviorKind.Primary && session.Position.Phase == SessionPhase.Active));
@@ -225,6 +227,7 @@ public partial class InkCanvasNext
                                 simultaneous,
                                 canEnterMultiDraw,
                                 multiDrawFromDrawOnly,
+                                viewTransformEnabled,
                                 tool),
             BehaviorKind.Erase => SessionRules.ReconcileErase(
                                 session,
@@ -239,6 +242,7 @@ public partial class InkCanvasNext
                                 canEnterMultiDraw,
                                 multiDrawFromDrawOnly,
                                 EraserCommitted,
+                                viewTransformEnabled,
                                 tool),
             BehaviorKind.ViewTransform => SessionRules.ReconcileView(
                                 count,
@@ -256,7 +260,8 @@ public partial class InkCanvasNext
                                 palm,
                                 simultaneous,
                                 canEnterMultiDraw,
-                                IsPathGesture),
+                                IsPathGesture,
+                                viewTransformEnabled),
             _ => null,
         };
         ApplyTarget(session, target);

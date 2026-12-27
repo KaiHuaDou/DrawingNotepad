@@ -53,6 +53,7 @@ internal static class SessionRules
         bool simultaneous,
         bool canEnterMultiDraw,
         bool multiDrawFromDrawOnly,
+        bool viewTransformEnabled,
         in ToolSnapshot tool)
     {
         if (count == 0)
@@ -72,7 +73,7 @@ internal static class SessionRules
             return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
         }
 
-        if (count >= 2 && d2 <= l2 && simultaneous)
+        if (viewTransformEnabled && count >= 2 && d2 <= l2 && simultaneous)
         {
             return SessionPosition.ViewActive;
         }
@@ -82,7 +83,7 @@ internal static class SessionRules
             return SessionPosition.Primary(SessionPhase.Active);
         }
 
-        if (count >= 2 && d2 > l2 && multiDrawFromDrawOnly && tool.AllowsMultiDraw && simultaneous)
+        if (viewTransformEnabled && count >= 2 && d2 > l2 && multiDrawFromDrawOnly && tool.AllowsMultiDraw && simultaneous)
         {
             return SessionPosition.ViewActive;
         }
@@ -103,6 +104,7 @@ internal static class SessionRules
         bool simultaneous,
         bool canEnterMultiDraw,
         bool multiDrawFromDrawOnly,
+        bool viewTransformEnabled,
         in ToolSnapshot tool)
     {
         if (state.Position.Phase == SessionPhase.Pending)
@@ -118,6 +120,7 @@ internal static class SessionRules
                 simultaneous,
                 canEnterMultiDraw,
                 multiDrawFromDrawOnly,
+                viewTransformEnabled,
                 tool);
         }
 
@@ -137,6 +140,7 @@ internal static class SessionRules
         bool canEnterMultiDraw,
         bool multiDrawFromDrawOnly,
         bool eraserLocked,
+        bool viewTransformEnabled,
         in ToolSnapshot tool)
     {
         if (state.Position.Phase == SessionPhase.Pending)
@@ -157,6 +161,7 @@ internal static class SessionRules
                 simultaneous,
                 canEnterMultiDraw,
                 multiDrawFromDrawOnly,
+                viewTransformEnabled,
                 tool);
         }
 
@@ -198,7 +203,8 @@ internal static class SessionRules
         bool palm,
         bool simultaneous,
         bool canEnterMultiDraw,
-        bool isPathGesture)
+        bool isPathGesture,
+        bool viewTransformEnabled)
     {
         if (count == 0)
         {
@@ -217,12 +223,12 @@ internal static class SessionRules
 
         if (count >= 3 && selectionAllOutside && d2 <= l2 && simultaneous)
         {
-            return SessionPosition.ViewActive;
+            return viewTransformEnabled ? SessionPosition.ViewActive : SessionPosition.SelectionActive;
         }
 
         if (count == 2 && selectionAllOutside && d2 <= l2 && isPathGesture && simultaneous)
         {
-            return SessionPosition.ViewActive;
+            return viewTransformEnabled ? SessionPosition.ViewActive : SessionPosition.SelectionActive;
         }
 
         if (count >= 2 && selectionAllOutside && d2 > l2 && canEnterMultiDraw && simultaneous)

@@ -45,7 +45,9 @@ public record LightBoardSettings(
     int? LastExportScale = null,
     string? LastExportPath = null,
     bool? HideInkInScreenPassthrough = null,
-    bool? HideInkInSlideShowPassthrough = null
+    bool? HideInkInSlideShowPassthrough = null,
+    bool? ScreenAnnotationDisableViewTransform = null,
+    bool? SlideShowAnnotationDisableViewTransform = null
 )
 {
     public const double ToolbarScaleDefault = SettingsLimits.ToolbarScaleDefault;
@@ -85,6 +87,19 @@ public record LightBoardSettings(
                 MinLogicalDiameter = EffectiveEraserMinLogicalDiameter,
                 RebuildThreshold = EffectiveEraserRebuildThreshold
             }
+        };
+    }
+
+    /// <summary>
+    /// 按批注用途创建画布选项；批注可关闭手势变换视图
+    /// </summary>
+    public InkCanvasNextOptions CreateAnnotationCanvasOptions(AnnotationBarMode mode)
+    {
+        return CreateCanvasOptions( ) with
+        {
+            ViewTransformEnabled = !(mode == AnnotationBarMode.Screen
+                ? EffectiveScreenAnnotationDisableViewTransform
+                : EffectiveSlideShowAnnotationDisableViewTransform)
         };
     }
 
@@ -177,6 +192,12 @@ public record LightBoardSettings(
 
     internal bool EffectiveHideInkInSlideShowPassthrough
         => HideInkInSlideShowPassthrough ?? SettingsLimits.PassthroughHideInkDefault;
+
+    internal bool EffectiveScreenAnnotationDisableViewTransform
+        => ScreenAnnotationDisableViewTransform ?? SettingsLimits.AnnotationDisableViewTransformDefault;
+
+    internal bool EffectiveSlideShowAnnotationDisableViewTransform
+        => SlideShowAnnotationDisableViewTransform ?? SettingsLimits.AnnotationDisableViewTransformDefault;
 }
 
 /// <summary>
@@ -203,6 +224,7 @@ internal static class SettingsLimits
     public const int ExportScaleDefault = 100;
     public static readonly int[] ExportScales = [25, 50, 100];
     public const bool PassthroughHideInkDefault = true;
+    public const bool AnnotationDisableViewTransformDefault = false;
 #if DEBUG
     public const string SwitchOutProcessDefault = "thorium";
 #else

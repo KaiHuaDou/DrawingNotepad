@@ -85,6 +85,8 @@ public class SettingsTests
         Assert.Equal("", data.EffectiveExportPath);
         Assert.True(data.EffectiveHideInkInScreenPassthrough);
         Assert.True(data.EffectiveHideInkInSlideShowPassthrough);
+        Assert.False(data.EffectiveScreenAnnotationDisableViewTransform);
+        Assert.False(data.EffectiveSlideShowAnnotationDisableViewTransform);
     }
 
     [Fact]
@@ -226,5 +228,21 @@ public class SettingsTests
 
         Assert.Null(settings!.SelectionDragMode);
         Assert.Equal(InkCanvasNext.SelectionDragMode.Lasso, settings.EffectiveSelectionDragMode);
+    }
+
+    [Fact]
+    public void CreateAnnotationCanvasOptions_MapsDisableViewTransform( )
+    {
+        var defaults = new LightBoardSettings( );
+        Assert.True(defaults.CreateAnnotationCanvasOptions(AnnotationBarMode.Screen).ViewTransformEnabled);
+        Assert.True(defaults.CreateAnnotationCanvasOptions(AnnotationBarMode.SlideShow).ViewTransformEnabled);
+
+        var screen = new LightBoardSettings { ScreenAnnotationDisableViewTransform = true };
+        Assert.False(screen.CreateAnnotationCanvasOptions(AnnotationBarMode.Screen).ViewTransformEnabled);
+        Assert.True(screen.CreateAnnotationCanvasOptions(AnnotationBarMode.SlideShow).ViewTransformEnabled);
+
+        var slide = new LightBoardSettings { SlideShowAnnotationDisableViewTransform = true };
+        Assert.True(slide.CreateAnnotationCanvasOptions(AnnotationBarMode.Screen).ViewTransformEnabled);
+        Assert.False(slide.CreateAnnotationCanvasOptions(AnnotationBarMode.SlideShow).ViewTransformEnabled);
     }
 }

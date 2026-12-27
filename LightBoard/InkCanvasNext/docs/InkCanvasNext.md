@@ -404,6 +404,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `SmoothZoom` | `bool` | `true` | 双指缩放经指距滤波与软死区映射跟随；`false` 时按指距比例缩放 |
 | `SmoothLag` | `double` | 0.05 | 双指缩放最大乘性滞后，取值 0.01 ~ 0.5；非有限值取默认值 |
 | `MultiDrawFromDrawOnly` | `bool` | `true` | 多指书写只允许从单指绘制迁入；`false` 时不限来源状态 |
+| `ViewTransformEnabled` | `bool` | `true` | 手势是否可进入视口变换；`false` 时多指各自执行当前工具，达到掌擦触点数仍转掌擦 |
 | `TouchSpacingThreshold` | `double` | 按主屏工作区派生 | 触点间距阈值，单位为视口 DIP；赋非正值或非有限值时同样取派生值 |
 | `EdgeScrollTopThreshold` 等四侧 | `double` | 64 / 192 / 64 / 96 | 四侧热区宽度，单位为视口 DIP；0 关闭该侧 |
 | `MaxHistoryCount` | `int` | 200 | 撤销历史容量；0 关闭历史 |
@@ -432,6 +433,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `SmoothZoomDefault` | `true` | 双指缩放指距滤波与软死区映射默认开关 |
 | `SmoothLagMin` / `SmoothLagMax` / `SmoothLagDefault` | 0.01 / 0.5 / 0.05 | 双指缩放最大乘性滞后范围与默认值 |
 | `MultiDrawFromDrawOnlyDefault` | `true` | 多指书写只从单指绘制迁入的默认值 |
+| `ViewTransformEnabledDefault` | `true` | 手势变换视口的默认开关 |
 | `ShapeDrawFocusDefault` | `true` | 椭圆与双曲线绘制焦点标记的默认开关 |
 | `SelectionDragModeDefault` | `Lasso` | 空白处拖动创建选区的默认方式 |
 | `DistanceThresholdFactor` | 0.9 / 0.3 | 触点间距阈值相对主屏工作区宽度的比例，DEBUG 与 RELEASE |
