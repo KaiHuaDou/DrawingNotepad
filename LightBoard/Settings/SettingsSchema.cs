@@ -68,6 +68,14 @@ internal static class SettingsSchema
                     (s, v) => s with { TaperPoints = v is null ? null : (int) v.Value }),
             ]),
 
+            new("形状",
+            [
+                new SettingsToggle("椭圆与双曲线绘制焦点", nameof(LightBoardSettings.ShapeDrawFocus),
+                    s => s.EffectiveShapeDrawFocus,
+                    s => s.ShapeDrawFocus,
+                    (s, v) => s with { ShapeDrawFocus = v }),
+            ]),
+
             new("激光笔",
             [
                 new SettingsField("轨迹消失时间", nameof(LightBoardSettings.LaserLifetime), "秒",

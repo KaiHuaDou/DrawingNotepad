@@ -277,6 +277,8 @@ public enum ShapeKind
 
 形状提交为普通 `Stroke`：直线 2 点，箭头 5 点（末端回描），矩形 5 点闭合，圆 `CircleSegments + 1` 点闭合；点压力取 `DefaultPressure`，`FitToCurve` 与 `IsHighlighter` 均为 `false`。
 
+`ShapeDrawFocus` 开启时椭圆与双曲线在曲线笔画后附加焦点：单点笔画，视觉大小随笔画粗细；椭圆焦点在长轴上，双曲线焦点在实轴上，与曲线一起提交与撤销。
+
 ### `StampAction` 枚举
 
 表示盖章动作。
@@ -408,6 +410,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `LaserLifetime` | `double` | 3 | 激光笔每个采样点的存活时间，单位秒；取值收进 0.5 ~ 10 |
 | `WheelAction` | `MouseWheelAction` | `Scroll` | 滚轮行为 |
 | `SelectionDragMode` | `SelectionDragMode` | `Lasso` | 空白处拖动创建选区的方式 |
+| `ShapeDrawFocus` | `bool` | `true` | 椭圆与双曲线绘制焦点标记 |
 | `Eraser` | `EraserParameters` | — | 橡皮参数 |
 | `Taper` | `TaperParameters` | — | 笔锋参数 |
 | `Pen` | `PenParameters` | — | 手写笔参数 |
@@ -429,6 +432,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `SmoothZoomDefault` | `true` | 双指缩放指距滤波与软死区映射默认开关 |
 | `SmoothLagMin` / `SmoothLagMax` / `SmoothLagDefault` | 0.01 / 0.5 / 0.05 | 双指缩放最大乘性滞后范围与默认值 |
 | `MultiDrawFromDrawOnlyDefault` | `true` | 多指书写只从单指绘制迁入的默认值 |
+| `ShapeDrawFocusDefault` | `true` | 椭圆与双曲线绘制焦点标记的默认开关 |
 | `SelectionDragModeDefault` | `Lasso` | 空白处拖动创建选区的默认方式 |
 | `DistanceThresholdFactor` | 0.9 / 0.3 | 触点间距阈值相对主屏工作区宽度的比例，DEBUG 与 RELEASE |
 | `EdgeScrollTopDefault` / `EdgeScrollBottomDefault` / `EdgeScrollLeftDefault` / `EdgeScrollRightDefault` | 64 / 192 / 64 / 96 | 四侧热区默认值，单位为视口 DIP |

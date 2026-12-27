@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Ink;
@@ -60,9 +60,7 @@ public partial class InkCanvasNext
         attributes.FitToCurve = false;
         attributes.IsHighlighter = false;
 
-        var outlines = shape.Kind == ShapeKind.DashedLine
-            ? ShapeGeometry.DashSegments(shape.Start, shape.End)
-            : ShapeGeometry.ShapePaths(shape.Kind, shape.Start, shape.End);
+        var outlines = ShapeOutlines(shape.Kind, shape.Start, shape.End);
 
         var strokes = new StrokeCollection( );
         foreach (var outline in outlines)
@@ -113,7 +111,7 @@ public partial class InkCanvasNext
 
     private void ShowShapePreview(ShapeDraft shape)
     {
-        var paths = ShapeGeometry.ShapePaths(shape.Kind, shape.Start, shape.End);
+        var paths = ShapeOutlines(shape.Kind, shape.Start, shape.End);
         var attributes = InnerCanvas.DefaultDrawingAttributes;
         var thickness = Math.Max(attributes.Width, ShapeMinStrokeWidth);
         var brush = ShapeBrush(attributes.Color);
@@ -143,12 +141,26 @@ public partial class InkCanvasNext
                 continue;
             }
 
-            polyline.Points = [.. paths[i]];
+            // Polyline 不渲染单点，重复端点借助圆头画出焦点
+            polyline.Points = paths[i].Length == 1 ? [paths[i][0], paths[i][0]] : [.. paths[i]];
             polyline.Stroke = brush;
             polyline.StrokeThickness = thickness;
             polyline.StrokeDashArray = dash;
             polyline.Visibility = Visibility.Visible;
         }
+    }
+
+    private Point[][] ShapeOutlines(ShapeKind kind, Point start, Point end)
+    {
+        var paths = kind == ShapeKind.DashedLine
+            ? ShapeGeometry.DashSegments(start, end)
+            : ShapeGeometry.ShapePaths(kind, start, end);
+
+        var focuses = options.ShapeDrawFocus
+            ? ShapeGeometry.ConicFocuses(kind, start, end)
+            : [];
+
+        return focuses.Length > 0 ? [.. paths, .. focuses] : paths;
     }
 
     private SolidColorBrush ShapeBrush(Color color)

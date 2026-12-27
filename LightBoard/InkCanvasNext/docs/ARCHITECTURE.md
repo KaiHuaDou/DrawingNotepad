@@ -463,7 +463,7 @@ Preview 输入
 
 - `StartShape(primary, pointerId, point)` 建立 `ShapeDraft` 并显示预览；
 - `UpdateShape(session, pointerId, point)` 更新终点，`ShapeEnd` 在按住 Shift 时对直线/箭头吸附角度、矩形约束为正方形；
-- `CommitShape(session)` 清除草稿与预览，两点距离小于 `ShapeCommitMinDistance` 时不提交；否则用默认属性克隆、关闭 `FitToCurve` 与高亮标记，按 `ShapeOutline` 生成轮廓点集并写入 `Stroke`；
+- `CommitShape(session)` 清除草稿与预览，两点距离小于 `ShapeCommitMinDistance` 时不提交；否则用默认属性克隆、关闭 `FitToCurve` 与高亮标记，生成轮廓点集（`ShapeDrawFocus` 开启时附加椭圆与双曲线焦点单点）并写入 `Stroke`；
 - `CancelShape` / `CancelShapes` 清理当前或全部形状草稿与预览。
 
 **图章**：

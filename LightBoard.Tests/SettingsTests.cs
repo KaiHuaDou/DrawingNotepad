@@ -58,6 +58,7 @@ public class SettingsTests
         Assert.Null(data.SmoothZoom);
         Assert.True(data.EffectiveSmoothZoom);
         Assert.True(data.EffectiveMultiDrawFromDrawOnly);
+        Assert.True(data.EffectiveShapeDrawFocus);
         Assert.Equal(SettingsLimits.FitToCurveDefault, data.EffectiveFitToCurve);
         Assert.True(data.EffectiveTaper);
         Assert.Equal(InkCanvasNext.TaperParameters.PointsDefault, data.EffectiveTaperPoints);
@@ -100,6 +101,7 @@ public class SettingsTests
             PinchLockDistance = 25,
             SmoothZoom = false,
             MultiDrawFromDrawOnly = false,
+            ShapeDrawFocus = false,
             Taper = false,
             TaperPoints = 9,
             LaserLifetime = 4,
@@ -122,6 +124,7 @@ public class SettingsTests
         Assert.Equal(25, options.PinchLockDistance);
         Assert.False(options.SmoothZoom);
         Assert.False(options.MultiDrawFromDrawOnly);
+        Assert.False(options.ShapeDrawFocus);
         Assert.False(options.Taper.Enabled);
         Assert.Equal(9, options.Taper.Points);
         Assert.Equal(4, options.LaserLifetime);

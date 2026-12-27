@@ -151,7 +151,8 @@ public class ShapeGestureTests
             finger.Move(host.Target, end);
             finger.Up(host.Target, end);
 
-            var stroke = Assert.Single(host.Canvas.Strokes);
+            Assert.Equal(3, host.Canvas.Strokes.Count);
+            var stroke = host.Canvas.Strokes[0];
             var count = InkCanvasNext.CircleSegments + 1;
             Assert.Equal(count, stroke.StylusPoints.Count);
             foreach (var stylusPoint in stroke.StylusPoints)
@@ -164,6 +165,10 @@ public class ShapeGestureTests
 
             Assert.Equal(center.X, stroke.StylusPoints[InkCanvasNext.CircleSegments / 4].X, 6);
             Assert.Equal(center.Y + 50, stroke.StylusPoints[InkCanvasNext.CircleSegments / 4].Y, 6);
+
+            var focus = Math.Sqrt(100 * 100 - 50 * 50);
+            AssertFocus(host.Canvas.Strokes[1], new Point(center.X + focus, center.Y));
+            AssertFocus(host.Canvas.Strokes[2], new Point(center.X - focus, center.Y));
         });
     }
 
@@ -183,7 +188,7 @@ public class ShapeGestureTests
             finger.Move(host.Target, end);
             finger.Up(host.Target, end);
 
-            Assert.Equal(2, host.Canvas.Strokes.Count);
+            Assert.Equal(4, host.Canvas.Strokes.Count);
             var right = host.Canvas.Strokes[0].StylusPoints;
             var left = host.Canvas.Strokes[1].StylusPoints;
             Assert.Equal(InkCanvasNext.CircleSegments + 1, right.Count);
@@ -198,9 +203,57 @@ public class ShapeGestureTests
                 Assert.Equal(right[i].Y, left[i].Y, 6);
             }
 
+            var focus = Math.Sqrt(40 * 40 + 60 * 60);
+            AssertFocus(host.Canvas.Strokes[2], new Point(center.X + focus, center.Y));
+            AssertFocus(host.Canvas.Strokes[3], new Point(center.X - focus, center.Y));
+
             host.Canvas.Undo( );
             Assert.Empty(host.Canvas.Strokes);
         });
+    }
+
+    [Fact]
+    public void ShapeEllipse_FocusDisabled_CommitsCurveOnly( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(options: new InkCanvasNextOptions { ShapeDrawFocus = false });
+            host.Shape = ShapeKind.Ellipse;
+            var center = new Point(200, 200);
+            var end = new Point(300, 250);
+
+            var finger = host.Device( );
+            finger.Down(host.Target, center);
+            finger.Move(host.Target, end);
+            finger.Up(host.Target, end);
+
+            Assert.Single(host.Canvas.Strokes);
+        });
+    }
+
+    [Fact]
+    public void ShapeHyperbola_FocusDisabled_CommitsBranchesOnly( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(options: new InkCanvasNextOptions { ShapeDrawFocus = false });
+            host.Shape = ShapeKind.Hyperbola;
+            var center = new Point(600, 500);
+            var end = new Point(640, 560);
+
+            var finger = host.Device( );
+            finger.Down(host.Target, center);
+            finger.Move(host.Target, end);
+            finger.Up(host.Target, end);
+
+            Assert.Equal(2, host.Canvas.Strokes.Count);
+        });
+    }
+
+    private static void AssertFocus(Stroke stroke, Point focus)
+    {
+        var point = Assert.Single(stroke.StylusPoints);
+        Assert.Equal(focus, point.ToPoint( ));
     }
 
     private static void AssertAxisStroke(Stroke stroke, Point start, Point end)

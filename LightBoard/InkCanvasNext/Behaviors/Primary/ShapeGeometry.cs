@@ -46,6 +46,32 @@ internal static class ShapeGeometry
         };
     }
 
+    internal static Point[][] ConicFocuses(ShapeKind kind, Point start, Point end)
+    {
+        var a = Math.Abs(end.X - start.X);
+        var b = Math.Abs(end.Y - start.Y);
+        return kind switch
+        {
+            ShapeKind.Ellipse => EllipseFocuses(start, a, b),
+            ShapeKind.Hyperbola => HyperbolaFocuses(start, a, b),
+            _ => []
+        };
+    }
+
+    private static Point[][] EllipseFocuses(Point center, double a, double b)
+    {
+        var c = Math.Sqrt(Math.Abs(a * a - b * b));
+        return a >= b
+            ? [[new Point(center.X + c, center.Y)], [new Point(center.X - c, center.Y)]]
+            : [[new Point(center.X, center.Y + c)], [new Point(center.X, center.Y - c)]];
+    }
+
+    private static Point[][] HyperbolaFocuses(Point center, double a, double b)
+    {
+        var c = Math.Sqrt(a * a + b * b);
+        return [[new Point(center.X + c, center.Y)], [new Point(center.X - c, center.Y)]];
+    }
+
     internal static Point[][] DashSegments(Point start, Point end)
     {
         var length = Distance(start, end);
@@ -56,7 +82,7 @@ internal static class ShapeGeometry
 
         var dx = (end.X - start.X) / length;
         var dy = (end.Y - start.Y) / length;
-        var period = InkCanvasNext.ShapeDashLength + InkCanvasNext.ShapeDashGap;
+        const double period = InkCanvasNext.ShapeDashLength + InkCanvasNext.ShapeDashGap;
         var segments = new List<Point[]>();
         for (var offset = 0.0; offset < length; offset += period)
         {
@@ -154,7 +180,7 @@ internal static class ShapeGeometry
     {
         var a = Math.Abs(end.X - center.X);
         var b = Math.Abs(end.Y - center.Y);
-        var maxT = InkCanvasNext.HyperbolaMaxParameter;
+        const double maxT = InkCanvasNext.HyperbolaMaxParameter;
         var right = new Point[InkCanvasNext.CircleSegments + 1];
         var left = new Point[InkCanvasNext.CircleSegments + 1];
         for (var i = 0; i <= InkCanvasNext.CircleSegments; i++)

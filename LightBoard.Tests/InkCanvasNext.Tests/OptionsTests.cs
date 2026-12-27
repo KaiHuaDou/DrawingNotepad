@@ -29,6 +29,7 @@ public class OptionsTests
         Assert.True(options.SmoothZoom);
         Assert.Equal(InkCanvasNextOptions.SmoothLagDefault, options.SmoothLag);
         Assert.True(options.MultiDrawFromDrawOnly);
+        Assert.True(options.ShapeDrawFocus);
 
         var pen = options.Pen;
         Assert.True(pen.UseDevicePressure);
