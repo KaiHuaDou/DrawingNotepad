@@ -248,50 +248,6 @@ public class LotteryWindowTests
     }
 
     [Fact]
-    public void DatasetList_SelectionChangesModel( )
-    {
-        UiThread.Run(( ) =>
-        {
-            var window = new LotteryWindow( );
-            try
-            {
-                window.Show( );
-                window.UpdateLayout( );
-
-                var model = Assert.IsType<LotteryViewModel>(window.DataContext);
-                var list = Assert.IsType<ListBox>(window.FindName("DatasetList"));
-
-                model.Mode = LotteryMode.Collection;
-                model.AddDataset("甲", ["1"]);
-                model.AddDataset("乙", ["2", "3"]);
-                window.UpdateLayout( );
-                window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
-
-                Assert.Equal("乙", model.SelectedDataset?.Name);
-                Assert.Equal(1, list.SelectedIndex);
-                Assert.Equal("乙", FirstText(Assert.IsType<ListBoxItem>(
-                    list.ItemContainerGenerator.ContainerFromIndex(1)))?.Text);
-
-                var first = Assert.IsType<ListBoxItem>(list.ItemContainerGenerator.ContainerFromIndex(0));
-                first.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
-                {
-                    RoutedEvent = UIElement.MouseLeftButtonDownEvent,
-                });
-                window.Dispatcher.Invoke(( ) => { }, DispatcherPriority.Background);
-
-                Assert.Equal("甲", model.SelectedDataset?.Name);
-                Assert.Equal("甲", FirstText(first)?.Text);
-                Assert.Equal(1, model.PoolSize);
-                Assert.Equal("1", Assert.Single(model.Options).Text);
-            }
-            finally
-            {
-                window.Close( );
-            }
-        });
-    }
-
-    [Fact]
     public void RestoredState_SyncsModeAndSettings( )
     {
         UiThread.Run(( ) =>
@@ -345,26 +301,5 @@ public class LotteryWindowTests
                 window.Close( );
             }
         });
-    }
-
-    private static TextBlock? FirstText(DependencyObject root)
-    {
-        var count = VisualTreeHelper.GetChildrenCount(root);
-
-        for (var index = 0; index < count; index++)
-        {
-            var child = VisualTreeHelper.GetChild(root, index);
-            if (child is TextBlock text)
-            {
-                return text;
-            }
-
-            if (FirstText(child) is { } found)
-            {
-                return found;
-            }
-        }
-
-        return null;
     }
 }

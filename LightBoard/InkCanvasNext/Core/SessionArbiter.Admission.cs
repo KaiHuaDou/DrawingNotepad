@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using System;
+using System.Diagnostics;
+using System.Windows;
 using System.Windows.Input;
 
 namespace InkCanvasNext;
@@ -8,7 +10,8 @@ public partial class InkCanvasNext
     private readonly record struct PointerAdmission(InputSession? Session, bool JoinedPrimaryActive);
 
     /// <summary>
-    /// 画布二态准入：独立态每指针新建任务；第二个触点与唯一既有会话并拢时切到协作态；
+    /// 画布二态准入：视口变换会话独占输入；Erase 会话阈值内并入最近会话；
+    /// 独立态每指针新建任务；第二个触点与唯一既有会话并拢时切到协作态；
     /// 协作态只纳入与已纳入触点并拢的新触点，其余保持忽略
     /// </summary>
     private PointerAdmission AdmitPointer(int id, Point canvasPos)
@@ -18,18 +21,24 @@ public partial class InkCanvasNext
             return default;
         }
 
+        if (sessions.ViewOwner is { } viewOwner)
+        {
+            return CanAdmitToSession(viewOwner, contact)
+                ? AttachPointer(viewOwner, id)
+                : default;
+        }
+
+        if (sessions.TryFindNearestEraserContact(
+                contact.Position,
+                options.PalmMergeDistance2,
+                out var eraserOwner) && eraserOwner is not null)
+        {
+            return AttachPointer(eraserOwner, id);
+        }
+
         if (IsStampStart(contact))
         {
-            if (!sessions.TryFindNearestEraserContact(
-                    contact.Position,
-                    options.PalmMergeDistance2,
-                    activeOnly: true,
-                    out var owner) || owner is null)
-            {
-                return StartTask(id, contact, canvasPos);
-            }
-
-            return AttachPointer(owner, id);
+            return StartTask(id, contact, canvasPos);
         }
 
         if (EraserCommitted)
@@ -50,6 +59,11 @@ public partial class InkCanvasNext
             if (sessions.Count == 1 && sessions.All[0] is { } existing
                 && CanAdmitToSession(existing, contact))
             {
+                if (ShouldStartSeparateTask(existing, contact))
+                {
+                    return StartTask(id, contact, canvasPos);
+                }
+
                 EnterCollaboration(existing);
                 return AttachPointer(existing, id);
             }
@@ -65,6 +79,11 @@ public partial class InkCanvasNext
 
         if (CoordinationGroup is { } collaborative)
         {
+            if (ShouldStartSeparateTask(collaborative, contact))
+            {
+                return StartTask(id, contact, canvasPos);
+            }
+
             if (!CanAdmitToSession(collaborative, contact))
             {
                 return default;
@@ -74,6 +93,49 @@ public partial class InkCanvasNext
         }
 
         return StartTask(id, contact, canvasPos);
+    }
+
+    /// <summary>
+    /// 未起笔的主操作按逐个落指拆成独立会话，不并入已有候选会话
+    /// </summary>
+    private bool ShouldStartSeparateTask(InputSession session, TouchContact contact)
+    {
+        return !contact.IsPalm
+            && session.Position is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Pending }
+            && !IsNearSimultaneous(session, contact);
+    }
+
+    private bool IsNearSimultaneous(InputSession session, TouchContact candidate)
+    {
+        var window = options.SimultaneousTouchWindow;
+        if (window <= 0)
+        {
+            return false;
+        }
+
+        var fingers = 0;
+        var firstTick = candidate.DownTick;
+        var lastTick = candidate.DownTick;
+
+        foreach (var contact in session.Contacts.Values)
+        {
+            if (contact.IsPalm)
+            {
+                continue;
+            }
+
+            fingers++;
+            if (contact.MaxMove2 > options.SimultaneousTouchMoveTolerance2)
+            {
+                return false;
+            }
+
+            firstTick = Math.Min(firstTick, contact.DownTick);
+            lastTick = Math.Max(lastTick, contact.DownTick);
+        }
+
+        return fingers > 0
+            && Stopwatch.GetElapsedTime(firstTick, lastTick).TotalMilliseconds <= window;
     }
 
     /// <summary>
@@ -100,32 +162,14 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 橡皮已进入 Active：阈值内并入最近的擦除组；阈值外的手指按当前工具另起普通会话，
-    /// 阈值外的手掌另起掌擦组
+    /// 橡皮已进入 Active：阈值外的手指按当前工具另起普通会话，阈值外的手掌另起掌擦组；
+    /// 阈值内的触点已在准入开始时并入最近的擦除组会话
     /// </summary>
     private PointerAdmission AdmitActiveEraser(int id, TouchContact contact, Point canvasPos)
     {
         if (contact.IsPalm)
         {
-            if (sessions.TryFindNearestEraserContact(
-                    contact.Position,
-                    options.PalmMergeDistance2,
-                    activeOnly: true,
-                    out var palmOwner) && palmOwner is not null)
-            {
-                return AttachPointer(palmOwner, id);
-            }
-
             return StartEraserSession(id, contact, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
-        }
-
-        if (sessions.TryFindNearestEraserContact(
-                contact.Position,
-                options.PalmMergeDistance2,
-                activeOnly: false,
-                out var owner) && owner is not null)
-        {
-            return AttachPointer(owner, id);
         }
 
         return StartTask(id, contact, canvasPos);
@@ -235,7 +279,12 @@ public partial class InkCanvasNext
             && owner.Primary is { } activePrimary)
         {
             e.TouchDevice.Capture(InnerCanvas);
-            JoinPrimaryPointer(owner, activePrimary, id, canvasPos);
+            JoinPrimaryPointer(
+                owner,
+                activePrimary,
+                id,
+                canvasPos,
+                TouchSamples.UsesDevicePressure(e.TouchDevice));
             return true;
         }
 
@@ -256,6 +305,15 @@ public partial class InkCanvasNext
                 e.TouchDevice.Capture(InnerCanvas);
                 return true;
             }
+        }
+
+        if (owner.Position is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Pending } && Snapshot.IsInk)
+        {
+            owner.AppendPrimarySample(
+                id,
+                canvasPos,
+                TouchSamples.PressureOf(e.TouchDevice),
+                TouchSamples.UsesDevicePressure(e.TouchDevice));
         }
 
         return handled;

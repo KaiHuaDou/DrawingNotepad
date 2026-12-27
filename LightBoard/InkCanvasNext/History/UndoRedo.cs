@@ -205,19 +205,14 @@ public partial class InkCanvasNext
         }
 
         var historyEnabled = history.Capacity > 0;
-        var erasing = (erasingSession is not null || nativeEraseActive) && historyEnabled;
+        var erasing = erasingSession is not null && historyEnabled;
         var shouldPush = !erasing && historyEnabled && !applyingUndoRedo
             && (added.Length > 0 || removed.Length > 0);
 
-        if (nativeEraseActive && (added.Length > 0 || removed.Length > 0))
-        {
-            nativeEraseChanged = true;
-        }
-
         // 入栈先于通知：宿主在回调里改画布时，嵌套变更排在后面
-        if (erasing)
+        if (erasing && erasingSession is { } session)
         {
-            TrackEraseChange(added, removed);
+            TrackEraseChange(session, added, removed);
         }
         else if (shouldPush)
         {
@@ -228,7 +223,7 @@ public partial class InkCanvasNext
 
         UpdateEdgeHints( );
 
-        if (erasingSession is null && !nativeEraseActive && !applyingUndoRedo && added.Length > 0)
+        if (erasingSession is null && !applyingUndoRedo && added.Length > 0)
         {
             RaiseOperationCompleted(InkCanvasOperation.Stroke);
         }
@@ -297,7 +292,6 @@ public partial class InkCanvasNext
 
     private void ClearHistory( )
     {
-        ResetNativeErase( );
         history.Clear( );
         Position = 0;
         UpdateCanUndoRedo( );
@@ -333,7 +327,6 @@ public partial class InkCanvasNext
     {
         CancelStrokeErasers( );
         SealEraseBatch( );
-        ResetNativeErase( );
 
         old = history.Count > 0 ? new HistorySnapshot(history.ToArray( ), Position) : null;
         history.Clear( );

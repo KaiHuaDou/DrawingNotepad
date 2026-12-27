@@ -152,7 +152,6 @@ internal sealed class SessionManager
     internal bool TryFindNearestEraserContact(
         Point position,
         double maxDistance2,
-        bool activeOnly,
         out InputSession? owner)
     {
         var best = double.MaxValue;
@@ -161,11 +160,6 @@ internal sealed class SessionManager
         foreach (var session in sessions)
         {
             if (session.Position.Kind != BehaviorKind.Erase)
-            {
-                continue;
-            }
-
-            if (activeOnly && session.Position.Phase != SessionPhase.Active)
             {
                 continue;
             }

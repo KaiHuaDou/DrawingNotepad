@@ -77,6 +77,25 @@ public class StrokeVisualTests
     }
 
     [Fact]
+    public void BuildStroke_WetOff_StillAppliesDryTaper( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var visual = Create(Pen( ), new TaperParameters { Points = 8, Wet = false });
+            for (var i = 1; i < 40; i++)
+            {
+                visual.Add(new StylusPoint(Start.X + i * 5, Start.Y));
+            }
+
+            var stroke = visual.BuildStroke( );
+
+            Assert.NotNull(stroke);
+            Assert.Equal(0, (double) stroke.StylusPoints[^1].PressureFactor, 5);
+            visual.Cleanup( );
+        });
+    }
+
+    [Fact]
     public void HighlighterStroke_KeepsAllPointsAndAttributes( )
     {
         StaTest.Run(( ) =>
@@ -96,6 +115,21 @@ public class StrokeVisualTests
             Assert.NotNull(stroke);
             Assert.Equal(200, stroke.StylusPoints.Count);
             Assert.True(stroke.DrawingAttributes.IsHighlighter);
+            visual.Cleanup( );
+        });
+    }
+
+    [Fact]
+    public void Add_DuplicatePosition_Ignored( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var visual = Create(Pen( ), new TaperParameters { Points = 8 });
+            visual.Add(new StylusPoint(Start.X + 10, Start.Y));
+            visual.Add(new StylusPoint(Start.X + 10, Start.Y));
+            visual.Add(new StylusPoint(Start.X + 20, Start.Y));
+
+            Assert.Equal(3, visual.Stroke.StylusPoints.Count);
             visual.Cleanup( );
         });
     }

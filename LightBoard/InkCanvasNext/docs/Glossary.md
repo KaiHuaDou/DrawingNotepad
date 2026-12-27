@@ -7,7 +7,7 @@
 | 术语 | 说明 |
 | --- | --- |
 | 控件 | `InkCanvasNext` 整体，包含视口、内层画布、选区层与覆盖层 |
-| 内层画布 | `InnerCanvas`（`TaperInkCanvas`），保存 `Strokes` 并显示干墨；原生编辑模式固定为 `None` |
+| 内层画布 | `InnerCanvas`（`InkCanvas`），保存 `Strokes` 并显示干墨；两个编辑模式固定为 `None` |
 | 指针 | 一次按下序列的输入对象，以触点 ID 标识；触摸、鼠标与手写笔统一按指针处理 |
 | 触点 | 从按下到抬起的一个输入点，含设备、位置、尺寸与手指/手掌分类（`TouchContact`） |
 | 触点事实表 | 画布按按下顺序保存的全部在屏触点（`touches`） |
@@ -33,10 +33,11 @@
 | 阶段 | 行为进展：`Pending`（候选）与 `Active`（激活） |
 | 擦除来源 | `EraseSource`：`Tool` 表示擦除工具，`Palm` 表示掌擦与多指擦（两者共用该来源） |
 | 资源声明 | 位置需要的共享资源（`ResourceClaim`）：`View`、`Selection`、`InkWrite` |
-| 独占槽 | `ViewOwner` 与 `SelectionOwner`，同一时刻最多一个会话占用视口或选区行为 |
+| 独占槽 | `ViewOwner` 与 `SelectionOwner`，同一时刻最多一个会话占用视口或选区行为；`ViewTransform` 激活时结束其余会话并独占输入 |
 | 准入 | 按下时为新触点确定归属会话的动作（`AdmitPointer`） |
 | 独立态 / 协作态 | 每个触点各自开始任务 / 全部纳入触点共享一个手势（`CoordinationMode`） |
 | 协作组 | 协作态下共享的会话（`CoordinationGroup`） |
+| 近乎同时落指 | 手指按下时刻跨度不超过 `SimultaneousTouchWindow` 毫秒且最大位移不超过 `SimultaneousTouchMoveTolerance` 视口 DIP 的一组手指（`IsNearSimultaneous`） |
 | 橡皮提交 | 任一擦除会话进入 `Active` 后置位的标记（`EraserCommitted`），全部触点抬起或复位时清除 |
 | 迁移 | 会话在位置之间切换并执行进入与退出动作（`Transition`） |
 | 规则表 | 按触点数、间距、位移与工具状态求目标位置的纯函数（`SessionRules`） |
@@ -51,13 +52,14 @@
 | 主操作 | `Primary` 行为，处理书写、形状、图章与激光 |
 | 自绘管线 | 主操作以 `StrokeVisual` 绘制在途笔画并提交到 `Strokes` 的输出路径（`CustomPipeline`） |
 | 多指书写 | 多根手指各写一条独立笔画（`MultiDraw`） |
-| 湿墨 / 干墨 | 书写中的在途笔画 / 提交到 `Strokes` 后的笔画 |
+| 湿墨 / 干墨 | 书写中的在途笔画（`StrokeVisual`）/ 提交到 `Strokes` 后的笔画 |
+| 设备压力 | 手写笔采样点上报的压力；经 `DevicePressure.Map` 换算为 WPF 压力后写入采样点 |
 | 笔锋 | 笔画末端按二次曲线收细的效果（`Taper`） |
 | 形状草稿 | 形状绘制中的起点、终点与种类（`ShapeDraft`） |
 | 图章 | 在抬手位置克隆选区或粘贴剪贴板的叠加动作（`StampAction`）；`StampArmed` 表示待落章 |
 | 激光轨迹 | 由 `LaserPen` 管理的临时轨迹，按时间逐点退去，不进入墨迹集合 |
 | 掌擦 | 触点尺寸超过阈值、靠近已有手掌或面积和超过阈值而记为手掌的触点激活的擦除会话（`EraseSource.Palm`），使用手掌簇面积分档直径与包络直径 |
-| 多指擦 | 手指数量达到 `PalmEraseFingers`（默认 5）且满足并拢或擦除工具条件后激活的擦除；与掌擦共用 `EraseSource.Palm` 与参数，无手掌触点时按触点包络与 `EraserDiameter` 取直径 |
+| 多指擦 | 手指数量达到 `PalmEraseFingers`（默认 5）且近乎同时落下并满足并拢或擦除工具条件后激活的擦除；与掌擦共用 `EraseSource.Palm` 与参数，无手掌触点时按触点包络与 `EraserDiameter` 取直径 |
 | 手掌簇 | 掌擦中以最后落下的手掌为种子、按 `PalmMergeDistance` 连通的触点集合（`PalmCluster`） |
 | 包络圆 | 覆盖擦除组触点接触区的圆，由质心与最远接触距离构成，接触半径只取触点宽度的一半（`GetEnvelopeCircle`） |
 | 面积分档直径 | 掌擦圆按手掌簇包围盒对角线落入分档后乘 `PalmBaseDiameter` 的直径，包围盒只使用触点宽度 |
@@ -68,7 +70,7 @@
 | 擦除周期 | 单个橡皮从首次推进命中测试到结束的区间，对应一步撤销 |
 | 擦除批次 | 一个会话在擦除周期内累计的笔画增删记录（`StrokeChanges`） |
 | 命中测试器 | WPF 增量命中测试器（`IncrementalStrokeHitTester`、`IncrementalLassoHitTester`） |
-| 视口变换 | 双指缩放平移与三指及以上平移等视图手势（`ViewTransform`） |
+| 视口变换 | 近乎同时落下的双指缩放平移与三指及以上平移等视图手势（`ViewTransform`） |
 | 缩放锁 | 双指手势中因平移过多或指距过近而锁定缩放的状态；缩放倍数相对起点偏离超过 10% 时不因中点位移锁定（`ViewLockKind`） |
 | One Euro 滤波 | 双指指距的自适应一阶低通滤波，变化越快截止频率越高（`OneEuroFilter`） |
 | 软死区 | 双指指距比经对数域 `tanh` 抑制后的缩放映射，由 `SmoothZoom` 与 `SmoothLag` 控制 |
@@ -95,5 +97,5 @@
 | 重放 | 撤销或重做对历史项的施加，重放期间不记录新历史与完成通知 |
 | 图层 | 根网格下的视口宿主、笔迹层、选区层、形状预览层、橡皮层、光标层与激光层 |
 | 自绘视觉 | `VisualCanvas` 持有的 `DrawingVisual`；`StrokeVisual` 用它分段绘制在途笔画 |
-| 原生渲染器 | 内层 `InkCanvas` 的实时渲染器（`FilteredDynamicRenderer`、`TaperDynamicRenderer`）；原生编辑模式固定为 `None` |
+| 采样点 | 自绘笔画按触摸事件顺序收集的位置与压力点（`TouchSamples`）；连续重复坐标只保留一个 |
 | 调试快照 | 一次读取全部触点、会话、工具与视图状态的只读数据（`DebugSnapshot`） |

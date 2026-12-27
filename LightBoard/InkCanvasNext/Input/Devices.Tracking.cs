@@ -62,9 +62,16 @@ public partial class InkCanvasNext
     /// <summary>
     /// 写入物理触点事实；会话归属与角色由准入/迁移阶段绑定
     /// </summary>
-    private void TrackTouchDown(int id, TouchDevice device, Point position, Size size, bool isPalm)
+    private void TrackTouchDown(int id, TouchDevice device, Point position, Size size, bool isPalm, long downTick)
     {
-        touches[id] = new TouchContact(device, position, size, isPalm ? TouchKind.Palm : TouchKind.Finger);
+        touches[id] = new TouchContact(
+            device,
+            position,
+            size,
+            isPalm ? TouchKind.Palm : TouchKind.Finger,
+            position,
+            downTick,
+            0);
 
         if (!isPalm)
         {

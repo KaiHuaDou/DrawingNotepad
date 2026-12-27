@@ -1,4 +1,6 @@
-﻿using System.Linq;
+﻿using System;
+using System.Diagnostics;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
@@ -108,7 +110,7 @@ public partial class InkCanvasNext
             }
         }
 
-        if (!spread)
+        if (!spread || !AreNearSimultaneous(eraseSessions))
         {
             return;
         }
@@ -140,6 +142,41 @@ public partial class InkCanvasNext
         ApplyTarget(target, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
     }
 
+    private bool AreNearSimultaneous(InputSession[] eraseSessions)
+    {
+        var window = options.SimultaneousTouchWindow;
+        if (window <= 0)
+        {
+            return false;
+        }
+
+        var fingers = 0;
+        var firstTick = long.MaxValue;
+        var lastTick = long.MinValue;
+        foreach (var session in eraseSessions)
+        {
+            foreach (var contact in session.Contacts.Values)
+            {
+                if (contact.IsPalm)
+                {
+                    continue;
+                }
+
+                fingers++;
+                if (contact.MaxMove2 > options.SimultaneousTouchMoveTolerance2)
+                {
+                    return false;
+                }
+
+                firstTick = Math.Min(firstTick, contact.DownTick);
+                lastTick = Math.Max(lastTick, contact.DownTick);
+            }
+        }
+
+        return fingers > 0
+            && Stopwatch.GetElapsedTime(firstTick, lastTick).TotalMilliseconds <= window;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void UpdateSession(InputSession session)
     {
@@ -165,6 +202,7 @@ public partial class InkCanvasNext
         var l2 = options.TouchSpacingThreshold2;
         var c2 = options.TouchDisplacementThreshold2;
         var x2 = contacts.Get1stFingerDispl2(touchStarts);
+        var simultaneous = contacts.IsNearSimultaneous(options.SimultaneousTouchWindow, options.SimultaneousTouchMoveTolerance2);
         var multiDrawFromDrawOnly = options.MultiDrawFromDrawOnly;
         var canEnterMultiDraw = tool.AllowsMultiDraw
             && (!multiDrawFromDrawOnly
@@ -184,6 +222,7 @@ public partial class InkCanvasNext
                                 c2,
                                 x2,
                                 palm,
+                                simultaneous,
                                 canEnterMultiDraw,
                                 multiDrawFromDrawOnly,
                                 tool),
@@ -196,6 +235,7 @@ public partial class InkCanvasNext
                                 c2,
                                 x2,
                                 palm,
+                                simultaneous,
                                 canEnterMultiDraw,
                                 multiDrawFromDrawOnly,
                                 EraserCommitted,
@@ -205,6 +245,7 @@ public partial class InkCanvasNext
                                 d2,
                                 l2,
                                 palm,
+                                simultaneous,
                                 tool),
             BehaviorKind.SelectionTransform => SessionRules.ReconcileSelection(
                                 count,
@@ -213,6 +254,7 @@ public partial class InkCanvasNext
                                 selectionMixed,
                                 selectionAllOutside,
                                 palm,
+                                simultaneous,
                                 canEnterMultiDraw,
                                 IsPathGesture),
             _ => null,
@@ -274,7 +316,6 @@ public partial class InkCanvasNext
 
     private void FlushPrimary(InputSession current)
     {
-        InnerCanvas.CommitStroke( );
         if (current.Primary is { CustomPipeline: true })
         {
             current.EndPrimaryPointers(InnerCanvas.Strokes);
@@ -295,6 +336,11 @@ public partial class InkCanvasNext
                 UpdateLaserIfActive(e);
                 if (current.Position.Phase == SessionPhase.Pending)
                 {
+                    if (Snapshot.IsInk)
+                    {
+                        current.AppendPrimarySamples(e.TouchDevice.Id, e, InnerCanvas);
+                    }
+
                     UpdateSession(current);
                 }
                 else if (current.ContinueStroke(e.TouchDevice.Id, e, InnerCanvas))

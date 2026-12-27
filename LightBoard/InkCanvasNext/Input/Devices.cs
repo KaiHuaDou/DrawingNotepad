@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
@@ -61,7 +63,6 @@ public partial class InkCanvasNext
             arbiter.Reset( );
             PenInverted = false;
             ReleasePenCapture( );
-            InnerCanvas.AbortWetInk( );
             CancelSelectionGesture( );
             CancelShapes( );
             CancelEdgeScroll( );
@@ -120,7 +121,7 @@ public partial class InkCanvasNext
         }
 
         var id = e.TouchDevice.Id;
-        TrackTouchDown(id, e.TouchDevice, touchPoint.Position, touchPoint.Size, isPalm);
+        TrackTouchDown(id, e.TouchDevice, touchPoint.Position, touchPoint.Size, isPalm, Stopwatch.GetTimestamp( ));
         SubscribeDeactivated(e.TouchDevice);
 
         var canvasPos = e.GetTouchPoint(InnerCanvas).Position;
@@ -142,7 +143,12 @@ public partial class InkCanvasNext
             return;
         }
 
-        touch = touch with { Position = touchPoint.Position, Size = touchPoint.Size };
+        touch = touch with
+        {
+            Position = touchPoint.Position,
+            Size = touchPoint.Size,
+            MaxMove2 = Math.Max(touch.MaxMove2, Geometry.Distance2(touchPoint.Position, touch.DownPosition))
+        };
         touches[id] = touch;
 
         var owner = sessions.Owner(id);

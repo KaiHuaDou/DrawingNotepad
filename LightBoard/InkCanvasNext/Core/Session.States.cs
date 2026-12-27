@@ -9,6 +9,12 @@ namespace InkCanvasNext;
 internal sealed class SessionPointer
 {
     internal PrimaryPointer? Primary { get; set; }
+
+    // 未起笔阶段累积的采样点，激活自绘笔画时按顺序成为笔画开头
+    internal List<StylusPoint>? PrimarySamples { get; set; }
+
+    // 该笔画的采样点是否来自设备压力
+    internal bool UsesDevicePressure { get; set; }
 }
 
 internal sealed class PrimaryState

@@ -49,6 +49,10 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     // 段几何按原始采样点成形，整笔拟合留给收笔后的干墨
     private readonly DrawingAttributes segmentAttributes = drawingAttributes.CloneWithoutFit( );
 
+    // 干墨按 Enabled 渐细；湿墨另受 Wet 开关控制，仅影响在途绘制，落笔后仍保留笔锋
+    private readonly TaperParameters? dryTaper = taper;
+    private readonly TaperParameters? wetTaper = taper is { Wet: true } ? taper : null;
+
     // 高亮笔的笔迹半透明，段间共享的接头点会被两段各画一次而叠色，因此整笔重绘
     private readonly bool segmentable = !drawingAttributes.IsHighlighter;
 
@@ -79,32 +83,35 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
 
     internal void Add(StylusPoint point)
     {
-        Stroke.StylusPoints.Add(point);
+        var points = Stroke.StylusPoints;
+        if (points.Count > 0
+            && Geometry.Distance2(points[^1], point) <= TouchSamples.SamePointDistance2)
+        {
+            return;
+        }
 
-        var count = Stroke.StylusPoints.Count;
-        if (segmentable && count - Taper.Tail(count, taper) - frozenCount >= SegmentPoints)
+        points.Add(point);
+
+        var count = points.Count;
+        if (segmentable && count - Taper.Tail(count, wetTaper) - frozenCount >= SegmentPoints)
         {
             FreezeSegment( );
         }
     }
 
     /// <summary>
-    /// 把本次触摸报文里的全部采样点加入笔画；中间点集合为空时取当前点
+    /// 按事件顺序把本次触摸报文里的全部采样点加入笔画，连续重复坐标只保留一个；
+    /// 中间点取默认压力，当前点取触摸设备的压力
     /// </summary>
     internal void AppendTouchPoints(TouchEventArgs e, InkCanvas canvas)
     {
-        var points = e.GetIntermediateTouchPoints(canvas);
-
-        foreach (var point in points)
+        foreach (var point in e.GetIntermediateTouchPoints(canvas))
         {
-            Add(Geometry.ToStylusPoint(point.Position));
+            Add(new StylusPoint(point.Position.X, point.Position.Y, InkCanvasNext.DefaultPressure));
         }
 
         var current = e.GetTouchPoint(canvas).Position;
-        if (points.Count == 0 || points[^1].Position != current)
-        {
-            Add(Geometry.ToStylusPoint(current));
-        }
+        Add(new StylusPoint(current.X, current.Y, TouchSamples.PressureOf(e.TouchDevice)));
     }
 
     internal void Redraw( )
@@ -131,7 +138,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
             return null;
         }
 
-        Taper.Apply(Stroke, taper);
+        Taper.Apply(Stroke, dryTaper);
 
         return Stroke;
     }
@@ -157,7 +164,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     private void FreezeSegment( )
     {
         var count = Stroke.StylusPoints.Count;
-        var end = count - Taper.Tail(count, taper);
+        var end = count - Taper.Tail(count, wetTaper);
         if (VisualCanvas is null || end <= frozenCount || SegmentGeometry(frozenCount, end) is not { } geometry)
         {
             return;
@@ -183,7 +190,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
             return null;
         }
 
-        var points = Taper.CopyRange(Stroke.StylusPoints, start, end, taper);
+        var points = Taper.CopyRange(Stroke.StylusPoints, start, end, wetTaper);
         if (segmentStroke is null)
         {
             segmentStroke = new Stroke(points, segmentAttributes);

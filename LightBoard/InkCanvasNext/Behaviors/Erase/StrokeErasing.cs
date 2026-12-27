@@ -66,15 +66,4 @@ public partial class InkCanvasNext
         StrokeErasing?.Invoke(this, e);
         return !e.Cancel;
     }
-
-    private void OnInnerCanvasStrokeErasing(object? o, System.Windows.Controls.InkCanvasStrokeErasingEventArgs e)
-    {
-        var args = new StrokeErasingEventArgs(e.Stroke);
-        StrokeErasing?.Invoke(this, args);
-
-        if (args.Cancel)
-        {
-            e.Cancel = true;
-        }
-    }
 }

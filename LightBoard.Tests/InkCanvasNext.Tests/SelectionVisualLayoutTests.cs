@@ -9,7 +9,7 @@ public class SelectionVisualLayoutTests
 {
     /// <summary>套索被多指手势接管后图层清空，不把半途路径留在画面上</summary>
     [Fact]
-    public void AbandonedLasso_LeavesNoTrail( )
+    public void SequentialSecondFinger_KeepsLasso( )
     {
         StaTest.Run(( ) =>
         {
@@ -24,11 +24,11 @@ public class SelectionVisualLayoutTests
             lasso.Move(host.Target, new Point(140, 140));
             Assert.True(HasVisiblePixel(host), "拖动中应绘制套索");
 
-            // 第二指并入把套索交给双指缩放：本次路径放弃，图层清空
+            // 套索已大幅移动，落下的第二指按 Select 工具继续手势，不转视口变换
             var second = host.Device( );
             second.Down(host.Target, TestPoints.CloseTo(host, new Point(60, 60)));
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
-            Assert.False(HasVisiblePixel(host), "放弃的套索不应留在画面上");
+            Assert.True(SessionAssert.Selection(host.Canvas));
+            Assert.True(HasVisiblePixel(host), "顺序落下的第二指不应放弃套索");
         });
     }
 

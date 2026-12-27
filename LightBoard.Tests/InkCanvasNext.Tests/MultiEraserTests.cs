@@ -573,6 +573,120 @@ public class MultiEraserTests
     }
 
     [Fact]
+    public void PalmEraser_NearFingerAndNearPalm_JoinSameSession( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var merge = host.Canvas.options.PalmMergeDistance;
+            host.Device( ).Down(host.Target, P1, new Size(320, 240));
+
+            var secondPalm = host.Device( );
+            secondPalm.Down(host.Target, new Point(P1.X + merge * 0.5, P1.Y), new Size(320, 240));
+
+            var finger = host.Device( );
+            finger.Down(host.Target, new Point(P1.X + merge * 0.25, P1.Y + merge * 0.25));
+
+            var session = Assert.Single(EraseSessions(host.Canvas));
+            Assert.True(session.Position.IsPalmErase);
+            Assert.Equal(2, session.Palms);
+            Assert.Equal(1, session.Fingers);
+            Assert.True(session.Eraser is { Active: true });
+            Assert.All(
+                host.Canvas.CaptureDebugSnapshot( ).Touches,
+                touch => Assert.Equal(0, touch.Owner));
+        });
+    }
+
+    [Fact]
+    public void MultiFingerEraser_NearFingerAndNearPalm_JoinSameSession( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(options: new( ) { PalmEraseFingers = 4 });
+            var merge = host.Canvas.options.PalmMergeDistance;
+            var start = new Point(260, 300);
+
+            for (var i = 0; i < 4; i++)
+            {
+                host.Device( ).Down(host.Target, new Point(start.X + i * 30, start.Y));
+            }
+
+            var finger = host.Device( );
+            finger.Down(host.Target, new Point(start.X + 15, start.Y + 15));
+
+            var palm = host.Device( );
+            palm.Down(host.Target, new Point(start.X - 15, start.Y + 15), new Size(320, 240));
+
+            var session = Assert.Single(EraseSessions(host.Canvas));
+            Assert.True(session.Position.IsPalmErase);
+            Assert.Equal(5, session.Fingers);
+            Assert.Equal(1, session.Palms);
+            Assert.True(session.Eraser is { Active: true });
+            Assert.All(
+                host.Canvas.CaptureDebugSnapshot( ).Touches,
+                touch => Assert.Equal(0, touch.Owner));
+            Assert.True(merge > 30);
+        });
+    }
+
+    [Fact]
+    public void PendingEraseSession_NearPalm_JoinsSameSession( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            host.Mode = InkCanvasNextMode.EraseStroke;
+            var merge = host.Canvas.options.PalmMergeDistance;
+            var first = host.Device( );
+            first.Down(host.Target, P1);
+            var second = host.Device( );
+            second.Down(host.Target, TestPoints.FarFrom(host, P1));
+            Assert.Equal(2, EraseSessions(host.Canvas).Length);
+
+            var palm = host.Device( );
+            palm.Down(host.Target, new Point(P1.X + merge * 0.5, P1.Y), new Size(320, 240));
+
+            var snapshot = host.Canvas.CaptureDebugSnapshot( );
+            Assert.Equal(2, snapshot.Sessions.Length);
+            var joined = Assert.Single(snapshot.Sessions, session => session.Position.IsPalmErase);
+            Assert.Equal(SessionPhase.Active, joined.Position.Phase);
+            Assert.Equal(1, joined.Fingers);
+            Assert.Equal(1, joined.Palms);
+            var owner = Assert.Single(snapshot.Touches, touch => touch.Id == first.Id).Owner;
+            Assert.Equal(owner, Assert.Single(snapshot.Touches, touch => touch.Id == palm.Id).Owner);
+            Assert.NotEqual(owner, Assert.Single(snapshot.Touches, touch => touch.Id == second.Id).Owner);
+        });
+    }
+
+    [Fact]
+    public void PendingEraseSession_NearFinger_JoinsSameSessionThenViewTransform( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            host.Mode = InkCanvasNextMode.EraseStroke;
+            var first = host.Device( );
+            first.Down(host.Target, P1);
+            var second = host.Device( );
+            second.Down(host.Target, TestPoints.FarFrom(host, P1));
+            Assert.Equal(2, EraseSessions(host.Canvas).Length);
+
+            var third = host.Device( );
+            third.Down(host.Target, new Point(P1.X + host.Canvas.options.PalmMergeDistance * 0.5, P1.Y));
+
+            var snapshot = host.Canvas.CaptureDebugSnapshot( );
+            var session = Assert.Single(snapshot.Sessions);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.Equal(2, session.Fingers);
+            var owner = session.Index;
+            Assert.Equal(owner, Assert.Single(snapshot.Touches, touch => touch.Id == first.Id).Owner);
+            Assert.Equal(owner, Assert.Single(snapshot.Touches, touch => touch.Id == third.Id).Owner);
+            Assert.Equal(-1, Assert.Single(snapshot.Touches, touch => touch.Id == second.Id).Owner);
+        });
+    }
+
+    [Fact]
     public void PalmThenNearNewContact_JoinsPalmEraserGroup( )
     {
         StaTest.Run(( ) =>

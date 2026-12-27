@@ -17,6 +17,7 @@ internal sealed class MockTouchDevice : TouchDevice
 
     private bool active;
     private bool down;
+    private TouchPointCollection intermediates = [];
 
     public MockTouchDevice( ) : base(Interlocked.Increment(ref NextId)) { }
 
@@ -33,7 +34,7 @@ internal sealed class MockTouchDevice : TouchDevice
 
     public override TouchPointCollection GetIntermediateTouchPoints(IInputElement? relativeTo)
     {
-        return [];
+        return intermediates;
     }
 
     public void Down(UIElement target, Point position)
@@ -53,16 +54,34 @@ internal sealed class MockTouchDevice : TouchDevice
 
     public void Move(UIElement target, Point position)
     {
-        ActivateFor(target);
-        Position = position;
-        Action = TouchAction.Move;
-        ReportMove( );
+        Move(target, position, []);
     }
 
     internal void Move(UIElement target, Point position, Size size)
     {
         ContactSize = size;
         Move(target, position);
+    }
+
+    internal void Move(UIElement target, Point position, IReadOnlyList<Point> intermediatePoints)
+    {
+        ActivateFor(target);
+        Position = position;
+        Action = TouchAction.Move;
+        intermediates = [];
+        foreach (var point in intermediatePoints)
+        {
+            intermediates.Add(new TouchPoint(this, point, new Rect(point, ContactSize), TouchAction.Move));
+        }
+
+        try
+        {
+            ReportMove( );
+        }
+        finally
+        {
+            intermediates = [];
+        }
     }
 
     public void Up(UIElement target, Point position)

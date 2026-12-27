@@ -188,6 +188,5 @@ public partial class InkCanvasNext
         }
 
         InnerCanvas.DefaultDrawingAttributes = attributes;
-        InnerCanvas.ObserveDefaultDrawingAttributes( );
     }
 }

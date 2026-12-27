@@ -64,6 +64,62 @@ public sealed partial record InkCanvasNextOptions
     } = PanZoomDisplaceThresholdDefault * PanZoomDisplaceThresholdDefault;
 
     /// <summary>
+    /// 多指近乎同时落下的时间窗口，毫秒；0 关闭同时落指判定
+    /// </summary>
+    public int SimultaneousTouchWindow
+    {
+        get;
+        init => field = Math.Clamp(value, SimultaneousTouchWindowMin, SimultaneousTouchWindowMax);
+    } = SimultaneousTouchWindowDefault;
+
+    /// <summary>
+    /// 多指同时落指允许的触点位移，视口 DIP
+    /// </summary>
+    public double SimultaneousTouchMoveTolerance
+    {
+        get;
+        init
+        {
+            field = ClampGesture(value, SimultaneousTouchMoveToleranceMin);
+            SimultaneousTouchMoveTolerance2 = field * field;
+        }
+    } = SimultaneousTouchMoveToleranceDefault;
+
+    /// <summary>
+    /// <see cref="SimultaneousTouchMoveTolerance"/> 的平方，逐事件判定的热点路径预计算
+    /// </summary>
+    internal double SimultaneousTouchMoveTolerance2
+    {
+        get;
+        private init;
+    } = SimultaneousTouchMoveToleranceDefault * SimultaneousTouchMoveToleranceDefault;
+
+    /// <summary>
+    /// 多指同时落指时间窗口默认值，毫秒
+    /// </summary>
+    public const int SimultaneousTouchWindowDefault = 100;
+
+    /// <summary>
+    /// 多指同时落指时间窗口下限，毫秒
+    /// </summary>
+    public const int SimultaneousTouchWindowMin = 0;
+
+    /// <summary>
+    /// 多指同时落指时间窗口上限，毫秒
+    /// </summary>
+    public const int SimultaneousTouchWindowMax = 500;
+
+    /// <summary>
+    /// 多指同时落指容许位移默认值，视口 DIP
+    /// </summary>
+    public const double SimultaneousTouchMoveToleranceDefault = 12;
+
+    /// <summary>
+    /// 多指同时落指容许位移下限，视口 DIP
+    /// </summary>
+    public const double SimultaneousTouchMoveToleranceMin = 0;
+
+    /// <summary>
     /// 双指捏合锁定间距，视口 DIP
     /// </summary>
     public double PinchLockDistance
@@ -392,9 +448,9 @@ public sealed partial record InkCanvasNextOptions
 
     private static double DefaultSpacing => DistanceThresholdFactor * SystemParameters.WorkArea.Width;
 
-    private static double ClampGesture(double value)
+    private static double ClampGesture(double value, double min = GestureMin)
     {
-        return double.IsFinite(value) ? Math.Clamp(value, GestureMin, GestureMax) : GestureMin;
+        return double.IsFinite(value) ? Math.Clamp(value, min, GestureMax) : min;
     }
 
     private static double ClampEdge(double value)

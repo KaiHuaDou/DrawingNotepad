@@ -105,9 +105,17 @@ jobs:
           cache: true
           cache-dependency-path: "**/*.csproj"
 
-      # 跑不完的话可以不用跑了
-      # - name: Test
-      #   run: dotnet test
+      - name: Test
+        run: dotnet test --results-directory TestResults --timeout 5m -- --report-trx
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ matrix.arch }}
+          path: TestResults
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Publish
         shell: pwsh

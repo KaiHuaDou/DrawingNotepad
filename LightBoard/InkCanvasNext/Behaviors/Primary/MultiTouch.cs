@@ -10,7 +10,11 @@ public partial class InkCanvasNext
 
     internal int MultiTouchVisualCount => multiTouchCanvas.VisualCount;
 
-    private void StartPrimaryStroke(InputSession session, int touchId, Point canvasPoint)
+    private void StartPrimaryStroke(
+        InputSession session,
+        int touchId,
+        Point canvasPoint,
+        bool usesDevicePressure = false)
     {
         if (!Snapshot.AllowsMultiDraw || Snapshot.IsShape || Snapshot.IsStamp || Snapshot.IsLaser)
         {
@@ -23,11 +27,26 @@ public partial class InkCanvasNext
         }
 
         var attributes = InnerCanvas.DefaultDrawingAttributes.Clone( );
-        var initialPoint = new StylusPoint(canvasPoint.X, canvasPoint.Y, DefaultPressure);
-        var strokeVisual = new StrokeVisual(attributes, initialPoint, Taper.Effective(options.Taper, attributes))
+        var samples = pointer.PrimarySamples;
+        pointer.PrimarySamples = null;
+        var usesPressure = usesDevicePressure || pointer.UsesDevicePressure;
+        pointer.UsesDevicePressure = false;
+        var initialPoint = samples is { Count: > 0 }
+            ? samples[0]
+            : new StylusPoint(canvasPoint.X, canvasPoint.Y, DefaultPressure);
+        var taper = usesPressure ? null : Taper.Effective(options.Taper, attributes);
+        var strokeVisual = new StrokeVisual(attributes, initialPoint, taper)
         {
             VisualCanvas = multiTouchCanvas
         };
+
+        if (samples is not null)
+        {
+            for (var i = 1; i < samples.Count; i++)
+            {
+                strokeVisual.Add(samples[i]);
+            }
+        }
 
         pointer.Primary = new PrimaryPointer { Stroke = strokeVisual };
         strokeVisual.Redraw( );
@@ -80,14 +99,11 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 统一进入自绘主操作输出：保住原生在绘笔画、切换编辑模式并启动会话内全部手指的自绘输出
+    /// 统一进入自绘主操作输出：释放原生捕获并启动会话内全部手指的自绘输出
     /// </summary>
-    private void EnterCustomPrimaryPipeline(InputSession session, PrimaryState primary, SessionPosition? from)
+    private void EnterCustomPrimaryPipeline(InputSession session, PrimaryState primary)
     {
-        InnerCanvas.HandOffStroke(from, continues: true);
         ReleaseAll(session);
-        InnerCanvas.EditingMode = InkCanvasEditingMode.None;
-        InnerCanvas.ClearWet( );
         session.CaptureAll(InnerCanvas);
         StartPrimaryOutputs(session);
         primary.CustomPipeline = true;

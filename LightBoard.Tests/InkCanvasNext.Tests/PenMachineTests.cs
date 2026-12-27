@@ -171,6 +171,71 @@ public class PenMachineTests
     }
 
     [Fact]
+    public void PenPressure_DevicePressure_KeepsMappedPressureWithoutTaper( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var pointer = host.Canvas.PenPointer;
+            var start = RootOf(host, P1);
+            var pressure = host.Canvas.MapPenPressure(0.8f);
+
+            pointer.Down(start, pressure, true);
+            var last = start;
+            for (var i = 1; i <= 20; i++)
+            {
+                last = RootOf(host, new Point(P1.X + i * 5, P1.Y));
+                pointer.Move(last, pressure, true);
+            }
+
+            pointer.Up(last);
+
+            var stroke = Assert.Single(host.Canvas.Strokes);
+            Assert.Equal(21, stroke.StylusPoints.Count);
+            Assert.All(stroke.StylusPoints, point => Assert.Equal(pressure, point.PressureFactor, 4));
+        });
+    }
+
+    [Fact]
+    public void PenPressure_NoDevicePressure_AppliesTailTaper( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var pointer = host.Canvas.PenPointer;
+            var start = RootOf(host, P1);
+            pointer.Down(start);
+            var last = start;
+            for (var i = 1; i <= 20; i++)
+            {
+                last = RootOf(host, new Point(P1.X + i * 5, P1.Y));
+                pointer.Move(last);
+            }
+
+            pointer.Up(last);
+
+            var stroke = Assert.Single(host.Canvas.Strokes);
+            var points = stroke.StylusPoints;
+            Assert.Equal(0.5, (double) points[0].PressureFactor, 5);
+            Assert.True(points[^1].PressureFactor < 0.25f);
+        });
+    }
+
+    [Fact]
+    public void PenPressure_UseDevicePressureOff_ReturnsDefaultPressure( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(options: new( )
+            {
+                Pen = new PenParameters { UseDevicePressure = false }
+            });
+
+            Assert.Equal(0.5f, host.Canvas.MapPenPressure(0.8f));
+        });
+    }
+
+    [Fact]
     public void InvertedEditingMode_FollowsTool( )
     {
         StaTest.Run(( ) =>

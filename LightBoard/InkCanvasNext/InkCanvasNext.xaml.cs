@@ -15,7 +15,7 @@ public partial class InkCanvasNext : UserControl
     private readonly SelectionController selection;
     private readonly SelectionVisual selectionVisual;
 
-    internal TaperInkCanvas InnerCanvas { get; private set; } = null!;
+    internal InkCanvas InnerCanvas { get; private set; } = null!;
 
     internal LaserPen Laser { get; private set; }
 
@@ -79,11 +79,7 @@ public partial class InkCanvasNext : UserControl
         InnerCanvas.Children.Add(multiTouchCanvas);
 
         Unloaded += InkCanvasNextUnloaded;
-        Loaded += (_, _) =>
-        {
-            arbiter.RefreshTabletDevices( );
-            HookPenCursorWindow( );
-        };
+        Loaded += (_, _) => HookPenCursorWindow( );
     }
 
     private void InkCanvasNextUnloaded(object o, RoutedEventArgs e)
@@ -97,7 +93,7 @@ public partial class InkCanvasNext : UserControl
     // InkCanvas 不写进 XAML：x:Class 与命名空间同名，XAML 编译器生成的元素类型引用在类内无法解析
     private void CreateInnerCanvas( )
     {
-        InnerCanvas = new TaperInkCanvas
+        InnerCanvas = new InkCanvas
         {
             Background = Brushes.Transparent,
             UseCustomCursor = true,
@@ -110,7 +106,6 @@ public partial class InkCanvasNext : UserControl
         Panel.SetZIndex(InnerCanvas, 36); // 与 XAML 的 SelectionLayer(37)、ShapePreviewLayer(38) 衔接
         InnerCanvas.DefaultDrawingAttributes = DrawingAttributesNext.CreateDefault( );
         InnerCanvas.LostTouchCapture += CanvasLostTouchCapture;
-        InnerCanvas.StrokeErasing += OnInnerCanvasStrokeErasing;
         InnerCanvas.PreviewMouseDown += CanvasPreviewMouseDown;
         InnerCanvas.PreviewMouseMove += CanvasPreviewMouseMove;
         InnerCanvas.PreviewMouseUp += CanvasPreviewMouseUp;
@@ -129,10 +124,6 @@ public partial class InkCanvasNext : UserControl
         InnerCanvas.LostStylusCapture += CanvasLostStylusCapture;
         InnerCanvas.LostMouseCapture += CanvasLostMouseCapture;
         CanvasGrid.Children.Insert(1, InnerCanvas);
-
-        InnerCanvas.Configure(options.Taper, arbiter);
-        arbiter.RefreshTabletDevices( );
-        InnerCanvas.InstallPressurePlugin(options.Pen);
     }
 
     /// <summary>
@@ -254,15 +245,11 @@ public partial class InkCanvasNext : UserControl
             return;
         }
 
-        ApplyModeToEditing(mode);
+        ApplyIdleMode(mode);
     }
 
-    private void ApplyModeToEditing(InkCanvasNextMode mode, bool cancelShapes = true)
+    private void ApplyIdleMode(InkCanvasNextMode mode, bool cancelShapes = true)
     {
-        // 原生编辑行为始终关闭：输入只经触摸状态机处理，避免 InkCanvas 内部状态与自研会话不一致
-        InnerCanvas.EditingMode = InkCanvasEditingMode.None;
-        InnerCanvas.EditingModeInverted = InkCanvasEditingMode.None;
-
         // 切换工具即中断形状绘制（鼠标路径同样经过状态机，形状取消依赖此处）
         if (cancelShapes)
         {

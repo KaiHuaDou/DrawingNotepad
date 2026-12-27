@@ -51,7 +51,7 @@ public partial class InkCanvasNext
 
             if (lastSession)
             {
-                ApplyModeToEditing(DrawingAttributes.Mode);
+                ApplyIdleMode(DrawingAttributes.Mode);
 
                 // 手势期间不补余量也不刷新提示，全部会话结束时统一结算平移、补一屏余量并刷新一次
                 ApplyView(CurrentView.Shifted(ApplyPendingRebase( )));
@@ -59,7 +59,7 @@ public partial class InkCanvasNext
             }
             else if (hadOverride && !sessions.AnyOverridesEditing( ))
             {
-                ApplyModeToEditing(DrawingAttributes.Mode, cancelShapes: false);
+                ApplyIdleMode(DrawingAttributes.Mode, cancelShapes: false);
             }
 
             return;
@@ -75,6 +75,11 @@ public partial class InkCanvasNext
 
         var wasOverride = session.OverridesEditing;
         var multiEntry = session.IsPrimaryMultiEntry(target);
+
+        if (target.Kind == BehaviorKind.ViewTransform)
+        {
+            EndOtherSessions(session);
+        }
 
         ExitSlots(session, target, multiEntry);
 
@@ -117,6 +122,11 @@ public partial class InkCanvasNext
             EnterEraserCommit( );
         }
 
+        if (target.Kind == BehaviorKind.ViewTransform)
+        {
+            EnterCollaboration(session);
+        }
+
         EnterSlots(
             from,
             target,
@@ -130,7 +140,21 @@ public partial class InkCanvasNext
 
         if (wasOverride && !session.OverridesEditing && !sessions.AnyOverridesEditing( ))
         {
-            ApplyModeToEditing(DrawingAttributes.Mode, cancelShapes: false);
+            ApplyIdleMode(DrawingAttributes.Mode, cancelShapes: false);
+        }
+    }
+
+    /// <summary>
+    /// 视口变换激活前结束其余会话，保证该会话独占输入
+    /// </summary>
+    private void EndOtherSessions(InputSession keep)
+    {
+        foreach (var other in sessions.Snapshot( ))
+        {
+            if (!ReferenceEquals(other, keep) && sessions.Contains(other))
+            {
+                Transition(other, null);
+            }
         }
     }
 
@@ -187,6 +211,12 @@ public partial class InkCanvasNext
         if (to is null)
         {
             ReleaseAll(from);
+        }
+
+        if (from.Position.Kind == BehaviorKind.Primary
+            && (to is null || to.Value.Kind != BehaviorKind.Primary))
+        {
+            from.ClearPrimarySamples( );
         }
 
         if (from.Position.Kind == BehaviorKind.Primary
@@ -253,7 +283,6 @@ public partial class InkCanvasNext
         switch (to.Kind)
         {
             case BehaviorKind.SelectionTransform:
-                InnerCanvas.ClearWet( );
                 session.CaptureAll(InnerCanvas);
                 BeginSelectionTouch( );
                 break;
@@ -262,8 +291,6 @@ public partial class InkCanvasNext
                 if (from is null || fromPosition.Kind != BehaviorKind.ViewTransform)
                 {
                     ReleaseAll(session);
-                    InnerCanvas.EditingMode = InkCanvasEditingMode.None;
-                    InnerCanvas.ClearWet( );
                     session.CaptureAll(InnerCanvas);
 
                     view?.PanDisplacement = default;
@@ -280,31 +307,32 @@ public partial class InkCanvasNext
                 break;
 
             case BehaviorKind.Erase when to.Phase == SessionPhase.Active && to.Source == EraseSource.Palm:
-                InnerCanvas.HandOffStroke(from, continues: false);
                 session.BeginPalmEraseLifetime( );
                 ReleaseAll(session);
-                InnerCanvas.EditingMode = InkCanvasEditingMode.None;
-                InnerCanvas.ClearWet( );
                 session.CaptureAll(InnerCanvas);
                 break;
 
             case BehaviorKind.Primary when to.Phase == SessionPhase.Active && multiEntry && primary is not null:
-                // 原绘制指在多指笔画里从触点续接，收笔处不渐细
-                EnterCustomPrimaryPipeline(session, primary, from);
+                EnterCustomPrimaryPipeline(session, primary);
                 break;
 
             case BehaviorKind.Primary when to.Phase == SessionPhase.Active && activation && primary is not null:
                 // 墨迹主操作进入自绘笔画输出；形状、图章与激光各有自己的输出
                 if (Snapshot.IsInk && !primary.CustomPipeline)
                 {
-                    EnterCustomPrimaryPipeline(session, primary, from);
+                    EnterCustomPrimaryPipeline(session, primary);
                 }
 
                 break;
         }
     }
 
-    private void JoinPrimaryPointer(InputSession session, PrimaryState primary, int touchId, Point canvasPoint)
+    private void JoinPrimaryPointer(
+        InputSession session,
+        PrimaryState primary,
+        int touchId,
+        Point canvasPoint,
+        bool usesDevicePressure)
     {
         if (Snapshot.IsShape || Snapshot.IsStamp)
         {
@@ -334,11 +362,11 @@ public partial class InkCanvasNext
 
         if (!primary.CustomPipeline)
         {
-            EnterCustomPrimaryPipeline(session, primary, session.Position);
+            EnterCustomPrimaryPipeline(session, primary);
         }
         else if (!session.TryGetPointer(touchId, out var pointer) || pointer.Primary?.Stroke is null)
         {
-            StartPrimaryStroke(session, touchId, canvasPoint);
+            StartPrimaryStroke(session, touchId, canvasPoint, usesDevicePressure);
         }
     }
 }

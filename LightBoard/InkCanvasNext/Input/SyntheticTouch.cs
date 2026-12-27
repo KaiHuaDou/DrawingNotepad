@@ -16,6 +16,10 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
 
     internal Point Position { get; private set; }
 
+    internal float Pressure { get; private set; } = InkCanvasNext.DefaultPressure;
+
+    internal bool HasPressure { get; private set; }
+
     internal bool IsDown { get; private set; }
 
     public override TouchPoint GetTouchPoint(IInputElement? relativeTo)
@@ -33,6 +37,11 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
 
     internal void Down(Point rootPosition)
     {
+        Down(rootPosition, InkCanvasNext.DefaultPressure, false);
+    }
+
+    internal void Down(Point rootPosition, float pressure, bool hasPressure)
+    {
         if (IsDown)
         {
             Reset( );
@@ -45,6 +54,8 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
             active = true;
         }
 
+        Pressure = pressure;
+        HasPressure = hasPressure;
         Position = rootPosition;
         IsDown = true;
         Capture(owner.InnerCanvas);
@@ -53,11 +64,18 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
 
     internal void Move(Point rootPosition)
     {
+        Move(rootPosition, Pressure, HasPressure);
+    }
+
+    internal void Move(Point rootPosition, float pressure, bool hasPressure)
+    {
         if (!IsDown)
         {
             return;
         }
 
+        Pressure = pressure;
+        HasPressure = hasPressure;
         Position = rootPosition;
         ReportMove( );
     }
@@ -74,9 +92,13 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
             return;
         }
 
+        var usesDevicePressure = owner.UsesDevicePressure(e.StylusDevice);
         foreach (var point in points)
         {
-            Move(owner.InnerCanvas.TranslatePoint(new Point(point.X, point.Y), owner));
+            Move(
+                owner.InnerCanvas.TranslatePoint(new Point(point.X, point.Y), owner),
+                usesDevicePressure ? owner.MapPenPressure(point.PressureFactor) : InkCanvasNext.DefaultPressure,
+                usesDevicePressure);
         }
     }
 
@@ -99,6 +121,7 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
     internal void Reset( )
     {
         IsDown = false;
+        Pressure = InkCanvasNext.DefaultPressure;
         Release( );
     }
 

@@ -395,6 +395,8 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `PalmMinHeight` | `double` | 100 | 手掌触点短边阈值，单位为视口 DIP |
 | `PalmMergeDistance` | `double` | 120 | 触点聚类距离，用于手掌簇与橡皮组划分，单位为视口 DIP |
 | `TouchDisplacementThreshold` | `double` | 20 | 单指起笔位移阈值，单位为视口 DIP |
+| `SimultaneousTouchWindow` | `int` | 100 | 多指近乎同时落下的时间窗口，毫秒；0 关闭同时落指判定 |
+| `SimultaneousTouchMoveTolerance` | `double` | 12 | 多指同时落指允许的触点位移，单位为视口 DIP |
 | `PanZoomDisplaceThreshold` | `double` | 36 | 双指平移锁定阈值，单位为视口 DIP |
 | `PinchLockDistance` | `double` | 16 | 双指捏合锁定间距，单位为视口 DIP |
 | `SmoothZoom` | `bool` | `true` | 双指缩放经指距滤波与软死区映射跟随；`false` 时按指距比例缩放 |
@@ -420,6 +422,8 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `PalmMinHeightMin` / `PalmMinHeightMax` / `PalmMinHeightDefault` | 60 / 300 / 100 | 手掌短边阈值范围与默认值，单位为视口 DIP |
 | `PalmMergeDistanceMin` / `PalmMergeDistanceMax` / `PalmMergeDistanceDefault` | 60 / 200 / 120 | 聚类距离范围与默认值，单位为视口 DIP |
 | `TouchDisplacementThresholdDefault` | 20 | 单指起笔位移默认值 |
+| `SimultaneousTouchWindowDefault` / `SimultaneousTouchWindowMin` / `SimultaneousTouchWindowMax` | 100 / 0 / 500 | 多指同时落指时间窗口默认值与范围，毫秒 |
+| `SimultaneousTouchMoveToleranceDefault` / `SimultaneousTouchMoveToleranceMin` | 12 / 0 | 多指同时落指允许位移默认值与下限，视口 DIP |
 | `PanZoomDisplaceThresholdDefault` | 36 | 双指平移锁定阈值默认值 |
 | `PinchLockDistanceDefault` | 16 | 双指捏合锁定间距默认值 |
 | `SmoothZoomDefault` | `true` | 双指缩放指距滤波与软死区映射默认开关 |
@@ -466,7 +470,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 
 | 属性 | 类型 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| `UseDevicePressure` | `bool` | `true` | 原生 Stylus 通道按设备压力改写压力；关闭时固定为 0.5；自绘笔画使用 `DefaultPressure` |
+| `UseDevicePressure` | `bool` | `true` | 手写笔按设备压力改变粗细；设备支持压力且开启时自绘笔画采样点取换算压力，否则固定为 `DefaultPressure`（0.5） |
 | `HoverCursor` | `bool` | `true` | 手写笔悬停时显示笔尖圆环 |
 | `BarrelErase` | `bool` | `true` | 按住笔杆按钮时暂不落墨 |
 
@@ -680,7 +684,7 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 
 - 可写状态下，普通手写笔经合成触点进入触摸状态机，与单指触摸行为一致；只读时手写笔不进入状态机。
 - 反转笔仅在当前工具为 `Laser`、`EraseArea` 或 `InvertedMode` 为 `EraseArea` 时进入状态机：`Laser` 下播放轨迹，`EraseArea` 下按面积擦，其他设置下无输出。按下期间 `PenInverted` 为 `true`，`ActiveEditingMode` 取 `InvertedMode`（只读或面积擦工具下取 `Mode`）。
-- 笔画采样点的压力都为 `DefaultPressure`（0.5），线宽等于笔宽；开启笔锋且未忽略压力时按 `TaperParameters` 渐细。
+- 设备支持压力且开启 `UseDevicePressure` 时，笔画采样点压力取 `DevicePressure.Map` 换算值，湿墨与干墨按设备压力成形，不叠加尾部渐细；无可用设备压力时采样点压力为 `DefaultPressure`（0.5），湿墨在 `Taper.Enabled` 与 `Taper.Wet` 开启时尾部渐细，干墨按 `Taper.Enabled` 渐细。
 - 按住笔杆按钮期间（`BarrelErase` 开启且非只读）按下手写笔不落墨。
 - 悬停圆环直径跟随当前笔宽与缩放，按下、离开范围、触摸或鼠标输入、窗口失活时隐藏。
 
@@ -692,8 +696,8 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 - 离已有手掌触点不超过 `PalmMergeDistance` 的触点同样记为手掌；新触点与附近有效触点的面积和大于 `PalmMinWidth × PalmMinHeight` 时，这些候选触点一并记为手掌，附近没有候选触点时按普通触点处理。
 - 手掌触点不计入手指数、指距与多指书写，只参与擦除几何；只读时不做手掌分类、掌擦与多指擦。
 - 手掌落下即按掌擦处理，选择工具下落在选区内时忽略；与在屏手指并拢而并入原会话时，等手指全部抬起后转掌擦。空闲与候选态立即接管，绘制、多指、平移与工具擦除要等会话内手指全部抬起；选区手势要求全部触点都在选区外。
-- 手指数达到 `PalmEraseFingers`（默认 5）且并拢（最大间距不超过触点间距阈值）时进入多指擦，擦除工具下达到该数量不限间距；擦除工具下多个擦除组的手指总数达到该数量且触点超距时，合并为单一多指擦会话。
-- 进入掌擦、多指擦或工具擦除的 Active 状态时，同会话触点按 `PalmMergeDistance` 拆为多个独立橡皮组，各组独立命中、撤销与完成通知；后续触点在阈值内并入最近的擦除组，阈值外的手指新建独立会话并遵循当前工具设置（墨迹、形状、激光、荧光笔、选择、图章等，擦除工具下仍为擦除），阈值外的手掌另起掌擦会话。
+- 手指数达到 `PalmEraseFingers`（默认 5）、近乎同时落下且并拢（最大间距不超过触点间距阈值）时进入多指擦，擦除工具下达到该数量且近乎同时落下不限间距；擦除工具下多个擦除组的手指总数达到该数量、触点超距且各指近乎同时落下时，合并为单一多指擦会话。
+- 进入掌擦、多指擦或工具擦除的 Active 状态时，同会话触点按 `PalmMergeDistance` 拆为多个独立橡皮组，各组独立命中、撤销与完成通知；存在 `Pending` 或 `Active` 的擦除会话时，距其中触点不超过 `PalmMergeDistance` 的新触点无论手指还是手掌都并入最近的该会话；`Active` 擦除会话阈值外的手指新建独立会话并遵循当前工具设置（墨迹、形状、激光、荧光笔、选择、图章等，擦除工具下仍为擦除），阈值外的手掌另起掌擦会话。
 - 掌擦直径取面积直径与包络直径的较大者：面积直径按手掌簇包围盒对角线分档放大 `PalmBaseDiameter`，包围盒横向按触点宽度的一半外扩、纵向只取触点位置；包络直径取同会话全部触点（最多前 20 个）的视口质心到最远接触区距离乘二加 `PalmExtra`，接触半径只取触点宽度的一半；结果限制在 `PalmMinDiameter` 与 `EraserParameters.DiameterMax` 之间。直径计算不考虑触点高度；直径在擦除开始后的 `PalmSizeAdjustDuration` 内随触点调整，此后固定；手掌簇成员变化时在新中心重建命中测试器并重开调整窗口。
 - 无手掌触点的多指擦直径：单指取 `EraserDiameter`；多指取 `EraserDiameter` 与包络直径加 `PalmExtra` 的较大者，限制在 `EraserParameters.DiameterMin` 与 `DiameterMax` 之间；包络接触半径只取触点宽度的一半，不考虑触点高度；组内含手掌触点时改用掌擦直径规则。手指触点签名变化时在新中心重建命中测试器。
 - 任一擦除组的逻辑直径变化超过 `RebuildThreshold` 时重建命中测试器。
@@ -721,6 +725,8 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 - 手势阈值、四侧热区、历史容量与滚轮行为只在构造时读取；`PalmEraseFingers`、手掌阈值与橡皮参数同理。改动需重建画布。
 - `Strokes` 赋值是替换集合：清空选区、盖章状态、激光轨迹与撤销历史，结束在途手势，并把画布扩展到容纳全部笔画；赋 `null` 时为空集合；替换后发 `StrokesReplaced`。
 - `OffsetX` / `OffsetY` 的写入立即反映到屏幕与读取值，只把视口放到画布内、不留余量；一次设置整幅视图并补足余量用 `CurrentView`。
+- 视口变换会话激活后独占输入：其余会话结束，后续触点在并拢时并入该会话，其余触点忽略。
+- 视口变换与多指擦在相关手指近乎同时落下时激活：按下时刻跨度不超过 `SimultaneousTouchWindow` 毫秒，且各手指相对按下位置的最大位移不超过 `SimultaneousTouchMoveTolerance` 视口 DIP；逐个落下的手指按当前 `DrawingAttributesNext` 工具处理。
 - `WheelAction` 为 `Scroll` 时普通滚轮纵向滚动，一格为 `ScrollStep` 乘当前缩放；`Ctrl` + 滚轮缩放，`Alt` + 滚轮横滚。`Zoom` 时普通滚轮缩放，`None` 时忽略全部滚轮（含修饰键）。
 - `IsReadOnly` 只挡输入：单指不落笔、不选框、不盖章，手指数量达到多指擦阈值时按平移处理；鼠标与手写笔不建立合成触点；`Undo` 等公共方法仍可调用。
 - 选区手势：选框始终是轴平行矩形，旋转不会让框本身转动；平移与分轴缩放用段起始包围盒推算，旋转时按笔画重新计算。手柄取最近命中，拖过锚点即镜像翻转，锚点两侧 `FlipHysteresis` 内保持方向；缩放起手吃掉 `SelectionMoveThreshold` 的抖动，拖动同样要越过该位移；旋转在手柄入口按 `RotateSnapStep` 吸附，`RotateSnapTolerance` 内生效。
@@ -737,7 +743,7 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 - 元素子层：`Children`、`Top` / `Left` / `Right` / `Bottom` 附加属性、元素选择与元素变换
 - `ApplicationGesture` 识别与 `GestureOnly`、`InkAndGesture` 两种模式
 - 文本与 XAML 剪贴板格式；剪贴板只支持 `InkSerializedFormat`
-- 自定义 `DynamicRenderer` 与 `InkPresenter`；笔锋由 `TaperParameters` 配置；内层画布的两个编辑模式固定为 `None`，输入统一由触摸状态机处理
+- `InkPresenter` 显示干墨，`StrokeVisual` 自绘湿墨；笔锋由 `TaperParameters` 配置；内层画布的两个编辑模式固定为 `None`，输入统一由触摸状态机处理
 - 从 `InkCanvasNext` 派生并覆写笔画收集、擦除或选区行为
 - 同名 `EditingMode` 属性；当前工具用 `DrawingAttributes.Mode`，反转笔用 `InvertedMode`
 - `HitTestSelection` 返回 `SelectionHitResult`，比 `InkCanvasSelectionHitResult` 多 `Rotate`

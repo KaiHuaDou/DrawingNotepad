@@ -8,6 +8,13 @@ namespace InkCanvasNext.Tests;
 public class TaperTests
 {
     [Fact]
+    public void Wet_DefaultsEnabled( )
+    {
+        Assert.True(new TaperParameters( ).Wet);
+        Assert.False(new TaperParameters { Wet = false }.Wet);
+    }
+
+    [Fact]
     public void Points_ClampedToRange( )
     {
         Assert.Equal(TaperParameters.PointsMax, new TaperParameters { Points = 999 }.Points);
@@ -54,7 +61,7 @@ public class TaperTests
     }
 
     [Fact]
-    public void Effective_FollowsEnabledIgnorePressureAndTail( )
+    public void Effective_FollowsEnabledAndIgnorePressure( )
     {
         StaTest.Run(( ) =>
         {
@@ -64,7 +71,6 @@ public class TaperTests
 
             Assert.Same(enabled, Taper.Effective(enabled, attributes));
             Assert.Null(Taper.Effective(disabled, attributes));
-            Assert.Null(Taper.Effective(enabled, attributes, continues: true));
 
             attributes.IgnorePressure = true;
             Assert.Null(Taper.Effective(enabled, attributes));

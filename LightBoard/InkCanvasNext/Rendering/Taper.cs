@@ -23,7 +23,7 @@ public sealed record TaperParameters
     } = PointsDefault;
 
     /// <summary>
-    /// 湿墨阶段是否显示渐细；关闭后湿墨按无笔锋绘制
+    /// 湿墨阶段是否显示渐细；关闭后湿墨按无笔锋绘制，落笔后的笔锋保留
     /// </summary>
     public bool Wet { get; init; } = WetDefault;
 
@@ -49,24 +49,9 @@ internal static class Taper
 
     internal static TaperParameters? Effective(
         TaperParameters? options,
-        DrawingAttributes attributes,
-        bool continues = false)
+        DrawingAttributes attributes)
     {
-        return options is { Enabled: true } && !attributes.IgnorePressure && !continues ? options : null;
-    }
-
-    /// <summary>
-    /// 湿墨自绘渲染器支持的绘制属性：高亮、半透明、非椭圆笔尖或忽略压力时回退原生渲染器
-    /// </summary>
-    internal static bool Supports(DrawingAttributes? value)
-    {
-        return value is
-        {
-            IgnorePressure: false,
-            IsHighlighter: false,
-            StylusTip: StylusTip.Ellipse,
-            Color.A: byte.MaxValue
-        };
+        return options is { Enabled: true } && !attributes.IgnorePressure ? options : null;
     }
 
     internal static int Tail(int count, TaperParameters? taper)

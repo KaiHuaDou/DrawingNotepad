@@ -396,6 +396,41 @@ public class TouchStateMachineTests
         });
     }
 
+    /// <summary>视口变换会话独占输入：并拢的新触点并入同一会话，阈值外的新触点保持忽略</summary>
+    [Fact]
+    public void ViewTransform_Exclusive_FarTouchIgnored_NearTouchJoinsSameSession( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var a = host.Device( );
+            var b = host.Device( );
+            a.Down(host.Target, P1);
+            b.Down(host.Target, TestPoints.CloseTo(host, P1));
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            var owner = Assert.Single(host.Canvas.CaptureDebugSnapshot( ).Sessions);
+
+            var far = host.Device( );
+            far.Down(host.Target, TestPoints.FarFrom(host, P1));
+            var afterFar = host.Canvas.CaptureDebugSnapshot( );
+            var item = Assert.Single(afterFar.Sessions);
+            Assert.True(host.Canvas.IsGestureActive);
+            Assert.Equal(BehaviorKind.ViewTransform, item.Position.Kind);
+            Assert.Equal(owner.Index, afterFar.Sessions[0].Index);
+            Assert.Equal(-1, Assert.Single(afterFar.Touches, touch => touch.Id == far.Id).Owner);
+
+            var near = host.Device( );
+            near.Down(host.Target, TestPoints.CloseTo(host, P1));
+            var afterNear = host.Canvas.CaptureDebugSnapshot( );
+            var session = Assert.Single(afterNear.Sessions);
+            Assert.Equal(BehaviorKind.ViewTransform, session.Position.Kind);
+            Assert.Equal(3, session.Fingers);
+            Assert.All(
+                afterNear.Touches.Where(touch => touch.Id != far.Id),
+                touch => Assert.Equal(session.Index, touch.Owner));
+        });
+    }
+
     /// <summary>PanZoom 中张开的附加指不参与迁移：不迁多指书写，双指手势继续按前两指执行</summary>
     [Fact]
     public void PanZoom_ExtraFarFinger_StaysPanZoom( )
@@ -787,6 +822,127 @@ public class TouchStateMachineTests
 
             Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SequentialTwoFingersInk_DrawsStrokesWithoutViewTransform(bool highlighter)
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(options: new( ) { SimultaneousTouchWindow = 0 });
+            var attributes = host.Canvas.DrawingAttributes.DrawingAttributes;
+            attributes.IsHighlighter = highlighter;
+            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { DrawingAttributes = attributes };
+            var startA = P1;
+            var startB = TestPoints.CloseTo(host, startA);
+            var a = host.Device( );
+            var b = host.Device( );
+
+            a.Down(host.Target, startA);
+            b.Down(host.Target, startB);
+
+            var pending = host.Canvas.CaptureDebugSnapshot( );
+            Assert.Equal(2, pending.Sessions.Length);
+            Assert.All(pending.Sessions, session => Assert.Equal(BehaviorKind.Primary, session.Position.Kind));
+            Assert.All(pending.Sessions, session => Assert.Equal(SessionPhase.Pending, session.Position.Phase));
+
+            var endA = TestPoints.BeyondDisplacement(host, startA);
+            var endB = TestPoints.BeyondDisplacement(host, startB);
+            a.Move(host.Target, endA);
+            b.Move(host.Target, endB);
+            a.Up(host.Target, endA);
+            b.Up(host.Target, endB);
+
+            Assert.Equal(2, host.Canvas.Strokes.Count);
+            Assert.All(host.Canvas.Strokes, stroke => Assert.Equal(highlighter, stroke.DrawingAttributes.IsHighlighter));
+            Assert.True(SessionAssert.Idle(host.Canvas));
+        });
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void SequentialFingers_PalmThreshold_DoNotEnterEraser(int palmFingers)
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(options: new( )
+            {
+                PalmEraseFingers = palmFingers,
+                SimultaneousTouchWindow = 0
+            });
+            var points = Enumerable.Range(0, palmFingers)
+                .Select(index => new Point(P1.X + index * host.Canvas.options.SimultaneousTouchMoveTolerance, P1.Y))
+                .ToArray( );
+            foreach (var point in points)
+            {
+                host.Device( ).Down(host.Target, point);
+            }
+
+            var snapshot = host.Canvas.CaptureDebugSnapshot( );
+            Assert.Equal(palmFingers, snapshot.Sessions.Length);
+            Assert.All(snapshot.Sessions, session => Assert.Equal(BehaviorKind.Primary, session.Position.Kind));
+            Assert.All(snapshot.Sessions, session => Assert.Equal(SessionPhase.Pending, session.Position.Phase));
+            Assert.False(SessionAssert.PalmErase(host.Canvas));
+            Assert.False(SessionAssert.ViewTransform(host.Canvas));
+        });
+    }
+
+    [Fact]
+    public void SequentialTwoCloseFingersEraseArea_StaysErase( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(options: new( ) { SimultaneousTouchWindow = 0 });
+            host.Mode = InkCanvasNextMode.EraseArea;
+            var first = host.Device( );
+            var second = host.Device( );
+
+            first.Down(host.Target, P1);
+            second.Down(host.Target, new Point(P1.X + host.Canvas.options.PalmMergeDistance * 0.5, P1.Y));
+
+            var snapshot = host.Canvas.CaptureDebugSnapshot( );
+            var session = Assert.Single(snapshot.Sessions);
+            Assert.Equal(BehaviorKind.Erase, session.Position.Kind);
+            Assert.Equal(SessionPhase.Pending, session.Position.Phase);
+            Assert.Equal(2, session.Fingers);
+            Assert.False(SessionAssert.ViewTransform(host.Canvas));
+        });
+    }
+
+    [Fact]
+    public void NearSimultaneous_SmallMoveKeepsGesture_LargeMoveSplits( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var allowed = new TouchHost( );
+            var tolerance = allowed.Canvas.options.SimultaneousTouchMoveTolerance;
+            var first = allowed.Device( );
+            var second = allowed.Device( );
+            first.Down(allowed.Target, P1);
+            first.Move(allowed.Target, new Point(P1.X + tolerance * 0.5, P1.Y));
+            second.Down(allowed.Target, TestPoints.CloseTo(allowed, P1));
+            Assert.True(SessionAssert.ViewTransform(allowed.Canvas));
+        });
+
+        StaTest.Run(( ) =>
+        {
+            using var split = new TouchHost( );
+            var tolerance = split.Canvas.options.SimultaneousTouchMoveTolerance;
+            var first = split.Device( );
+            var second = split.Device( );
+            first.Down(split.Target, P1);
+            var moved = new Point(P1.X + Math.Min(tolerance + 2, TestPoints.Displacement(split) - 1), P1.Y);
+            first.Move(split.Target, moved);
+            second.Down(split.Target, TestPoints.CloseTo(split, P1));
+
+            var snapshot = split.Canvas.CaptureDebugSnapshot( );
+            Assert.Equal(2, snapshot.Sessions.Length);
+            Assert.All(snapshot.Sessions, session => Assert.Equal(BehaviorKind.Primary, session.Position.Kind));
+            Assert.False(SessionAssert.ViewTransform(split.Canvas));
         });
     }
 

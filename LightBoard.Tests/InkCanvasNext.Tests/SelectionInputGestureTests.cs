@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -224,7 +224,7 @@ public class SelectionInputGestureTests
 
     /// <summary>套索在途时落第三指：迁入平移评估，本次套索放弃，不产生选区</summary>
     [Fact]
-    public void SelectMode_LassoThenThirdFinger_EntersEvalPan_AbandonsLasso( )
+    public void SelectMode_LassoThenSequentialFingers_KeepsSelectionGesture( )
     {
         StaTest.Run(( ) =>
         {
@@ -241,20 +241,20 @@ public class SelectionInputGestureTests
             lasso.Move(host.Target, lassoPoint);
             Assert.True(SessionAssert.Selection(host.Canvas));
 
-            // 两根附加指彼此与套索指的间距均不超过 l/4：三指并拢迁入平移评估
+            // 套索已大幅移动，随后落下的两根手指按 Select 工具留在选区手势，不转视口变换
             var secondPoint = TestPoints.CloseTo(host, lassoPoint);
             var thirdPoint = TestPoints.CloseTo(host, secondPoint);
             var second = host.Device( );
             var third = host.Device( );
             second.Down(host.Target, secondPoint);
             third.Down(host.Target, thirdPoint);
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.True(SessionAssert.Selection(host.Canvas));
+            Assert.False(SessionAssert.ViewTransform(host.Canvas));
 
             lasso.Up(host.Target, lassoPoint);
             second.Up(host.Target, secondPoint);
             third.Up(host.Target, thirdPoint);
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Null(host.Canvas.GetSelectionScreenBounds(host.Canvas));
         });
     }
 }

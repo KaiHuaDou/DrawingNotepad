@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,13 +16,17 @@ internal enum TouchKind
 
 /// <summary>
 /// 触点：位置取根可视坐标，尺寸取 TouchPoint.Size（视口 DIP）；
-/// Kind 由尺寸通道在按下时分类，无法上报有效尺寸的设备始终为 Finger
+/// Kind 由尺寸通道在按下时分类，无法上报有效尺寸的设备始终为 Finger；
+/// DownPosition、DownTick 与 MaxMove2 记录按下位置、按下时刻与最大位移平方
 /// </summary>
 internal readonly record struct TouchContact(
     TouchDevice Device,
     Point Position,
     Size Size,
-    TouchKind Kind)
+    TouchKind Kind,
+    Point DownPosition,
+    long DownTick,
+    double MaxMove2)
 {
     private const double UsableSizeMin = 20;
     private const double UsableSizeMax = 2000;
@@ -356,5 +361,44 @@ internal static class TouchContacts
         }
 
         return groups;
+    }
+
+    /// <summary>
+    /// 手指触点是否构成近乎同时的落指批次：按下时刻跨度不超过窗口，
+    /// 且每个手指移动均不超过位移容差
+    /// </summary>
+    internal static bool IsNearSimultaneous(
+        this OrderedDictionary<int, TouchContact> contacts,
+        int windowMs,
+        double moveTolerance2)
+    {
+        if (windowMs <= 0)
+        {
+            return false;
+        }
+
+        var fingers = 0;
+        var firstTick = long.MaxValue;
+        var lastTick = long.MinValue;
+
+        foreach (var contact in contacts.Values)
+        {
+            if (contact.IsPalm)
+            {
+                continue;
+            }
+
+            fingers++;
+            if (contact.MaxMove2 > moveTolerance2)
+            {
+                return false;
+            }
+
+            firstTick = Math.Min(firstTick, contact.DownTick);
+            lastTick = Math.Max(lastTick, contact.DownTick);
+        }
+
+        return fingers > 0
+            && Stopwatch.GetElapsedTime(firstTick, lastTick).TotalMilliseconds <= windowMs;
     }
 }

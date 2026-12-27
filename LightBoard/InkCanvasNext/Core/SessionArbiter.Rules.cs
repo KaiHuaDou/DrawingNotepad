@@ -50,6 +50,7 @@ internal static class SessionRules
         double c2,
         double x2,
         bool palm,
+        bool simultaneous,
         bool canEnterMultiDraw,
         bool multiDrawFromDrawOnly,
         in ToolSnapshot tool)
@@ -66,12 +67,12 @@ internal static class SessionRules
                 : SessionPosition.Primary(SessionPhase.Active);
         }
 
-        if (count >= 3 && palm && (d2 <= l2 || tool.IsErase))
+        if (count >= 3 && palm && simultaneous && (d2 <= l2 || tool.IsErase))
         {
             return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
         }
 
-        if (count >= 2 && d2 <= l2)
+        if (count >= 2 && d2 <= l2 && simultaneous)
         {
             return SessionPosition.ViewActive;
         }
@@ -81,7 +82,7 @@ internal static class SessionRules
             return SessionPosition.Primary(SessionPhase.Active);
         }
 
-        if (count >= 2 && d2 > l2 && multiDrawFromDrawOnly && tool.AllowsMultiDraw)
+        if (count >= 2 && d2 > l2 && multiDrawFromDrawOnly && tool.AllowsMultiDraw && simultaneous)
         {
             return SessionPosition.ViewActive;
         }
@@ -99,6 +100,7 @@ internal static class SessionRules
         double c2,
         double x2,
         bool palm,
+        bool simultaneous,
         bool canEnterMultiDraw,
         bool multiDrawFromDrawOnly,
         in ToolSnapshot tool)
@@ -113,6 +115,7 @@ internal static class SessionRules
                 c2,
                 x2,
                 palm,
+                simultaneous,
                 canEnterMultiDraw,
                 multiDrawFromDrawOnly,
                 tool);
@@ -130,6 +133,7 @@ internal static class SessionRules
         double c2,
         double x2,
         bool palm,
+        bool simultaneous,
         bool canEnterMultiDraw,
         bool multiDrawFromDrawOnly,
         bool eraserLocked,
@@ -150,6 +154,7 @@ internal static class SessionRules
                 c2,
                 x2,
                 palm,
+                simultaneous,
                 canEnterMultiDraw,
                 multiDrawFromDrawOnly,
                 tool);
@@ -168,6 +173,7 @@ internal static class SessionRules
         double d2,
         double l2,
         bool palm,
+        bool simultaneous,
         in ToolSnapshot tool)
     {
         if (count == 0)
@@ -175,7 +181,7 @@ internal static class SessionRules
             return null;
         }
 
-        if (count >= 3 && palm && (d2 <= l2 || tool.IsErase))
+        if (count >= 3 && palm && simultaneous && (d2 <= l2 || tool.IsErase))
         {
             return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
         }
@@ -190,6 +196,7 @@ internal static class SessionRules
         bool selectionMixed,
         bool selectionAllOutside,
         bool palm,
+        bool simultaneous,
         bool canEnterMultiDraw,
         bool isPathGesture)
     {
@@ -203,22 +210,22 @@ internal static class SessionRules
             return SessionPosition.SelectionActive;
         }
 
-        if (count >= 3 && selectionAllOutside && palm && d2 <= l2)
+        if (count >= 3 && selectionAllOutside && palm && simultaneous && d2 <= l2)
         {
             return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
         }
 
-        if (count >= 3 && selectionAllOutside && d2 <= l2)
+        if (count >= 3 && selectionAllOutside && d2 <= l2 && simultaneous)
         {
             return SessionPosition.ViewActive;
         }
 
-        if (count == 2 && selectionAllOutside && d2 <= l2 && isPathGesture)
+        if (count == 2 && selectionAllOutside && d2 <= l2 && isPathGesture && simultaneous)
         {
             return SessionPosition.ViewActive;
         }
 
-        if (count >= 2 && selectionAllOutside && d2 > l2 && canEnterMultiDraw)
+        if (count >= 2 && selectionAllOutside && d2 > l2 && canEnterMultiDraw && simultaneous)
         {
             return SessionPosition.Primary(SessionPhase.Active);
         }

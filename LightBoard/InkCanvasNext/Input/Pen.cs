@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -22,8 +22,6 @@ public partial class InkCanvasNext
         {
             return;
         }
-
-        arbiter.RefreshTabletDevices( );
 
         var kind = InputArbiter.KindOf(device);
 
@@ -56,10 +54,15 @@ public partial class InkCanvasNext
         }
 
         arbiter.Begin(InputKind.Stylus);
-        e.Handled = BeginPenContact(e.Inverted, e.GetPosition(this));
+        var usesDevicePressure = UsesDevicePressure(device);
+        e.Handled = BeginPenContact(
+            e.Inverted,
+            e.GetPosition(this),
+            ReadPenPressure(e, usesDevicePressure),
+            usesDevicePressure);
     }
 
-    private bool BeginPenContact(bool inverted, Point position)
+    private bool BeginPenContact(bool inverted, Point position, float pressure, bool usesDevicePressure)
     {
         PenInverted = inverted;
 
@@ -72,11 +75,42 @@ public partial class InkCanvasNext
         {
             InnerCanvas.CaptureStylus( );
             penCaptured = InnerCanvas.IsStylusCaptured;
-            PenPointer.Down(position);
+            PenPointer.Down(position, pressure, usesDevicePressure);
             return true;
         }
 
         return false;
+    }
+
+    private float ReadPenPressure(StylusEventArgs e, bool usesDevicePressure)
+    {
+        if (!usesDevicePressure)
+        {
+            return DefaultPressure;
+        }
+
+        var points = e.GetStylusPoints(InnerCanvas);
+        return points.Count > 0
+            ? MapPenPressure(points[^1].PressureFactor)
+            : DefaultPressure;
+    }
+
+    /// <summary>
+    /// 手写笔设备是否提供可用压力：平板支持压力且设置开启设备压力
+    /// </summary>
+    internal bool UsesDevicePressure(StylusDevice? device)
+    {
+        return device is not null
+            && options.Pen.UseDevicePressure
+            && device.TabletDevice.TabletHardwareCapabilities.HasFlag(TabletHardwareCapabilities.SupportsPressure);
+    }
+
+    /// <summary>
+    /// 手写笔设备压力换算成写入采样点的 WPF 压力；关闭设备压力时固定为默认值
+    /// </summary>
+    internal float MapPenPressure(float pressure)
+    {
+        return DevicePressure.Map(pressure, options.Pen.UseDevicePressure);
     }
 
     internal bool UsesPenTouch(bool inverted)
