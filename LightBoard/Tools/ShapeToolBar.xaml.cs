@@ -12,6 +12,8 @@ namespace LightBoard;
 /// </summary>
 public partial class ShapeToolBar : UserControl
 {
+    private static readonly ShapeKind[] ShapeKinds = Enum.GetValues<ShapeKind>( );
+
     public ShapeToolBar( )
     {
         InitializeComponent( );
@@ -64,6 +66,10 @@ public partial class ShapeToolBar : UserControl
             ShapeKind.Arrow => ArrowLineRadio,
             ShapeKind.Rectangle => RectangleRadio,
             ShapeKind.Circle => CircleRadio,
+            ShapeKind.DashedLine => DashedLineRadio,
+            ShapeKind.CoordinateSystem => CoordinateSystemRadio,
+            ShapeKind.Ellipse => EllipseRadio,
+            ShapeKind.Hyperbola => HyperbolaRadio,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "未实现的形状")
         };
     }
@@ -104,14 +110,11 @@ public partial class ShapeToolBar : UserControl
         var kind = shape ? tool!.Shape : default;
         var kept = shape && tool!.ShapeKeep;
 
-        LineRadio.IsChecked = shape && kind == ShapeKind.Line;
-        ArrowLineRadio.IsChecked = shape && kind == ShapeKind.Arrow;
-        RectangleRadio.IsChecked = shape && kind == ShapeKind.Rectangle;
-        CircleRadio.IsChecked = shape && kind == ShapeKind.Circle;
-
-        ToolValue.SetShapeKept(LineRadio, kept && kind == ShapeKind.Line);
-        ToolValue.SetShapeKept(ArrowLineRadio, kept && kind == ShapeKind.Arrow);
-        ToolValue.SetShapeKept(RectangleRadio, kept && kind == ShapeKind.Rectangle);
-        ToolValue.SetShapeKept(CircleRadio, kept && kind == ShapeKind.Circle);
+        foreach (var shapeKind in ShapeKinds)
+        {
+            var radio = RadioOf(shapeKind);
+            radio.IsChecked = shape && shapeKind == kind;
+            ToolValue.SetShapeKept(radio, kept && shapeKind == kind);
+        }
     }
 }

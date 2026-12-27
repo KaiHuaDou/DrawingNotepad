@@ -51,7 +51,23 @@ public enum ShapeKind
     /// <summary>
     /// 起点为圆心，终点决定半径
     /// </summary>
-    Circle
+    Circle,
+    /// <summary>
+    /// 起点到终点按固定段长分段的虚线，提交为多段实线笔画
+    /// </summary>
+    DashedLine,
+    /// <summary>
+    /// 平面直角坐标系；起点为原点，水平与竖直半轴长取终点位移的绝对值，正方向带箭头
+    /// </summary>
+    CoordinateSystem,
+    /// <summary>
+    /// 椭圆；起点为中心，终点相对起点的水平与竖直位移绝对值为两个半轴长
+    /// </summary>
+    Ellipse,
+    /// <summary>
+    /// 横向双曲线的左右两支；起点为中心，终点相对起点的水平与竖直位移绝对值为实半轴与虚半轴
+    /// </summary>
+    Hyperbola
 }
 
 /// <summary>

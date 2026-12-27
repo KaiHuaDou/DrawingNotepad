@@ -343,11 +343,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ComboBox}">
                     <Grid>
-                        <Border x:Name="PART_Border"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{DynamicResource ChromeSurfaceBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="7" />
+                        <Border x:Name="PART_Border" Background="{TemplateBinding Background}" CornerRadius="7" />
                         <ToggleButton x:Name="PART_Toggle"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
                                       Focusable="False"
@@ -442,31 +438,31 @@
     </Style>
 
     <Style x:Key="ToolSliderStyle" TargetType="{x:Type Slider}">
-        <Setter Property="Height" Value="28" />
+        <Setter Property="Height" Value="40" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Slider}">
                     <Grid Background="Transparent">
-                        <Border Height="4"
+                        <Border Height="6"
                                 VerticalAlignment="Center"
                                 Background="{DynamicResource ChromeDividerBrush}"
-                                CornerRadius="2" />
+                                CornerRadius="3" />
                         <Track x:Name="PART_Track">
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton Focusable="False" Command="{x:Static Slider.DecreaseLarge}">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="{x:Type RepeatButton}">
-                                            <Border Height="4"
+                                            <Border Height="6"
                                                     VerticalAlignment="Center"
                                                     Background="{DynamicResource ChromeSelectedBrush}"
-                                                    CornerRadius="2" />
+                                                    CornerRadius="3" />
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
                             </Track.DecreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb Width="14" Height="14">
+                                <Thumb Width="24" Height="24">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="{x:Type Thumb}">
                                             <Ellipse Fill="{DynamicResource ChromeForegroundBrush}" />

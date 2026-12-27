@@ -268,7 +268,7 @@ public partial class MainWindow
                 [
                     // 主工具栏两行同组：标签都排在工具栏上方，下排按钮的箭头跨过上排
                     new(ThicknessSlider, "粗细"),
-                    new(ShapeBar.MoreShapesToggle, "更多形状（暂未开放）"),
+                    new(ShapeBar.MoreShapesToggle, "更多形状"),
                     .. penNotes,
                     new(HighlighterToggle, "荧光笔（仅黄色）"),
                     new(LaserPenToggle, "激光笔（仅红色）"),

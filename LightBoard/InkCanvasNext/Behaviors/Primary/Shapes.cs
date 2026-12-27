@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 
 using static InkCanvasNext.Geometry;
 
@@ -12,6 +14,7 @@ public partial class InkCanvasNext
 {
     private SolidColorBrush? shapeBrush;
     private Color shapeBrushColor;
+    private readonly List<Polyline> shapePreviews = [];
 
     private void StartShape(PrimaryState primary, int pointerId, Point point)
     {
@@ -46,7 +49,7 @@ public partial class InkCanvasNext
         }
 
         primary.Shape = null;
-        ShapePreviewPolyline.Visibility = Visibility.Collapsed;
+        HideShapePreviews();
 
         if (Distance(shape.Start, shape.End) < ShapeCommitMinDistance)
         {
@@ -57,14 +60,24 @@ public partial class InkCanvasNext
         attributes.FitToCurve = false;
         attributes.IsHighlighter = false;
 
-        var outline = ShapeGeometry.ShapeOutline(shape.Kind, shape.Start, shape.End);
-        var points = new StylusPointCollection(outline.Length);
-        foreach (var point in outline)
+        var outlines = shape.Kind == ShapeKind.DashedLine
+            ? ShapeGeometry.DashSegments(shape.Start, shape.End)
+            : ShapeGeometry.ShapePaths(shape.Kind, shape.Start, shape.End);
+
+        var strokes = new StrokeCollection( );
+        foreach (var outline in outlines)
         {
-            points.Add(new StylusPoint(point.X, point.Y, DefaultPressure));
+            var points = new StylusPointCollection(outline.Length);
+            foreach (var point in outline)
+            {
+                points.Add(new StylusPoint(point.X, point.Y, DefaultPressure));
+            }
+
+            strokes.Add(new Stroke(points, attributes));
         }
 
-        InnerCanvas.Strokes.Add(new Stroke(points, attributes));
+        // 一次批量加入使 StrokesChanged 只触发一次，全部段合为一步撤销
+        InnerCanvas.Strokes.Add(strokes);
     }
 
     private void CancelShape(InputSession session)
@@ -74,7 +87,7 @@ public partial class InkCanvasNext
             primary.Shape = null;
         }
 
-        ShapePreviewPolyline.Visibility = Visibility.Collapsed;
+        HideShapePreviews();
     }
 
     private void CancelShapes( )
@@ -87,17 +100,55 @@ public partial class InkCanvasNext
             }
         }
 
-        ShapePreviewPolyline.Visibility = Visibility.Collapsed;
+        HideShapePreviews();
+    }
+
+    private void HideShapePreviews( )
+    {
+        foreach (var polyline in shapePreviews)
+        {
+            polyline.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void ShowShapePreview(ShapeDraft shape)
     {
+        var paths = ShapeGeometry.ShapePaths(shape.Kind, shape.Start, shape.End);
         var attributes = InnerCanvas.DefaultDrawingAttributes;
+        var thickness = Math.Max(attributes.Width, ShapeMinStrokeWidth);
+        var brush = ShapeBrush(attributes.Color);
+        var dash = shape.Kind == ShapeKind.DashedLine
+            ? new DoubleCollection([ShapeDashLength / thickness, ShapeDashGap / thickness])
+            : null;
 
-        ShapePreviewPolyline.Points = [.. ShapeGeometry.ShapeOutline(shape.Kind, shape.Start, shape.End)];
-        ShapePreviewPolyline.Stroke = ShapeBrush(attributes.Color);
-        ShapePreviewPolyline.StrokeThickness = Math.Max(attributes.Width, ShapeMinStrokeWidth);
-        ShapePreviewPolyline.Visibility = Visibility.Visible;
+        while (shapePreviews.Count < paths.Length)
+        {
+            var polyline = new Polyline
+            {
+                StrokeLineJoin = PenLineJoin.Round,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                StrokeDashCap = PenLineCap.Round
+            };
+            shapePreviews.Add(polyline);
+            ShapePreviewLayer.Children.Add(polyline);
+        }
+
+        for (var i = 0; i < shapePreviews.Count; i++)
+        {
+            var polyline = shapePreviews[i];
+            if (i >= paths.Length)
+            {
+                polyline.Visibility = Visibility.Collapsed;
+                continue;
+            }
+
+            polyline.Points = [.. paths[i]];
+            polyline.Stroke = brush;
+            polyline.StrokeThickness = thickness;
+            polyline.StrokeDashArray = dash;
+            polyline.Visibility = Visibility.Visible;
+        }
     }
 
     private SolidColorBrush ShapeBrush(Color color)

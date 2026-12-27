@@ -1,3 +1,4 @@
+using System;
 using System.Windows.Ink;
 
 using InkCanvasNext;
@@ -53,10 +54,10 @@ internal static class ToolbarAssertions
             }
 
             var shape = tool.Mode == InkCanvasNextMode.Shape;
-            Assert.Equal(shape && tool.ShapeKind == ShapeKind.Line, window.ShapeBar.RadioOf(ShapeKind.Line).IsChecked == true);
-            Assert.Equal(shape && tool.ShapeKind == ShapeKind.Arrow, window.ShapeBar.RadioOf(ShapeKind.Arrow).IsChecked == true);
-            Assert.Equal(shape && tool.ShapeKind == ShapeKind.Rectangle, window.ShapeBar.RadioOf(ShapeKind.Rectangle).IsChecked == true);
-            Assert.Equal(shape && tool.ShapeKind == ShapeKind.Circle, window.ShapeBar.RadioOf(ShapeKind.Circle).IsChecked == true);
+            foreach (var shapeKind in Enum.GetValues<ShapeKind>( ))
+            {
+                Assert.Equal(shape && tool.ShapeKind == shapeKind, window.ShapeBar.RadioOf(shapeKind).IsChecked == true);
+            }
             Assert.Equal(tool.Mode == InkCanvasNextMode.EraseStroke, window.EraseStrokeRadio.IsChecked == true);
             Assert.Equal(tool.Mode == InkCanvasNextMode.EraseArea, window.EraseAreaRadio.IsChecked == true);
             Assert.Equal(tool.Mode == InkCanvasNextMode.Select, window.SelectRadio.IsChecked == true);
@@ -83,9 +84,9 @@ internal static class ToolbarAssertions
         Assert.False(host.Window.EraseStrokeRadio.IsChecked);
         Assert.False(host.Window.EraseAreaRadio.IsChecked);
         Assert.False(host.Window.SelectRadio.IsChecked);
-        Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Line).IsChecked);
-        Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Arrow).IsChecked);
-        Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle).IsChecked);
-        Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Circle).IsChecked);
+        foreach (var shapeKind in Enum.GetValues<ShapeKind>( ))
+        {
+            Assert.False(host.Window.ShapeBar.RadioOf(shapeKind).IsChecked);
+        }
     }
 }

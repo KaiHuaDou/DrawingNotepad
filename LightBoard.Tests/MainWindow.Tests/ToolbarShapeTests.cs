@@ -13,6 +13,10 @@ public class ToolbarShapeTests
     [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
+    [InlineData(ShapeKind.DashedLine)]
+    [InlineData(ShapeKind.CoordinateSystem)]
+    [InlineData(ShapeKind.Ellipse)]
+    [InlineData(ShapeKind.Hyperbola)]
     public void Ink_ShapeRadio_ActivatesShape(ShapeKind shape)
     {
         UiThread.Run(( ) =>
@@ -64,6 +68,10 @@ public class ToolbarShapeTests
     [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
+    [InlineData(ShapeKind.DashedLine)]
+    [InlineData(ShapeKind.CoordinateSystem)]
+    [InlineData(ShapeKind.Ellipse)]
+    [InlineData(ShapeKind.Hyperbola)]
     public void ReclickShape_ReturnsToInkAndReactivates(ShapeKind shape)
     {
         UiThread.Run(( ) =>
@@ -95,6 +103,10 @@ public class ToolbarShapeTests
     [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
+    [InlineData(ShapeKind.DashedLine)]
+    [InlineData(ShapeKind.CoordinateSystem)]
+    [InlineData(ShapeKind.Ellipse)]
+    [InlineData(ShapeKind.Hyperbola)]
     public void Shape_ReclickCurrentColor_ReturnsToInk(ShapeKind shape)
     {
         UiThread.Run(( ) =>
@@ -121,6 +133,10 @@ public class ToolbarShapeTests
     [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
+    [InlineData(ShapeKind.DashedLine)]
+    [InlineData(ShapeKind.CoordinateSystem)]
+    [InlineData(ShapeKind.Ellipse)]
+    [InlineData(ShapeKind.Hyperbola)]
     public void Shape_ReclickCurrentThickness_ReturnsToInk(ShapeKind shape)
     {
         UiThread.Run(( ) =>
@@ -247,6 +263,32 @@ public class ToolbarShapeTests
             Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
             Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
             Assert.True(host.Window.Tools.ShapeKeep);
+            ToolbarAssertions.AssertConsistent(host);
+        });
+    }
+
+    // 关闭时机只交给再次点击切换按钮或 StaysOpen=False 的外部点击，点选弹框内部与失焦都不收起
+    [Theory]
+    [InlineData(ShapeKind.DashedLine)]
+    [InlineData(ShapeKind.CoordinateSystem)]
+    [InlineData(ShapeKind.Ellipse)]
+    [InlineData(ShapeKind.Hyperbola)]
+    public void MoreShapes_PickPopupShape_KeepsToggleCheckedAndActivates(ShapeKind shape)
+    {
+        UiThread.Run(( ) =>
+        {
+            using var host = new MainWindowHost( );
+            var bar = host.Window.ShapeBar;
+            Assert.True(bar.MoreShapesToggle.IsEnabled);
+
+            bar.MoreShapesToggle.IsChecked = true;
+
+            ToolDriver.ClickRadio(host, bar.RadioOf(shape));
+
+            Assert.True(bar.MoreShapesToggle.IsChecked);
+            Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
+            Assert.Equal(shape, host.Canvas.DrawingAttributes.ShapeKind);
+            Assert.True(bar.RadioOf(shape).IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }

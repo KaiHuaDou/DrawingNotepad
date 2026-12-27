@@ -4,12 +4,18 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace LightBoard;
 
 // 展台栏的设备、分辨率与亮度控件
 public partial class MainWindow
 {
+    // 与 ToolSliderStyle 的 Thumb 宽度一致，用于换算触点对应的数值
+    private const double CameraThumbSize = 24;
+
     private bool cameraBarUpdating;
 
     private CameraDevice? CurrentCameraDevice => cameraDeviceIndex >= 0 && cameraDeviceIndex < cameraDevices.Count
@@ -168,6 +174,57 @@ public partial class MainWindow
         }
 
         camera.RequestBrightness(cameraBrightness.ToRaw(e.NewValue));
+    }
+
+    // 按下滑块本体交给原生 Thumb 拖动；按在轨道空白处跳到触点并捕获鼠标，触摸提升为鼠标事件后同一套生效
+    private void CameraBrightnessPreviewMouseLeftButtonDown(object o, MouseButtonEventArgs e)
+    {
+        if (o is not Slider slider || !slider.IsEnabled)
+        {
+            return;
+        }
+
+        for (var element = e.OriginalSource as DependencyObject;
+             element is not null && !ReferenceEquals(element, slider);
+             element = VisualTreeHelper.GetParent(element))
+        {
+            if (element is Thumb)
+            {
+                return;
+            }
+        }
+
+        slider.Value = CameraBrightnessAt(slider, e.GetPosition(slider).X);
+        if (slider.CaptureMouse( ))
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void CameraBrightnessMouseMove(object o, MouseEventArgs e)
+    {
+        if (o is Slider slider
+            && ReferenceEquals(Mouse.Captured, slider)
+            && e.LeftButton == MouseButtonState.Pressed)
+        {
+            slider.Value = CameraBrightnessAt(slider, e.GetPosition(slider).X);
+        }
+    }
+
+    private void CameraBrightnessPreviewMouseLeftButtonUp(object o, MouseButtonEventArgs e)
+    {
+        if (o is Slider slider && ReferenceEquals(Mouse.Captured, slider))
+        {
+            slider.ReleaseMouseCapture( );
+            e.Handled = true;
+        }
+    }
+
+    private static double CameraBrightnessAt(Slider slider, double x)
+    {
+        var span = slider.ActualWidth - CameraThumbSize;
+        var ratio = span > 0 ? (x - CameraThumbSize / 2) / span : 0;
+        return slider.Minimum + Math.Clamp(ratio, 0, 1) * (slider.Maximum - slider.Minimum);
     }
 
     // 采集线程回调：驱动拒绝亮度写入时禁掉滑块，避免继续无效操作

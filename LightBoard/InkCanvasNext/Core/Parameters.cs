@@ -134,9 +134,24 @@ public partial class InkCanvasNext
     public const double ShapeCommitMinDistance = 4;
 
     /// <summary>
+    /// 虚线形状的实段长度，内容 DIP
+    /// </summary>
+    public const double ShapeDashLength = 16;
+
+    /// <summary>
+    /// 虚线形状的间隔长度，内容 DIP
+    /// </summary>
+    public const double ShapeDashGap = 10;
+
+    /// <summary>
     /// 圆形近似的线段数
     /// </summary>
     public const int CircleSegments = 64;
+
+    /// <summary>
+    /// 双曲线参数方程自变量 t 的上限（对称取 -t ~ t），控制两支曲线的延伸范围
+    /// </summary>
+    public const double HyperbolaMaxParameter = 2.0;
 
     /// <summary>
     /// 箭头头部长度相对箭杆长度的比例

@@ -15,12 +15,7 @@
                             HorizontalAlignment="Left" VerticalAlignment="Top"
                             Visibility="Collapsed" />
                     <Canvas x:Name="SelectionLayer" Panel.ZIndex="37" IsHitTestVisible="False" />
-                    <Canvas x:Name="ShapePreviewLayer" Panel.ZIndex="38" IsHitTestVisible="False">
-                        <Polyline x:Name="ShapePreviewPolyline"
-                                  Visibility="Collapsed"
-                                  Stroke="White" StrokeThickness="3"
-                                  StrokeEndLineCap="Round" StrokeLineJoin="Round" StrokeStartLineCap="Round" />
-                    </Canvas>
+                    <Canvas x:Name="ShapePreviewLayer" Panel.ZIndex="38" IsHitTestVisible="False" />
                 </Grid>
             </Grid>
         </Canvas>
