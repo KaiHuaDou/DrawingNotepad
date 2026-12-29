@@ -152,4 +152,62 @@ public class StrokeVisualTests
             visual.Cleanup( );
         });
     }
+
+    [Fact]
+    public void Redraw_AppendsBodyVisuals_Incrementally( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var visual = Create(Pen( ), null);
+            var layer = new VisualCanvas( );
+            visual.VisualCanvas = layer;
+
+            visual.Redraw( );
+            var root = (ContainerVisual) VisualTreeHelper.GetChild(layer, 0);
+            Assert.Equal(1, VisualTreeHelper.GetChildrenCount(root));
+
+            visual.Add(new StylusPoint(200, 100));
+            visual.Redraw( );
+            Assert.Equal(2, VisualTreeHelper.GetChildrenCount(root));
+
+            visual.Add(new StylusPoint(300, 100));
+            visual.Redraw( );
+            Assert.Equal(3, VisualTreeHelper.GetChildrenCount(root));
+            Assert.Equal(1, layer.VisualCount);
+
+            visual.Cleanup( );
+            Assert.Equal(0, layer.VisualCount);
+        });
+    }
+
+    [Fact]
+    public void Redraw_ReusesTailVisual_WhileBodyVisualsAccumulate( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var visual = Create(Pen( ), new TaperParameters { Points = 3 });
+            var layer = new VisualCanvas( );
+            visual.VisualCanvas = layer;
+
+            visual.Redraw( );
+            var root = (ContainerVisual) VisualTreeHelper.GetChild(layer, 0);
+            Assert.Equal(1, VisualTreeHelper.GetChildrenCount(root));
+
+            visual.Add(new StylusPoint(200, 100));
+            visual.Redraw( );
+            Assert.Equal(2, VisualTreeHelper.GetChildrenCount(root));
+
+            visual.Add(new StylusPoint(300, 100));
+            visual.Redraw( );
+            visual.Add(new StylusPoint(400, 100));
+            visual.Redraw( );
+            Assert.Equal(2, VisualTreeHelper.GetChildrenCount(root));
+
+            visual.Add(new StylusPoint(500, 100));
+            visual.Redraw( );
+            Assert.Equal(3, VisualTreeHelper.GetChildrenCount(root));
+
+            visual.Cleanup( );
+        });
+    }
 }

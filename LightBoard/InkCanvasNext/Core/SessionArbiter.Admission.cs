@@ -299,6 +299,12 @@ public partial class InkCanvasNext
             && owner.Primary is { } activePrimary)
         {
             e.TouchDevice.Capture(InnerCanvas);
+
+            if (Snapshot.IsInk && !Snapshot.IsStamp)
+            {
+                owner.AppendPrimarySamples(id, e, InnerCanvas);
+            }
+
             JoinPrimaryPointer(
                 owner,
                 activePrimary,
@@ -329,11 +335,7 @@ public partial class InkCanvasNext
 
         if (owner.Position is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Pending } && Snapshot.IsInk)
         {
-            owner.AppendPrimarySample(
-                id,
-                canvasPos,
-                TouchSamples.PressureOf(e.TouchDevice),
-                TouchSamples.UsesDevicePressure(e.TouchDevice));
+            owner.AppendPrimarySamples(id, e, InnerCanvas);
         }
 
         return handled;

@@ -253,7 +253,9 @@ public partial class InkCanvasNext
 
             if (owner.TryGetPointer(id, out var pointer) && pointer.Primary?.Stroke is { } strokeVisual)
             {
-                strokeVisual.AppendTouchPoints(e, InnerCanvas);
+                var atPrevious = touches.TryGetValue(id, out var contact)
+                    && e.GetTouchPoint(this).Position == contact.Position;
+                strokeVisual.AppendTouchPoints(e, InnerCanvas, atPrevious);
             }
 
             if (owner.EndPrimaryPointer(id, out var stroke))

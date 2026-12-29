@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
@@ -29,17 +28,6 @@ internal sealed partial class InputSession
             pointer.Primary?.Stroke?.Cleanup( );
             pointer.Primary = null;
         }
-    }
-
-    internal void AppendPrimarySample(int touchId, Point point, float pressure, bool usesDevicePressure)
-    {
-        if (!TryGetPointer(touchId, out var pointer))
-        {
-            return;
-        }
-
-        pointer.UsesDevicePressure |= usesDevicePressure;
-        TouchSamples.Append(pointer.PrimarySamples ??= [], point, pressure);
     }
 
     internal void AppendPrimarySamples(int touchId, TouchEventArgs e, InkCanvas canvas)

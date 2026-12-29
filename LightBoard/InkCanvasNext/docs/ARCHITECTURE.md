@@ -454,7 +454,7 @@ Preview 输入
   - 不满足 `AllowsMultiDraw` 返回；
   - 其他：为每个非手掌且尚无笔画视觉的指针调用 `StartPrimaryStroke`。
 - `ContinueMultiTouchStroke(session, e)`：把 `AppendTouchPoints` 写入对应 `StrokeVisual` 后 `Redraw`。
-- `AppendTouchPoints(strokeVisual, e)`：遍历 `e.GetIntermediateTouchPoints(InnerCanvas)` 以 `DefaultPressure` 逐点 `Add`；再取当前点压力（合成设备有设备压力时取设备压力，否则 `DefaultPressure`）`Add`；`StrokeVisual.Add` 丢弃与末点距离不超过 `0.01` 的连续重复坐标。
+- `AppendTouchPoints(strokeVisual, e, upAtPreviousPosition)`：WPF 原生触摸（设备类型与 `TouchDevice` 同程序集）事件带报文点时只按顺序追加报文点；空报文追加当前点，空抬起且位置与上一事件相同时跳过当前点；其余设备按中间点、当前点顺序追加；当前点压力取 `PressureOf`；`StrokeVisual.Add` 丢弃与末点距离不超过 `0.01` 的连续重复坐标。
 - `EndPrimaryPointer(session, touchId)`：取 `StrokeVisual.BuildStroke()`，非空时写入 `InnerCanvas.Strokes`，随后 `Cleanup` 并清空 `pointer.Primary`。
 - `CancelPrimaryOutput(session, touchId)`：清理 `StrokeVisual` 并清 `pointer.Primary`；`CancelMultiTouchStroke(touchId)` 先查 `sessions.Owner(touchId)`。
 - `ClearMultiTouchVisuals`：遍历全部会话指针，清理活动笔画视觉并清空指针输出。
@@ -658,24 +658,23 @@ InkCanvasNext（UserControl）
 
 ### 8.3 `StrokeVisual` 与 `VisualCanvas`
 
-- `VisualCanvas` 是 `FrameworkElement`，按添加顺序保存 `DrawingVisual`；`AddVisual`、`RemoveVisual`、`VisualCount`，不做布局、裁剪与命中测试；
+- `VisualCanvas` 是 `FrameworkElement`，按添加顺序保存 `Visual`；`AddVisual`、`RemoveVisual`、`VisualCount`，不做布局、裁剪与命中测试；
 - `StrokeVisual`：
-  - `SegmentPoints = 64`；活动段每次重建整段几何；
-  - `segmentable = !drawingAttributes.IsHighlighter`，高亮笔整笔重绘，避免半透明接头叠色；
+  - 每笔一个 `ContainerVisual` 视觉根，`Opacity` 取颜色 A/255 或高亮笔 0.5；报文视觉以不透明颜色绘制，段间重叠不叠色；
   - `Stroke` 属性保存累积点集，首点描述来自传入的 `initialPoint.Description`；
   - 干墨笔锋 `dryTaper` 取构造参数；湿墨笔锋 `wetTaper` 仅在构造参数为 `{ Wet: true }` 时启用；
-  - `Add(point)` 忽略与末点重合的连续重复坐标，向 `Stroke.StylusPoints` 追加点，达到 `SegmentPoints`（扣除 `wetTaper` 尾部点数）时 `FreezeSegment`；
-  - `FreezeSegment` 生成冻结 `DrawingVisual` 加入 `VisualCanvas`，保留末尾重叠点充当下一段起点；
-  - `Redraw` 只重建未冻结活动段；
+  - `Add(point)` 忽略与末点重合的连续重复坐标，向 `Stroke.StylusPoints` 追加点；
+  - `Redraw` 把新离开尾部的点连同上一段末点画成新的 `DrawingVisual` 追加到笔画容器，已画报文视觉保持不动；
+  - 湿墨笔锋的末尾点画进可复用的尾部视觉，每次重绘替换其几何；
   - `BuildStroke` 在点集非空时调用 `Taper.Apply(Stroke, dryTaper)` 并返回 `Stroke`；
-  - `Cleanup` 移除全部段视觉与活动视觉并清空列表；
+  - `Cleanup` 移除笔画容器，清空视觉与绘制状态；
   - 临时 `Stroke` `segmentStroke` 复用，仅替换 `StylusPoints`；属性 `segmentAttributes` 关闭 `FitToCurve`；
   - 笔画实际输出由 `MultiTouch.cs` 的 `StartPrimaryStroke` / `AppendTouchPoints` / `EndPrimaryPointer` 驱动。
 
 ### 8.4 笔锋与缩略图
 
 - `Taper`：`Effective(parameters, attributes)` 在 `Enabled` 且未忽略压力时返回参数；`Apply(stroke, taper)` 在收笔后改写末端压力；`CopyRange` 按索引范围复制 `StylusPointCollection`；`Tail` 计算尾部点数；
-- `TaperParameters.Wet` 仅控制湿墨阶段是否显示渐细；关闭后 `StrokeVisual` 活动段与冻结段按无笔锋绘制，`BuildStroke` 仍按 `Enabled` 应用末端渐细；
+- `TaperParameters.Wet` 仅控制湿墨阶段是否显示渐细；关闭后 `StrokeVisual` 报文视觉与尾部视觉按无笔锋绘制，`BuildStroke` 仍按 `Enabled` 应用末端渐细；
 - 设备压力可用时 `StartPrimaryStroke` 传入 `taper = null`，湿墨与干墨都按设备压力成形；
 - `StrokeCollectionExtension`（`Rendering/Rendering.cs`）：`Render`、`ExportPng`、`Preview`、`PreviewEmpty`、`ContentBounds`、`NaturalBounds`、`ImageBounds`；`PreviewResult` 保存缩略图位图与拟合信息；缩略图与导出可在后台线程调用。
 
@@ -744,7 +743,7 @@ InkCanvasNext（UserControl）
 10. **自绘标志**：进入自绘主操作必须经 `EnterCustomPrimaryPipeline` 设置 `primary.CustomPipeline = true`；
 11. **橡皮按会话持有**：`EnsureSessionEraser` / `ReleaseSessionEraser` 管理主 `Eraser` 的 `primaryEraserOwner` 与每会话次级 `Eraser`；离开 `Erase` 或未使用擦除周期时释放；
 12. **近乎同时落指**：按下记录 `DownPosition`、`DownTick`，移动维护 `MaxMove2`；`IsNearSimultaneous` 要求仅手指、按下时刻跨度不超过 `SimultaneousTouchWindow` 毫秒且每个手指 `MaxMove2` 不超过 `SimultaneousTouchMoveTolerance2`；视口变换与多指擦激活、选区转视口或擦除、工具擦除合并都要求该条件，逐个落下的手指按当前工具处理；
-13. **采样点顺序**：`Pending` 主操作在按下与每次移动时把按下点、中间点与当前点按事件顺序存入 `SessionPointer.PrimarySamples`，激活时一次性成为笔画开头；后续 Move / Up 按 `GetIntermediateTouchPoints` 顺序追加当前点；`StrokeVisual.Add` 与 `TouchSamples` 丢弃连续重复坐标；
+13. **采样点顺序**：`Pending` 主操作在按下与每次移动时按事件采样规则把采样点存入 `SessionPointer.PrimarySamples`，激活时一次性成为笔画开头；后续 Move / Up 按同一规则追加；WPF 原生触摸有报文点时只取报文点，空抬起与上一事件同位置时不补当前点；`StrokeVisual.Add` 与 `TouchSamples` 丢弃连续重复坐标；
 14. **压力优先级**：`UsesDevicePressure` 要求 `Pen.UseDevicePressure` 开启且平板支持压力；存在设备压力时设备压力优先于尾部渐细，湿墨与干墨均不叠加笔锋；无设备压力时压力取 `DefaultPressure`，湿墨按 `Taper.Enabled && Taper.Wet` 渐细，干墨按 `Taper.Enabled` 渐细。
 
 ### 11.2 当前边界
