@@ -3,19 +3,19 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 
+using Meziantou.Framework;
 using Ookii.Dialogs.Wpf;
-
-using SingleInstanceCore;
+using Windows.Win32;
 
 namespace LightBoard;
 
-public partial class App : Application, ISingleInstance
+public partial class App : Application
 {
+    private static readonly Guid InstanceId = new("993ce5bb-78e7-4377-b74f-d1ee7f16e6fe");
+
     public static readonly string AppPath = Path.GetDirectoryName(Environment.ProcessPath)!;
 
     public static string DataPath { get; } = AppDataPaths.Resolve(AppPath);
-
-    public static string? PendingOpen { get; set; }
 
     public static class Program
     {
@@ -24,15 +24,34 @@ public partial class App : Application, ISingleInstance
         {
             UseWritableTempDirectory( );
 
-            if (args?.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+            using SingleInstance instance = new(InstanceId);
+            instance.NewInstance += OnNewInstance;
+
+            if (!instance.StartApplication( ))
             {
-                PendingOpen = args[0];
+                // 首实例置前受 Windows 前台锁限制，由前台的第二实例放开权限
+                PInvoke.AllowSetForegroundWindow(uint.MaxValue);
+                instance.NotifyFirstInstance(args);
+                return;
             }
 
             App app = new( );
             app.InitializeComponent( );
             app.Run( );
-            SingleInstance.Cleanup( );
+        }
+
+        private static void OnNewInstance(object? o, SingleInstanceEventArgs e)
+        {
+            Current.Dispatcher.BeginInvoke(( ) =>
+            {
+                var window = Current.MainWindow as MainWindow;
+                window?.Show( );
+                window?.Activate( );
+                if (e.Arguments.Length > 0 && !string.IsNullOrWhiteSpace(e.Arguments[0]))
+                {
+                    window?.RequestOpenFile(e.Arguments[0]);
+                }
+            });
         }
     }
 
@@ -145,22 +164,6 @@ public partial class App : Application, ISingleInstance
         });
     }
 
-    // SingleInstanceCore 发布的是 Environment.GetCommandLineArgs() 全量数组
-    // args[0] 是程序自身路径，args[1] 才是第一个参数
-    public void OnInstanceInvoked(string[] args)
-    {
-        // 回调在 IPC 线程：打开文件可能读盘并弹确认框，不能阻塞它
-        Current.Dispatcher.BeginInvoke(( ) =>
-        {
-            Current.MainWindow.Show( );
-            Current.MainWindow.Activate( );
-            if (args?.Length > 1 && !string.IsNullOrWhiteSpace(args[1]))
-            {
-                (Current.MainWindow as MainWindow)!.RequestOpenFile(args[1]);
-            }
-        });
-    }
-
     // 调用方都在 UI 线程
     private static void SetClipboard(string details)
     {
@@ -194,18 +197,6 @@ public partial class App : Application, ISingleInstance
     private void AppStartup(object o, StartupEventArgs e)
     {
         SettingsStore.Load( );
-
-        if (!this.InitializeAsFirstInstance("LightBoardInstanceInvariantVersion"))
-        {
-            // 已有实例接管：文件参数已由 SignalFirstInstance 发布给第一实例。TinyIpc 的
-            // PublishAsync 是 Task.Run 后台写共享内存且任务被丢弃，第二实例必须存活到写入
-            // 完成，否则消息丢失、文件打不开——主窗口由 StartupUri 照常构造，恰为写入留出
-            // 时间窗，不要在此提前退出或清 StartupUri。只清掉待打开文件，避免构造中读文件。
-            PendingOpen = null;
-            Current.Shutdown( );
-            return;
-        }
-
         BoardRecovery.Start( );
     }
 }

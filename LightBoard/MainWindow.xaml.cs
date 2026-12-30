@@ -81,12 +81,6 @@ public partial class MainWindow : Window
         BoardState.InitializePages( );
         BoardState.PageChanged += OnPageChanged;
 
-        if (App.PendingOpen is { } pendingOpen)
-        {
-            // 构造期打开会把读盘与背景注册压在首帧之前
-            Loaded += (_, _) => Dispatcher.InvokeAsync(( ) => RequestOpenFile(pendingOpen), DispatcherPriority.Background);
-        }
-
         OnPageChanged(this, EventArgs.Empty);
 
         ApplyAppearance( );
