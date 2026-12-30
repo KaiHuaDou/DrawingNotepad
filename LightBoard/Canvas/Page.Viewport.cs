@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using System.Windows;
 
@@ -104,6 +105,35 @@ public partial class Page
                 && (rect.Width < StrokeCollectionExtension.PreviewWidth
                     || rect.Height < StrokeCollectionExtension.PreviewHeight);
         }
+    }
+
+    /// <summary>
+    /// 把视口偏移限制在缩略图内容范围内，使视口框始终留在缩略图内；视口大于内容范围时取中点
+    /// </summary>
+    internal static View ClampViewportToPreview(View view, PreviewFit fit, Size viewport)
+    {
+        if (!(fit.Scale > 0) || !double.IsFinite(fit.Scale))
+        {
+            return view;
+        }
+
+        var ratio = view.Scale / fit.Scale;
+        return view with
+        {
+            OffsetX = ClampOffset(
+                view.OffsetX,
+                -fit.OffsetX * ratio,
+                (StrokeCollectionExtension.PreviewWidth - fit.OffsetX) * ratio - viewport.Width),
+            OffsetY = ClampOffset(
+                view.OffsetY,
+                -fit.OffsetY * ratio,
+                (StrokeCollectionExtension.PreviewHeight - fit.OffsetY) * ratio - viewport.Height)
+        };
+    }
+
+    private static double ClampOffset(double value, double min, double max)
+    {
+        return min > max ? (min + max) / 2 : Math.Clamp(value, min, max);
     }
 
     private void RaiseViewportChanged( )

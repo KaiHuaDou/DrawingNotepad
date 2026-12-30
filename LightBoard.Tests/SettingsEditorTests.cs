@@ -46,6 +46,7 @@ public class SettingsEditorTests
         Item<SettingsToggle>(editor, nameof(LightBoardSettings.HideInkInSlideShowPassthrough)).Checked = false;
         Item<SettingsToggle>(editor, nameof(LightBoardSettings.ScreenAnnotationDisableViewTransform)).Checked = true;
         Item<SettingsToggle>(editor, nameof(LightBoardSettings.SlideShowAnnotationDisableViewTransform)).Checked = true;
+        Item<SettingsToggle>(editor, nameof(LightBoardSettings.CameraHighestFpsOnly)).Checked = true;
 
         var settings = editor.Build( );
 
@@ -67,6 +68,7 @@ public class SettingsEditorTests
         Assert.False(settings.HideInkInSlideShowPassthrough);
         Assert.True(settings.ScreenAnnotationDisableViewTransform);
         Assert.True(settings.SlideShowAnnotationDisableViewTransform);
+        Assert.True(settings.CameraHighestFpsOnly);
         Assert.Null(settings.PinchLockDistance);
     }
 

@@ -152,6 +152,59 @@ public class PageViewportTests
         });
     }
 
+    [Fact]
+    public void ClampViewportToPreview_WithinContent_KeepsOffset( )
+    {
+        var fit = new PreviewFit(0.15, 0, 0);
+        var view = new View(1, 500, 300);
+
+        var clamped = Page.ClampViewportToPreview(view, fit, new Size(100, 50));
+
+        Assert.Equal(view, clamped);
+    }
+
+    [Fact]
+    public void ClampViewportToPreview_BeyondContent_ClampsToEdges( )
+    {
+        var fit = new PreviewFit(0.15, 0, 0);
+        var view = new View(1, -100, 2000);
+
+        var clamped = Page.ClampViewportToPreview(view, fit, new Size(100, 50));
+
+        Assert.Equal(0, clamped.OffsetX, 6);
+        Assert.Equal(StrokeCollectionExtension.PreviewHeight / 0.15 - 50, clamped.OffsetY, 6);
+    }
+
+    [Fact]
+    public void ClampViewportToPreview_NonzeroFitOffset_AccountsForOffset( )
+    {
+        var fit = new PreviewFit(1, -50, -20);
+
+        var clamped = Page.ClampViewportToPreview(new View(1, 0, 0), fit, new Size(200, 100));
+
+        Assert.Equal(50, clamped.OffsetX, 6);
+        Assert.Equal(20, clamped.OffsetY, 6);
+    }
+
+    [Fact]
+    public void ClampViewportToPreview_ViewportLargerThanContent_Centers( )
+    {
+        var fit = new PreviewFit(0.15, 0, 0);
+
+        var clamped = Page.ClampViewportToPreview(new View(1, 0, 0), fit, new Size(4000, 3000));
+
+        Assert.Equal((StrokeCollectionExtension.PreviewWidth / 0.15 - 4000) / 2.0, clamped.OffsetX, 6);
+        Assert.Equal((StrokeCollectionExtension.PreviewHeight / 0.15 - 3000) / 2.0, clamped.OffsetY, 6);
+    }
+
+    [Fact]
+    public void ClampViewportToPreview_InvalidFitScale_KeepsOffset( )
+    {
+        var view = new View(1, 400, 300);
+
+        Assert.Equal(view, Page.ClampViewportToPreview(view, new PreviewFit(0, 0, 0), new Size(100, 50)));
+    }
+
     private static Page CreatePage(
         PreviewFit fit,
         double scale,

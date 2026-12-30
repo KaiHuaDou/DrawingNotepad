@@ -47,7 +47,8 @@ public record LightBoardSettings(
     bool? HideInkInScreenPassthrough = null,
     bool? HideInkInSlideShowPassthrough = null,
     bool? ScreenAnnotationDisableViewTransform = null,
-    bool? SlideShowAnnotationDisableViewTransform = null
+    bool? SlideShowAnnotationDisableViewTransform = null,
+    bool? CameraHighestFpsOnly = null
 )
 {
     public const double ToolbarScaleDefault = SettingsLimits.ToolbarScaleDefault;
@@ -198,6 +199,9 @@ public record LightBoardSettings(
 
     internal bool EffectiveSlideShowAnnotationDisableViewTransform
         => SlideShowAnnotationDisableViewTransform ?? SettingsLimits.AnnotationDisableViewTransformDefault;
+
+    internal bool EffectiveCameraHighestFpsOnly
+        => CameraHighestFpsOnly ?? SettingsLimits.CameraHighestFpsOnlyDefault;
 }
 
 /// <summary>
@@ -225,6 +229,7 @@ internal static class SettingsLimits
     public static readonly int[] ExportScales = [25, 50, 100];
     public const bool PassthroughHideInkDefault = true;
     public const bool AnnotationDisableViewTransformDefault = false;
+    public const bool CameraHighestFpsOnlyDefault = false;
 #if DEBUG
     public const string SwitchOutProcessDefault = "thorium";
 #else

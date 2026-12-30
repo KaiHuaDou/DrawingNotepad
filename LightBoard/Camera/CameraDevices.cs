@@ -65,7 +65,10 @@ internal static class CameraDevices
                         var capabilities = i == selected
                             ? Probe(deviceName, source)
                             : Known.GetValueOrDefault(deviceName, CameraCapabilities.Empty);
-                        devices.Add(new CameraDevice(i, deviceName, capabilities.Formats, capabilities.Brightness));
+                        var formats = SettingsStore.Current.EffectiveCameraHighestFpsOnly
+                            ? CameraFormats.HighestFpsOnly(capabilities.Formats)
+                            : capabilities.Formats;
+                        devices.Add(new CameraDevice(i, deviceName, formats, capabilities.Brightness));
                     }
                     finally
                     {

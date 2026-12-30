@@ -9,17 +9,24 @@ namespace LightBoard;
 public partial class MainWindow
 {
     private bool viewportDragging;
+    private PanningMode pagePanningMode = PanningMode.VerticalOnly;
     private Point viewportDragOrigin;
     private View viewportDragStart;
     private PreviewFit viewportDragFit;
-    private UIElement? viewportMouseSource;
-    private UIElement? viewportTouchSource;
+    private UIElement? viewportSource;
     private TouchDevice? viewportTouch;
 
     private void PageViewportMouseDown(object o, MouseButtonEventArgs e)
     {
         if (o is not Border border || e.ChangedButton != MouseButton.Left)
         {
+            return;
+        }
+
+        // 提升的鼠标事件由触摸路径处理
+        if (e.StylusDevice is not null || viewportDragging)
+        {
+            e.Handled = true;
             return;
         }
 
@@ -31,17 +38,23 @@ public partial class MainWindow
 
         if (!border.CaptureMouse( ))
         {
-            viewportDragging = false;
+            EndViewportDrag( );
             return;
         }
 
-        viewportMouseSource = border;
+        viewportSource = border;
         e.Handled = true;
     }
 
     private void PageViewportMouseMove(object o, MouseEventArgs e)
     {
-        if (!viewportDragging)
+        if (e.StylusDevice is not null)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (!viewportDragging || viewportTouch is not null)
         {
             return;
         }
@@ -59,7 +72,13 @@ public partial class MainWindow
 
     private void PageViewportMouseUp(object o, MouseButtonEventArgs e)
     {
-        if (!viewportDragging || e.ChangedButton != MouseButton.Left)
+        if (e.StylusDevice is not null)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (!viewportDragging || viewportTouch is not null || e.ChangedButton != MouseButton.Left)
         {
             return;
         }
@@ -70,7 +89,10 @@ public partial class MainWindow
 
     private void PageViewportLostMouseCapture(object o, MouseEventArgs e)
     {
-        EndViewportDrag( );
+        if (viewportTouch is null)
+        {
+            EndViewportDrag( );
+        }
     }
 
     private void PageViewportTouchDown(object o, TouchEventArgs e)
@@ -95,19 +117,26 @@ public partial class MainWindow
 
         if (!border.CaptureTouch(e.TouchDevice))
         {
-            viewportDragging = false;
+            EndViewportDrag( );
             return;
         }
 
-        viewportTouchSource = border;
+        viewportSource = border;
         viewportTouch = e.TouchDevice;
+        SetPagePanningEnabled(false);
         e.Handled = true;
     }
 
     private void PageViewportTouchMove(object o, TouchEventArgs e)
     {
-        if (!viewportDragging || e.TouchDevice != viewportTouch)
+        if (!viewportDragging)
         {
+            return;
+        }
+
+        if (e.TouchDevice != viewportTouch)
+        {
+            e.Handled = true;
             return;
         }
 
@@ -117,8 +146,14 @@ public partial class MainWindow
 
     private void PageViewportTouchUp(object o, TouchEventArgs e)
     {
+        if (!viewportDragging)
+        {
+            return;
+        }
+
         if (e.TouchDevice != viewportTouch)
         {
+            e.Handled = true;
             return;
         }
 
@@ -128,7 +163,10 @@ public partial class MainWindow
 
     private void PageViewportLostTouchCapture(object o, TouchEventArgs e)
     {
-        EndViewportDrag( );
+        if (viewportTouch is not null)
+        {
+            EndViewportDrag( );
+        }
     }
 
     /// <summary>
@@ -183,6 +221,7 @@ public partial class MainWindow
             OffsetY = viewportDragStart.OffsetY + delta.Y * ratio
         };
 
+        target = Page.ClampViewportToPreview(target, viewportDragFit, CanvasNext.ViewportSize);
         CanvasNext.PanViewport(new Vector(target.OffsetX - CanvasNext.OffsetX, target.OffsetY - CanvasNext.OffsetY));
     }
 
@@ -197,15 +236,38 @@ public partial class MainWindow
         }
 
         viewportDragging = false;
-        viewportMouseSource?.ReleaseMouseCapture( );
+        var source = viewportSource;
+        var touch = viewportTouch;
+        viewportSource = null;
+        viewportTouch = null;
 
-        if (viewportTouchSource is { } source && viewportTouch is { } touch)
+        if (touch is null)
         {
-            source.ReleaseTouchCapture(touch);
+            source?.ReleaseMouseCapture( );
+        }
+        else
+        {
+            source?.ReleaseTouchCapture(touch);
+            SetPagePanningEnabled(true);
+        }
+    }
+
+    private void SetPagePanningEnabled(bool enabled)
+    {
+        var scroll = pageScroll ??= FindScrollViewer(PagePreviewsBox);
+        if (scroll is null)
+        {
+            return;
         }
 
-        viewportMouseSource = null;
-        viewportTouchSource = null;
-        viewportTouch = null;
+        if (enabled)
+        {
+            scroll.PanningMode = pagePanningMode;
+        }
+        else
+        {
+            pagePanningMode = scroll.PanningMode;
+            scroll.PanningMode = PanningMode.None;
+        }
     }
 }

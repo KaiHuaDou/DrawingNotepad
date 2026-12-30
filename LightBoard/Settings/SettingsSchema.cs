@@ -218,6 +218,14 @@ internal static class SettingsSchema
                     (s, v) => s with { SlideShowAnnotationDisableViewTransform = v }),
             ]),
 
+            new("视频展台",
+            [
+                new SettingsToggle("每个分辨率仅显示最高帧率", nameof(LightBoardSettings.CameraHighestFpsOnly),
+                    s => s.EffectiveCameraHighestFpsOnly,
+                    s => s.CameraHighestFpsOnly,
+                    (s, v) => s with { CameraHighestFpsOnly = v }),
+            ]),
+
             new("导出",
             [
                 new SettingsOptions("格式", nameof(LightBoardSettings.LastExportFormat),

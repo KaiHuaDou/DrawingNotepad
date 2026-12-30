@@ -87,6 +87,7 @@ public class SettingsTests
         Assert.True(data.EffectiveHideInkInSlideShowPassthrough);
         Assert.False(data.EffectiveScreenAnnotationDisableViewTransform);
         Assert.False(data.EffectiveSlideShowAnnotationDisableViewTransform);
+        Assert.False(data.EffectiveCameraHighestFpsOnly);
     }
 
     [Fact]

@@ -2,7 +2,6 @@
 using System;
 using System.Runtime.InteropServices;
 
-using Windows.Win32;
 using Windows.Win32.Media.DirectShow;
 using Windows.Win32.Media.MediaFoundation;
 

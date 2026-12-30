@@ -58,6 +58,25 @@ internal static class CameraFormats
     }
 
     /// <summary>
+    /// 每个分辨率只留最高帧率档；结果保持分辨率与帧率从高到低
+    /// </summary>
+    internal static CameraFormat[] HighestFpsOnly(IEnumerable<CameraFormat> formats)
+    {
+        HashSet<(int Width, int Height)> seen = [];
+        List<CameraFormat> result = [];
+        foreach (var format in Distinct(formats))
+        {
+            // Distinct 已按帧率从高到低排序，同分辨率首次出现即最高帧率
+            if (seen.Add((format.Width, format.Height)))
+            {
+                result.Add(format);
+            }
+        }
+
+        return [.. result];
+    }
+
+    /// <summary>
     /// 源读取器声明的全部画面档，无视频流时返回空表
     /// </summary>
     internal static CameraFormat[] All(IMFSourceReader reader)
