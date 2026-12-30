@@ -98,6 +98,22 @@ jobs:
           name: icon-font
           path: LightBoard
 
+      - name: Fetch WpfRuntime package
+        shell: bash
+        env:
+          WPFRUNTIME_RELEASE_TAG: wpfruntime-inkfix-20261230
+          WPFRUNTIME_VERSION: 1.1.2.1-test.20261230101726.181806
+        run: |
+          mkdir -p packages
+          if [ "${{ matrix.arch }}" != "x64" ]; then
+            exit 0
+          fi
+          BASE="https://github.com/KaiHuaDou/WpfRuntime/releases/download/$WPFRUNTIME_RELEASE_TAG"
+          NUPKG="WpfLab.WpfRuntime.$WPFRUNTIME_VERSION.nupkg"
+          curl -fsSL --retry 3 "$BASE/$NUPKG" -o "packages/$NUPKG"
+          curl -fsSL --retry 3 "$BASE/SHA256SUMS" -o packages/SHA256SUMS
+          (cd packages && sha256sum -c SHA256SUMS)
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:

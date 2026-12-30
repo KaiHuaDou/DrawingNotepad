@@ -46,6 +46,9 @@
         <InternalsVisibleTo Include="LightBoard.Tests" />
     </ItemGroup>
     <ItemGroup>
+        <PackageReference Include="WpfLab.WpfRuntime"
+                          Version="1.1.2.1-test.20261230101726.181806"
+                          Condition="'$(RuntimeIdentifier)' == 'win-x64' Or ('$(RuntimeIdentifier)' == '' And '$(NETCoreSdkRuntimeIdentifier)' == 'win-x64')" />
         <PackageReference Include="DependencyPropertyGenerator" Version="1.5.1">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
