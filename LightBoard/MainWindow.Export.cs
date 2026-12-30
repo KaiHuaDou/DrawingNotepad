@@ -12,7 +12,7 @@ public partial class MainWindow
     {
         if (BoardState.IsBoardEmpty( ))
         {
-            App.ShowInfo("没有可以导出的内容");
+            Log.ShowInfo("没有可以导出的内容", "请先绘制内容再导出。");
             return;
         }
 
@@ -52,8 +52,8 @@ public partial class MainWindow
             }
             catch (Exception ex)
             {
-                App.LogException(ex);
-                App.ShowException(ex, "导出失败。错误日志已记录。");
+                Log.Error(ex);
+                Log.ShowError(ex, "导出失败");
                 return;
             }
             finally
@@ -66,7 +66,7 @@ public partial class MainWindow
                 });
             }
 
-            App.ShowInfo(CompletedTip(options.Format));
+            Log.ShowInfo(CompletedTip(options.Format), options.Target);
         });
     }
 

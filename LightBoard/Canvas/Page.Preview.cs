@@ -89,7 +89,7 @@ public partial class Page
             }
             catch (Exception e)
             {
-                App.LogException(e);
+                Log.Error(e);
             }
 
             // 失败时同样要复位 previewRendering，否则这一页的缩略图此后再无重建机会

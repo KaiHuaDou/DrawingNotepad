@@ -101,6 +101,8 @@ public partial class MainWindow
 
     private void DesmosMenuItemClick(object o, RoutedEventArgs e)
     {
+        // throw new UnreachableException("<此错误用于调试错误报告窗口>", new UnreachableException("<内层>"));
+
         Process.Start(new ProcessStartInfo("https://www.desmos.com/calculator/") { UseShellExecute = true });
     }
 }

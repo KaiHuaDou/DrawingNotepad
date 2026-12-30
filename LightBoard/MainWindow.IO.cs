@@ -40,7 +40,7 @@ public partial class MainWindow
         var path = BoardRecovery.FindLatest( );
         if (path is null)
         {
-            App.ShowInfo("没有可打开的最后备份");
+            Log.ShowInfo("没有可打开的最后备份", "尚未生成自动备份。");
             return;
         }
 
@@ -99,8 +99,8 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            App.LogException(ex);
-            App.ShowDetailedInfo("无法打开文档", ex.Message, $"{ex.Message}\n{ex.StackTrace}");
+            Log.Error(ex);
+            Log.ShowError(ex, "无法打开文档");
         }
         finally
         {
@@ -150,7 +150,7 @@ public partial class MainWindow
             return;
         }
 
-        App.ShowInfo("部分页的背景引用无效，已忽略", string.Join("\n", invalid));
+        Log.ShowWarning("部分页的背景引用无效，已忽略", string.Join("\n", invalid));
     }
 
     private static bool IsBoardFile(string fileName)
@@ -195,12 +195,12 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            App.LogException(ex);
-            App.ShowException(ex, "保存失败。错误日志已记录。");
+            Log.Error(ex);
+            Log.ShowError(ex, "保存失败");
             return false;
         }
 
-        App.ShowInfo("墨迹已保存");
+        Log.ShowInfo("墨迹已保存", dialog.FileName);
         return true;
     }
 }

@@ -35,8 +35,8 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            App.LogException(ex);
-            App.ShowDetailedInfo("无法设置背景", ex.Message, $"{ex.Message}\n{ex.StackTrace}");
+            Log.Error(ex);
+            Log.ShowError(ex, "无法设置背景");
             return;
         }
 

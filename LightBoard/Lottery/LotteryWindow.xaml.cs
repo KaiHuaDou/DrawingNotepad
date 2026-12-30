@@ -95,7 +95,7 @@ public partial class LotteryWindow : Window
         var imported = 0;
         var total = 0;
         var notes = new List<string>( );
-        Exception? firstError = null;
+        var failed = new List<string>( );
 
         foreach (var path in dialog.FileNames)
         {
@@ -116,17 +116,17 @@ public partial class LotteryWindow : Window
             }
             catch (Exception ex)
             {
-                App.LogException(ex);
-                firstError ??= ex;
+                Log.Error(ex);
+                failed.Add(fileName);
                 notes.Add($"无法读取 {fileName}");
             }
         }
 
         viewModel.Status = JoinStatus($"已导入 {imported} 个数据集，共 {total} 项", notes);
 
-        if (firstError is not null)
+        if (failed.Count > 0)
         {
-            App.ShowException(firstError, "部分文件无法读取");
+            Log.ShowWarning("部分文件无法读取", string.Join("\n", failed));
         }
     }
 

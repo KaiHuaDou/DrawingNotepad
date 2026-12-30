@@ -94,7 +94,7 @@ Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 
 [Files]
 ; 发布目录可能残留应用运行时生成的数据（本地从发布目录直接启动过）：不得打入安装包
-Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "\portable,\settings.json,\error.log,\lottery.json,\XpsCache\*,\recover\*,\fastsave\*,\annotations\*,\photos\*,\screen\*,\temp\*"
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "\portable,\settings.json,\log\*,\lottery.json,\XpsCache\*,\recover\*,\fastsave\*,\annotations\*,\photos\*,\screen\*,\temp\*"
 
 [Dirs]
 ; 所有用户安装创建共享数据目录，普通用户需要写入设置、缓存和自动备份
@@ -129,9 +129,9 @@ begin
     Root := AddBackslash(Directory);
     Result :=
         FileExists(Root + 'settings.json') or
-        FileExists(Root + 'error.log') or
         FileExists(Root + 'lottery.json') or
         DirExists(Root + 'XpsCache') or
+        DirExists(Root + 'log') or
         DirExists(Root + 'recover') or
         DirExists(Root + 'fastsave') or
         DirExists(Root + 'annotations') or
@@ -193,8 +193,8 @@ begin
     DelTree(Root + 'photos', True, True, True);
     DelTree(Root + 'screen', True, True, True);
     DelTree(Root + 'temp', True, True, True);
+    DelTree(Root + 'log', True, True, True);
     DeleteFile(Root + 'settings.json');
-    DeleteFile(Root + 'error.log');
     DeleteFile(Root + 'lottery.json');
 end;
 

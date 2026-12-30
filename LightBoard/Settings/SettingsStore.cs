@@ -28,7 +28,7 @@ public static class SettingsStore
         }
         catch (Exception ex)
         {
-            App.LogException(ex);
+            Log.Error(ex);
         }
     }
 

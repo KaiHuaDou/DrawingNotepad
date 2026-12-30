@@ -205,7 +205,7 @@ public partial class MainWindow
         if (starting)
         {
             StopVideo( );
-            App.ShowInfo(message);
+            Log.ShowWarning(message);
             return;
         }
 
@@ -334,7 +334,7 @@ public partial class MainWindow
             }
 
             StopVideo( );
-            App.ShowInfo("摄像头已断开");
+            Log.ShowWarning("摄像头已断开", "视频展台已关闭。");
         });
     }
 

@@ -73,7 +73,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            App.LogException(ex);
+            Log.Error(ex);
             photo = null;
         }
 
@@ -148,7 +148,7 @@ public partial class MainWindow
         }
         catch (Exception e)
         {
-            App.LogException(e);
+            Log.Error(e);
             capture.Dispose( );
             return false;
         }

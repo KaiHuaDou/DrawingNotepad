@@ -28,7 +28,7 @@ internal static class LotteryStore
         }
         catch (Exception ex)
         {
-            App.LogException(ex);
+            Log.Error(ex);
             return new( );
         }
     }
@@ -42,7 +42,7 @@ internal static class LotteryStore
         }
         catch (Exception ex)
         {
-            App.LogException(ex);
+            Log.Error(ex);
         }
     }
 }

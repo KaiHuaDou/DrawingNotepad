@@ -61,7 +61,7 @@ internal static class DocumentRegistry
             catch (Exception e)
             {
                 // 源文件缺失或无法转换只影响该来源的背景，板子其余内容照常打开
-                App.LogException(e);
+                Log.Error(e);
             }
         }
     }

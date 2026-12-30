@@ -100,13 +100,13 @@ public partial class ExportWindow : Window
     {
         if (!TryBuildOptions(out var options, out var error))
         {
-            App.ShowInfo(error);
+            Log.ShowWarning(error);
             return;
         }
 
         if (!EnsureDirectory(options.Target, out error))
         {
-            App.ShowInfo(error);
+            Log.ShowWarning(error);
             return;
         }
 
@@ -275,7 +275,7 @@ public partial class ExportWindow : Window
         }
         catch (Exception ex)
         {
-            App.LogException(ex);
+            Log.Error(ex);
         }
     }
 }

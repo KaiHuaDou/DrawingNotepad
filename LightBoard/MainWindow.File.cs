@@ -67,8 +67,8 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            App.LogException(ex);
-            App.ShowDetailedInfo("无法附加文件", ex.Message, $"{ex.Message}\n{ex.StackTrace}");
+            Log.Error(ex);
+            Log.ShowError(ex, "无法附加文件");
         }
         finally
         {
@@ -91,8 +91,8 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            App.LogException(ex);
-            App.ShowDetailedInfo("无法附加文档", ex.Message, $"{ex.Message}\n{ex.StackTrace}");
+            Log.Error(ex);
+            Log.ShowError(ex, "无法附加文档");
         }
     }
 
@@ -167,7 +167,8 @@ public partial class MainWindow
             }
             catch (Exception ex)
             {
-                App.ShowException(ex, "无法保存文件，请尝试手动保存");
+                Log.Error(ex);
+                Log.ShowError(ex, "无法快速保存", "请改用手动保存。");
                 return true;
             }
         }

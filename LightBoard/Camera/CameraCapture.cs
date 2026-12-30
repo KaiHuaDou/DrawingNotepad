@@ -100,7 +100,7 @@ internal sealed partial class CameraCapture : IDisposable
         }
         catch (Exception e)
         {
-            App.LogException(e);
+            Log.Error(e);
             return false;
         }
     }
@@ -233,11 +233,11 @@ internal sealed partial class CameraCapture : IDisposable
                 return;
             }
 
-            App.LogException(new NotSupportedException($"摄像头亮度 {value} 无法设置"));
+            Log.Error(new NotSupportedException($"摄像头亮度 {value} 无法设置"));
         }
         catch (Exception e)
         {
-            App.LogException(e);
+            Log.Error(e);
         }
 
         if (!brightnessRejected)
@@ -297,7 +297,7 @@ internal sealed partial class CameraCapture : IDisposable
                 }
                 catch (Exception e)
                 {
-                    App.LogException(e);
+                    Log.Error(e);
                     break;
                 }
 

@@ -93,7 +93,7 @@ internal sealed partial class CameraCapture
         }
         catch (Exception e)
         {
-            App.LogException(e);
+            Log.Error(e);
             return null;
         }
 
@@ -124,7 +124,7 @@ internal sealed partial class CameraCapture
     {
         if (!capture.Set(property, value))
         {
-            App.LogException(new NotSupportedException($"摄像头属性 {property} 无法设置"));
+            Log.Error(new NotSupportedException($"摄像头属性 {property} 无法设置"));
         }
     }
 

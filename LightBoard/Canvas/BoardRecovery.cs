@@ -103,7 +103,7 @@ internal static class BoardRecovery
         }
         catch (Exception e)
         {
-            App.LogException(e);
+            Log.Error(e);
         }
     }
 }

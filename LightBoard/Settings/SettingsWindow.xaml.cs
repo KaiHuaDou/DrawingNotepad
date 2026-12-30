@@ -77,8 +77,8 @@ public partial class SettingsWindow : Window
             }
             catch (Exception ex)
             {
-                App.LogException(ex);
-                App.ShowException(ex, "无法写入设置");
+                Log.Error(ex);
+                Log.ShowError(ex, "无法写入设置", "设置未保存。");
                 return;
             }
         }

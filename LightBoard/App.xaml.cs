@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Threading;
 
 using Meziantou.Framework;
-using Ookii.Dialogs.Wpf;
 using Windows.Win32;
 
 namespace LightBoard;
@@ -81,114 +80,26 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            LogException(ex);
+            Log.Error(ex);
         }
 
         base.OnExit(e);
     }
 
-    public static void LogException(Exception e)
-    {
-        LogMessage($"{e.GetType( ).Name} 0x{e.HResult:X8}\n{e.Message}\n{e.StackTrace}");
-    }
-
-    /// <summary>
-    /// 追加一条诊断记录；写盘失败忽略
-    /// </summary>
-    public static void LogMessage(string message)
-    {
-        try
-        {
-            File.AppendAllText(Path.Join(DataPath, "error.log"), $"\nTime:{DateTime.Now:yyyy-MM-dd HH:mm:ss}\n{message}\n");
-        }
-        catch { }
-    }
-
-    public static void ShowDetailedInfo(string message, string content, string details)
-    {
-        using TaskDialog dialog = new( )
-        {
-            WindowTitle = "轻白板",
-            MainInstruction = message,
-            MainIcon = TaskDialogIcon.Warning,
-            Content = content,
-            ExpandedInformation = details,
-        };
-        var copyButton = new TaskDialogButton("复制信息");
-        dialog.Buttons.Add(copyButton);
-        dialog.Buttons.Add(new TaskDialogButton(ButtonType.Ok));
-        var result = dialog.ShowDialog( );
-        if (result == copyButton)
-        {
-            SetClipboard(details);
-        }
-    }
-
-    public static void ShowException(Exception e, string message)
-    {
-        Current.Dispatcher.Invoke(( ) =>
-        {
-            var details = $"{e.Message}\n{e.StackTrace}";
-            using TaskDialog dialog = new( )
-            {
-                WindowTitle = "轻白板",
-                MainInstruction = "程序出现错误",
-                MainIcon = TaskDialogIcon.Error,
-                Content = message,
-                ExpandedInformation = details,
-            };
-            var copyButton = new TaskDialogButton("复制错误信息");
-            dialog.Buttons.Add(copyButton);
-            dialog.Buttons.Add(new TaskDialogButton(ButtonType.Ok));
-            var result = dialog.ShowDialog( );
-            if (result == copyButton)
-            {
-                SetClipboard(details);
-            }
-        });
-    }
-
-    public static void ShowInfo(string message, string? content = null)
-    {
-        Current.Dispatcher.Invoke(( ) =>
-        {
-            using TaskDialog dialog = new( )
-            {
-                WindowTitle = "轻白板",
-                MainInstruction = message,
-                MainIcon = TaskDialogIcon.Information,
-                Content = content ?? message,
-            };
-            dialog.Buttons.Add(new TaskDialogButton(ButtonType.Ok));
-            dialog.ShowDialog( );
-        });
-    }
-
-    // 调用方都在 UI 线程
-    private static void SetClipboard(string details)
-    {
-        try
-        {
-            Clipboard.Clear( );
-            Clipboard.SetDataObject(details, true);
-        }
-        catch { }
-    }
-
     private void AppDispatcherUnhandledException(object o, DispatcherUnhandledExceptionEventArgs e)
     {
-        LogException(e.Exception);
+        Log.Error(e.Exception);
 
         BoardRecovery.SaveNow( );
 
         try
         {
-            ShowException(e.Exception, "程序即将关闭。错误日志已记录。墨迹已备份。");
+            Log.ShowError(e.Exception, "程序遇到错误，即将关闭", "墨迹已备份。");
         }
         catch (Exception dialogException)
         {
             // 异常处理中弹窗再失败会直接终止进程，只能记录
-            LogException(dialogException);
+            Log.Error(dialogException);
         }
 
         Current.Shutdown(1);

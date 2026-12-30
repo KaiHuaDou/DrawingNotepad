@@ -49,7 +49,7 @@ internal sealed partial class SlideShowLink
 
     private static void Note(string message)
     {
-        App.LogMessage($"放映批注：{message}");
+        Log.Warning($"放映批注：{message}");
     }
 
     // 忙时的拒绝调用不算故障：PowerPoint 进放映或读盘期间会短暂拒绝跨进程调用

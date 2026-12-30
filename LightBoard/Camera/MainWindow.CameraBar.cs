@@ -287,7 +287,7 @@ public partial class MainWindow
             }
 
             StopVideo( );
-            App.ShowInfo("无法打开摄像头设备");
+            Log.ShowWarning("无法打开摄像头设备", "视频展台已关闭。");
         }
         finally
         {

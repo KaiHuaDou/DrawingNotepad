@@ -17,13 +17,13 @@ internal static class CameraPhoto
         using var frame = new Mat( );
         if (capture?.CopyLatestTo(frame, angle, mirror) != true)
         {
-            Log("无可用帧");
+            Log.Error("无可用帧");
             return null;
         }
 
         if (!Cv2.ImEncode(".png", frame, out var bytes))
         {
-            Log("PNG 编码失败");
+            Log.Error("PNG 编码失败");
             return null;
         }
 
@@ -41,15 +41,9 @@ internal static class CameraPhoto
         }
         catch (Exception e)
         {
-            Log($"写入文件失败：{e.Message}");
+            Log.Error($"写入文件失败：{e.Message}");
             return null;
         }
-    }
-
-    // 失败原因进 error.log，便于现场排查
-    private static void Log(string message)
-    {
-        App.LogException(new InvalidOperationException(message));
     }
 }
 #endif

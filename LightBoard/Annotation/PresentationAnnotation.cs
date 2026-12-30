@@ -31,7 +31,7 @@ internal static class PresentationAnnotation
             {
                 poll.Stop( );
                 poll = null;
-                App.LogMessage("放映批注：停止监听放映");
+                Log.Debug("放映批注：停止监听放映");
             }
 
             CloseBar( );
@@ -45,7 +45,7 @@ internal static class PresentationAnnotation
             return;
         }
 
-        App.LogMessage("放映批注：开始监听放映");
+        Log.Debug("放映批注：开始监听放映");
         poll = new DispatcherTimer(PollInterval, DispatcherPriority.Normal, (_, _) => Tick( ), Dispatcher.CurrentDispatcher);
         poll.Start( );
         Tick( );
@@ -60,7 +60,7 @@ internal static class PresentationAnnotation
         catch (Exception e)
         {
             // 轮询在计时器回调里，一次失败不应当把整个程序带下去
-            App.LogException(e);
+            Log.Error(e);
         }
     }
 
@@ -85,7 +85,7 @@ internal static class PresentationAnnotation
         }
         catch (Exception e)
         {
-            App.LogException(e);
+            Log.Error(e);
         }
     }
 
@@ -118,7 +118,7 @@ internal static class PresentationAnnotation
         {
             if (InBar && NativeMethods.FindSlideShowWindow( ) == IntPtr.Zero)
             {
-                App.LogMessage("放映批注：放映窗口已消失，关闭批注栏");
+                Log.Debug("放映批注：放映窗口已消失，关闭批注栏");
                 CloseBar( );
                 link.Dispose( );
                 link = null;
@@ -141,7 +141,7 @@ internal static class PresentationAnnotation
         // 先关旧栏再建会话：旧栏在 Closed 里写盘，新会话读盘要拿到刚写完的文件
         CloseBar( );
 
-        App.LogMessage($"放映批注：进入放映：{start.FilePath}（共 {start.Count} 页）");
+        Log.Debug($"放映批注：进入放映：{start.FilePath}（共 {start.Count} 页）");
 
         var current = new SlideSession(start);
         current.MoveTo(start.Slide - 1);
@@ -174,7 +174,7 @@ internal static class PresentationAnnotation
 
         session.MoveTo(index);
         bar.ShowSlide(session.Current, session.Index + 1, session.Count);
-        App.LogMessage($"放映批注：翻到第 {session.Index + 1} / {session.Count} 页");
+        Log.Debug($"放映批注：翻到第 {session.Index + 1} / {session.Count} 页");
 
         // 窗口化放映或换屏后矩形会变，翻页时顺带重新定位
         bar.Follow( );
@@ -203,17 +203,17 @@ internal static class PresentationAnnotation
             if (current.HasInk)
             {
                 PresentationStore.Save(current.FilePath, current.Slides);
-                App.LogMessage($"放映批注：结束放映，已保存批注：{current.FilePath}");
+                Log.Debug($"放映批注：结束放映，已保存批注：{current.FilePath}");
             }
             else
             {
                 PresentationStore.Delete(current.FilePath);
-                App.LogMessage($"放映批注：结束放映，没有批注：{current.FilePath}");
+                Log.Debug($"放映批注：结束放映，没有批注：{current.FilePath}");
             }
         }
         catch (Exception e)
         {
-            App.LogException(e);
+            Log.Error(e);
         }
     }
 }

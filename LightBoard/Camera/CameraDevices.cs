@@ -76,7 +76,7 @@ internal static class CameraDevices
             }
             catch (Exception e)
             {
-                App.LogException(e);
+                Log.Error(e);
             }
             finally
             {

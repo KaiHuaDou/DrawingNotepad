@@ -72,7 +72,7 @@ internal static class PresentationStore
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
         {
-            App.LogMessage($"放映批注：读取批注文件失败：{e.Message}（0x{e.HResult:X8}）");
+            Log.Warning($"放映批注：读取批注文件失败：{e.Message}（0x{e.HResult:X8}）");
             return null;
         }
     }
@@ -116,7 +116,7 @@ internal static class PresentationStore
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                App.LogMessage($"放映批注：删除批注临时文件失败：{e.Message}（0x{e.HResult:X8}）");
+                Log.Warning($"放映批注：删除批注临时文件失败：{e.Message}（0x{e.HResult:X8}）");
             }
 
             throw;
@@ -134,7 +134,7 @@ internal static class PresentationStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            App.LogMessage($"放映批注：删除批注文件失败：{e.Message}（0x{e.HResult:X8}）");
+            Log.Warning($"放映批注：删除批注文件失败：{e.Message}（0x{e.HResult:X8}）");
         }
     }
 
@@ -173,7 +173,7 @@ internal static class PresentationStore
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
-                App.LogMessage($"放映批注：读取演示文稿信息失败：{e.Message}（0x{e.HResult:X8}）");
+                Log.Warning($"放映批注：读取演示文稿信息失败：{e.Message}（0x{e.HResult:X8}）");
                 writer.Write(0L);
                 writer.Write(0L);
             }

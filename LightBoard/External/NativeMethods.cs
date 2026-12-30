@@ -52,7 +52,7 @@ internal static partial class NativeMethods
             }
             catch (ArgumentException e)
             {
-                App.LogMessage($"放映批注：读取放映窗口进程失败：{e.Message}（0x{e.HResult:X8}）");
+                Log.Warning($"放映批注：读取放映窗口进程失败：{e.Message}（0x{e.HResult:X8}）");
                 return true;
             }
 
@@ -177,7 +177,7 @@ internal static partial class NativeMethods
                     }
                     catch (Exception e) when (e is COMException or InvalidCastException)
                     {
-                        App.LogMessage($"放映批注：读取运行对象 {name} 失败：{e.Message}（0x{e.HResult:X8}）");
+                        Log.Warning($"放映批注：读取运行对象 {name} 失败：{e.Message}（0x{e.HResult:X8}）");
                         continue;
                     }
 

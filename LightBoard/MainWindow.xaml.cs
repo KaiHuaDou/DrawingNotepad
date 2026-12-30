@@ -115,7 +115,7 @@ public partial class MainWindow : Window
 #if !OPENCV
     private void VideoMenuItemClick(object o, RoutedEventArgs e)
     {
-        App.ShowInfo("当前版本不含视频展台", "视频展台依赖 OpenCV，可改用文件名带 -cv 后缀的版本。");
+        Log.ShowInfo("当前版本不含视频展台", "视频展台依赖 OpenCV，可改用文件名带 -cv 后缀的版本。");
     }
 #endif
 
@@ -218,7 +218,7 @@ public partial class MainWindow : Window
         }
         catch (Exception e)
         {
-            App.LogException(e);
+            Log.Error(e);
         }
     }
 

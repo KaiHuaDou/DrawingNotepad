@@ -57,7 +57,7 @@ public class TouchPacketTests
 
             TouchSamples.Append(samples, intermediates, current, nativeTouch: false, upAtPreviousPosition: true);
 
-            Assert.Equal(new[] { 10d, 20d, 30d }, samples.Select(point => point.X));
+            Assert.Equal([10d, 20d, 30d], samples.Select(point => point.X));
         });
     }
 
