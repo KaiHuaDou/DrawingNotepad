@@ -25,7 +25,7 @@ public partial class InkCanvasNext
     /// <summary>
     /// 当前工具快照，工具差异判定的唯一读取入口
     /// </summary>
-    internal ToolSnapshot Snapshot => new(DrawingAttributes.Mode, DrawingAttributes.ShapeKind, DrawingAttributes.Stamp, IsReadOnly);
+    internal ToolSnapshot Snapshot => new(DrawingAttributes.Mode, DrawingAttributes.ShapeKind, DrawingAttributes.Stamp);
 
     internal InputSession? SelectionSession => sessions.SelectionOwner;
 
@@ -48,7 +48,7 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 多会话迁移入口：对每个在册会话按自身联系人集合重算目标位置
+    /// 多会话迁移入口：对每个在册会话按自身触点集合求边并提交计划
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void UpdateSessions( )
@@ -56,122 +56,87 @@ public partial class InkCanvasNext
         var snapshot = sessions.Snapshot( );
         foreach (var session in snapshot)
         {
-            if (!sessions.Contains(session))
+            if (sessions.Contains(session))
             {
-                continue;
+                AppendSessionEdge(session);
             }
-
-            UpdateSession(session);
         }
+
+        CommitPlan( );
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void UpdateSession(InputSession session)
     {
+        AppendSessionEdge(session);
+        CommitPlan( );
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private void AppendSessionEdge(InputSession session)
+    {
         if (session.Contacts.Count == 0)
         {
-            Transition(session, null);
+            plan.Add(session, EdgeId.ContactExit);
             return;
         }
 
         var contacts = session.Contacts;
-        var (count, palmCount) = contacts.CountTouches( );
-        var tool = Snapshot;
+        var (fingers, palms) = contacts.CountTouches( );
+        var tool = session.Tool;
+        var readOnly = session.ReadOnly;
         var allOutside = session.Position.Kind == BehaviorKind.SelectionTransform
             && selection.AllContactsOutside(contacts);
-
-        if (SessionRules.IsPalmTakeover(session.Position, count, palmCount, tool.EraseByPalm, allOutside))
-        {
-            ApplyTarget(session, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
-            return;
-        }
-
-        var d2 = contacts.GetMaxDistance2(count);
+        var d2 = contacts.GetMaxDistance2(fingers);
         var l2 = options.TouchSpacingThreshold2;
         var c2 = options.TouchDisplacementThreshold2;
         var x2 = contacts.GetMaxFingerDispl2(touchStarts);
         var simultaneous = contacts.IsNearSimultaneous(options.SimultaneousTouchWindow, options.SimultaneousTouchMoveTolerance2);
+        var downTogether = tool.IsStamp && contacts.DownTogether(options.SimultaneousTouchWindow);
+        var movedBeyondTap = tool.IsStamp && x2 > options.SimultaneousTouchMoveTolerance2;
         var multiDrawFromDrawOnly = options.MultiDrawFromDrawOnly;
         var viewTransformEnabled = options.ViewTransformEnabled;
         var canEnterMultiDraw = tool.AllowsMultiDraw
-            && (!multiDrawFromDrawOnly
-                || (session.Position.Kind == BehaviorKind.Primary && session.Position.Phase == SessionPhase.Active));
-        var palm = tool.EraseByPalm && count >= options.PalmEraseFingers;
-        var (selectionAllInside, selectionMixed) = tool.IsSelectionEntry && count >= 2
+            && (!multiDrawFromDrawOnly || session.Position.State == SessionState.PrimaryActive);
+        var palm = !readOnly && fingers >= options.PalmEraseFingers;
+        var (selectionAllInside, selectionMixed) = !readOnly && tool.IsSelectionEntry && fingers >= 2
             ? selection.ClassifyTouches(contacts)
             : (false, false);
         var selectionAllOutside = !selectionAllInside && !selectionMixed;
-        var target = session.Position.Kind switch
+        if (!readOnly && tool.IsStamp && session.Position.State == SessionState.PrimaryPending
+            && fingers >= 2 && movedBeyondTap)
         {
-            BehaviorKind.Primary => SessionRules.ReconcilePrimary(
-                                session,
-                                count,
-                                d2,
-                                l2,
-                                c2,
-                                x2,
-                                palm,
-                                simultaneous,
-                                canEnterMultiDraw,
-                                multiDrawFromDrawOnly,
-                                viewTransformEnabled,
-                                tool),
-            BehaviorKind.Erase => SessionRules.ReconcileErase(
-                                session,
-                                count,
-                                contacts.Count,
-                                d2,
-                                l2,
-                                c2,
-                                x2,
-                                palm,
-                                simultaneous,
-                                canEnterMultiDraw,
-                                multiDrawFromDrawOnly,
-                                viewTransformEnabled,
-                                tool),
-            BehaviorKind.ViewTransform => SessionRules.ReconcileView(
-                                count,
-                                d2,
-                                l2,
-                                palm,
-                                simultaneous,
-                                tool),
-            BehaviorKind.SelectionTransform => SessionRules.ReconcileSelection(
-                                count,
-                                d2,
-                                l2,
-                                selectionMixed,
-                                selectionAllOutside,
-                                palm,
-                                simultaneous,
-                                canEnterMultiDraw,
-                                IsPathGesture,
-                                viewTransformEnabled),
-            _ => null,
-        };
-        ApplyTarget(session, target);
-    }
-
-    private void ApplyTarget(InputSession session, SessionPosition? target)
-    {
-        if (target is null)
-        {
-            Transition(session, null);
-            return;
+            session.ClearStampArmed( );
         }
 
-        if (session.Position == target.Value)
+        var facts = new SessionEvent(
+            contacts.Count,
+            fingers,
+            palms,
+            d2,
+            l2,
+            c2,
+            x2,
+            simultaneous,
+            palm,
+            canEnterMultiDraw,
+            multiDrawFromDrawOnly,
+            viewTransformEnabled,
+            tool.IsErase,
+            tool.AllowsMultiDraw,
+            tool.IsStamp,
+            !readOnly,
+            selectionMixed,
+            selectionAllOutside,
+            allOutside,
+            IsPathGesture,
+            readOnly,
+            downTogether,
+            movedBeyondTap);
+        if (SessionRules.ResolveTick(session.Position.State, facts) is { } edge)
         {
-            return;
+            plan.Add(session, edge);
         }
-
-        if (sessions.HasExclusiveConflict(session, target.Value))
-        {
-            return;
-        }
-
-        Transition(session, target);
     }
 
     /// <summary>
@@ -224,10 +189,10 @@ public partial class InkCanvasNext
         {
             case BehaviorKind.Primary:
                 UpdateShapeIfActive(current, e);
-                UpdateLaserIfActive(e);
+                UpdateLaserIfActive(current, e);
                 if (current.Position.Phase == SessionPhase.Pending)
                 {
-                    if (Snapshot.IsInk)
+                    if (current.Tool.IsInk)
                     {
                         current.AppendPrimarySamples(e.TouchDevice.Id, e, InkHost);
                     }

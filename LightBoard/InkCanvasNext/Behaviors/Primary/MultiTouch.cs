@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -16,7 +16,8 @@ public partial class InkCanvasNext
         Point canvasPoint,
         bool usesDevicePressure = false)
     {
-        if (!Snapshot.AllowsMultiDraw || Snapshot.IsShape || Snapshot.IsStamp || Snapshot.IsLaser)
+        var tool = session.Tool;
+        if (!tool.AllowsMultiDraw || tool.IsShape || tool.IsStamp || tool.IsLaser)
         {
             return;
         }
@@ -57,12 +58,13 @@ public partial class InkCanvasNext
     /// </summary>
     private void StartPrimaryOutputs(InputSession session)
     {
-        if (Snapshot.IsShape || Snapshot.IsStamp)
+        var tool = session.Tool;
+        if (tool.IsShape || tool.IsStamp)
         {
             return;
         }
 
-        if (Snapshot.IsLaser)
+        if (tool.IsLaser)
         {
             foreach (var (id, contact) in session.Contacts)
             {
@@ -77,7 +79,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        if (!Snapshot.AllowsMultiDraw)
+        if (!tool.AllowsMultiDraw)
         {
             return;
         }
@@ -108,9 +110,9 @@ public partial class InkCanvasNext
         StartPrimaryOutputs(session);
         primary.CustomPipeline = true;
 
-        if (Snapshot.IsStamp)
+        if (session.Tool.IsStamp)
         {
-            primary.StampArmed = false;
+            session.ClearStampArmed( );
         }
     }
 

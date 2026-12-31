@@ -174,10 +174,13 @@ public class SelectionInputGestureTests
             Assert.True(SessionAssert.Pending(host.Canvas));
 
             b.Down(host.Target, secondPoint);
+            Assert.True(SessionAssert.Pending(host.Canvas));
+            a.Move(host.Target, new Point(P1.X + 40, P1.Y));
+            b.Move(host.Target, new Point(secondPoint.X + 40, secondPoint.Y));
             Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
-            a.Up(host.Target, P1);
-            b.Up(host.Target, secondPoint);
+            a.Up(host.Target, new Point(P1.X + 40, P1.Y));
+            b.Up(host.Target, new Point(secondPoint.X + 40, secondPoint.Y));
             Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Empty(host.Canvas.Strokes);
             Assert.Null(host.Canvas.GetSelectionScreenBounds(host.Canvas));

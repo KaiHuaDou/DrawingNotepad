@@ -10,9 +10,7 @@ public partial class InkCanvasNext
     private readonly record struct PointerAdmission(InputSession? Session, bool JoinedPrimaryActive);
 
     /// <summary>
-    /// 画布二态准入：视口变换会话独占输入；
-    /// 同时落多指在邻近已有橡皮时另起可重叠会话，单指按到橡皮圆距离并入已有面积擦会话；
-    /// 独立态按工具与触点分类决定新建任务或进入协作态，协作态按并拢判定接纳触点
+    /// 落指准入：按会话状态接受表判定加入、创建或丢弃
     /// </summary>
     private PointerAdmission AdmitPointer(int id, Point canvasPos)
     {
@@ -21,20 +19,27 @@ public partial class InkCanvasNext
             return default;
         }
 
+        var tool = Snapshot;
+
         if (sessions.ViewOwner is { } viewOwner)
         {
-            return CanAdmitToSession(viewOwner, contact)
+            return AcceptsSession(viewOwner, contact)
                 ? AttachPointer(viewOwner, id)
                 : default;
         }
 
-        // 线擦每个手指持有独立会话，避免第二指并入后会话失去单指线擦资格
-        if (Snapshot.IsEraseStroke && !contact.IsPalm)
+        if (IsReadOnly)
         {
-            return StartTask(id, contact, canvasPos);
+            return AdmitReadOnly(id, contact, tool);
         }
 
-        if (TryAdmitSimultaneousLanding(id, contact, canvasPos, out var landingAdmission))
+        // 线擦与形状每根手指独立成会话
+        if ((tool.IsEraseStroke || tool.IsShape) && !contact.IsPalm)
+        {
+            return StartTask(id, contact, canvasPos, tool);
+        }
+
+        if (TryAdmitSimultaneousLanding(id, contact, canvasPos, tool, out var landingAdmission))
         {
             return landingAdmission;
         }
@@ -45,67 +50,100 @@ public partial class InkCanvasNext
             return AttachPointer(eraserOwner, id);
         }
 
-        if (IsIndependentFinger(contact))
+        if (IsIndependentFinger(contact, tool))
         {
-            return StartTask(id, contact, canvasPos);
+            return StartTask(id, contact, canvasPos, tool);
         }
 
-        if (IsStampStart(contact))
+        if (IsStampStart(contact, tool))
         {
-            return StartTask(id, contact, canvasPos);
-        }
-
-        if (Snapshot.IsShape
-            && !contact.IsPalm
-            && sessions.Count > 0
-            && sessions.All[0] is { Position: { Kind: BehaviorKind.Primary, Phase: SessionPhase.Active } })
-        {
-            return default;
+            return StartTask(id, contact, canvasPos, tool);
         }
 
         if (Coordination == CoordinationMode.Independent)
         {
-            if (sessions.Count == 1 && sessions.All[0] is { } existing
-                && CanAdmitToSession(existing, contact))
+            if (sessions.Count == 1
+                && sessions.All[0] is { } existing
+                && AcceptsSession(existing, contact))
             {
                 if (ShouldStartSeparateTask(existing, contact))
                 {
-                    return StartTask(id, contact, canvasPos);
+                    return StartTask(id, contact, canvasPos, tool);
                 }
 
                 EnterCollaboration(existing);
                 return AttachPointer(existing, id);
             }
 
-            return StartTask(id, contact, canvasPos);
+            return StartTask(id, contact, canvasPos, tool);
         }
 
         if (CoordinationGroup is { } collaborative)
         {
             if (ShouldStartSeparateTask(collaborative, contact))
             {
-                return StartTask(id, contact, canvasPos);
+                return StartTask(id, contact, canvasPos, tool);
             }
 
-            if (!CanAdmitToSession(collaborative, contact))
+            if (!AcceptsSession(collaborative, contact))
             {
                 return IsAreaEraserSession(collaborative)
-                    ? StartTask(id, contact, canvasPos)
+                    ? StartTask(id, contact, canvasPos, tool)
                     : default;
             }
 
             return AttachPointer(collaborative, id);
         }
 
-        return StartTask(id, contact, canvasPos);
+        return StartTask(id, contact, canvasPos, tool);
     }
 
     /// <summary>
-    /// 关闭视口变换时，非选择工具的手指各自建立独立任务
+    /// 会话状态接受表：触点类型与度量按目标状态决定
     /// </summary>
-    private bool IsIndependentFinger(TouchContact contact)
+    private bool AcceptsSession(InputSession session, TouchContact contact)
     {
-        return !options.ViewTransformEnabled && !contact.IsPalm && !Snapshot.IsSelectionEntry;
+        return session.Position.State switch
+        {
+            SessionState.View => session.IsWithinCluster(contact, options.TouchSpacingThreshold2),
+            SessionState.AreaErasePending => contact.IsPalm
+                ? session.IsWithinCluster(contact, options.TouchSpacingThreshold2)
+                : IsNearSimultaneous(session, contact)
+                    && session.IsWithinCluster(contact, options.TouchSpacingThreshold2),
+            SessionState.PrimaryPending or SessionState.PrimaryActive => !contact.IsPalm || session.IsWithinCluster(contact, options.TouchSpacingThreshold2),
+            SessionState.Selection => session.IsWithinCluster(contact, options.TouchSpacingThreshold2),
+            _ => false,
+        };
+    }
+
+    private PointerAdmission AdmitReadOnly(int id, TouchContact contact, ToolSnapshot tool)
+    {
+        if (sessions.Count == 1
+            && sessions.All[0] is { } existing
+            && AcceptsSession(existing, contact)
+            && !ShouldStartSeparateTask(existing, contact))
+        {
+            EnterCollaboration(existing);
+            return AttachPointer(existing, id);
+        }
+
+        if (Coordination == CoordinationMode.Collaborative
+            && CoordinationGroup is { } group
+            && AcceptsSession(group, contact)
+            && !ShouldStartSeparateTask(group, contact))
+        {
+            return AttachPointer(group, id);
+        }
+
+        var session = new InputSession { ReadOnly = true };
+        session.AddPointer(id, contact);
+        CreateSession(session, EdgeId.CreatePrimary, tool);
+        return new(session, false);
+    }
+
+    private bool IsIndependentFinger(TouchContact contact, ToolSnapshot tool)
+    {
+        return !options.ViewTransformEnabled && !contact.IsPalm && !tool.IsSelectionEntry;
     }
 
     /// <summary>
@@ -114,7 +152,7 @@ public partial class InkCanvasNext
     private bool ShouldStartSeparateTask(InputSession session, TouchContact contact)
     {
         return !contact.IsPalm
-            && session.Position is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Pending }
+            && session.Position.State == SessionState.PrimaryPending
             && !IsNearSimultaneous(session, contact);
     }
 
@@ -151,63 +189,80 @@ public partial class InkCanvasNext
             && Stopwatch.GetElapsedTime(firstTick, lastTick).TotalMilliseconds <= window;
     }
 
-    /// <summary>
-    /// 主操作会话按触点数量评估行为，手指落在同一会话；其他会话按近邻关系接纳触点
-    /// </summary>
-    private bool CanAdmitToSession(InputSession session, TouchContact contact)
+    private bool IsStampStart(TouchContact contact, ToolSnapshot tool)
     {
-        if (session.Position.Kind == BehaviorKind.Erase)
-        {
-            if (!IsAreaEraserSession(session) || session.Position.Phase == SessionPhase.Active)
-            {
-                return false;
-            }
-
-            return contact.IsPalm
-                ? session.IsWithinCluster(contact, options.TouchSpacingThreshold2)
-                : IsNearSimultaneous(session, contact)
-                    && session.IsWithinCluster(contact, options.TouchSpacingThreshold2);
-        }
-
-        if (contact.IsPalm)
-        {
-            return session.IsWithinCluster(contact, options.TouchSpacingThreshold2);
-        }
-
-        if (session.Position.Kind == BehaviorKind.Primary)
-        {
-            return true;
-        }
-
-        return session.IsWithinCluster(contact, options.TouchSpacingThreshold2);
-    }
-
-    private bool IsStampStart(TouchContact contact)
-    {
-        return !contact.IsPalm && Snapshot.IsStamp && !sessions.HasArmedStampSession( ) && HasStampTarget( );
+        return !contact.IsPalm && tool.IsStamp && !sessions.HasArmedStampSession( ) && HasStampTarget(tool);
     }
 
     private PointerAdmission AttachPointer(InputSession session, int id)
     {
-        var joinedPrimaryActive = session.Position.Kind == BehaviorKind.Primary
-            && session.Position.Phase == SessionPhase.Active;
+        var joinedPrimaryActive = session.Position.State == SessionState.PrimaryActive;
         AddPointerToSession(session, id);
         return new(session, joinedPrimaryActive);
     }
 
-    private PointerAdmission StartTask(int id, TouchContact contact, Point canvasPos)
+    private InputSession CreateTaskSession(
+        int id,
+        TouchContact contact,
+        ToolSnapshot tool,
+        EdgeId edge,
+        SessionState? to = null,
+        bool allowOverlap = false)
+    {
+        var session = new InputSession( );
+        session.AddPointer(id, contact);
+        CreateSession(session, edge, tool, to, allowOverlap);
+        return session;
+    }
+
+    private EdgeId TaskEdge(ToolSnapshot tool, bool forcePendingErase, out SessionState? to)
+    {
+        to = null;
+        if (tool.IsSelectionEntry)
+        {
+            return EdgeId.CreateSelection;
+        }
+
+        if (tool.IsEraseStroke)
+        {
+            return EdgeId.CreateLineErasePending;
+        }
+
+        if (tool.IsAreaErase)
+        {
+            if (!forcePendingErase && sessions.Count > 0)
+            {
+                to = SessionState.AreaEraseActive;
+                return EdgeId.CreateAreaEraseActive;
+            }
+
+            return EdgeId.CreateAreaErasePending;
+        }
+
+        return EdgeId.CreatePrimary;
+    }
+
+    private PointerAdmission StartTask(int id, TouchContact contact, Point canvasPos, ToolSnapshot tool)
+    {
+        return StartTaskCore(id, contact, canvasPos, tool, forcePendingErase: false);
+    }
+
+    private PointerAdmission StartTaskCore(
+        int id,
+        TouchContact contact,
+        Point canvasPos,
+        ToolSnapshot tool,
+        bool forcePendingErase)
     {
         if (contact.IsPalm)
         {
             // 选择工具下压在选区上的手掌不擦除
-            if (Snapshot.IsSelectionEntry && selection.HasSelection && selection.Bounds.Contains(canvasPos))
+            if (tool.IsSelectionEntry && selection.HasSelection && selection.Bounds.Contains(canvasPos))
             {
                 return default;
             }
 
-            var palmSession = new InputSession( );
-            palmSession.AddPointer(id, contact);
-            StartSession(palmSession, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
+            var palmSession = CreateTaskSession(id, contact, tool, EdgeId.CreatePalmErase);
             if (Coordination == CoordinationMode.Collaborative)
             {
                 CoordinationGroup = palmSession;
@@ -216,33 +271,11 @@ public partial class InkCanvasNext
             return new(palmSession, false);
         }
 
-        var tool = Snapshot;
-        var session = new InputSession( );
-        session.AddPointer(id, contact);
-
-        if (tool.IsSelectionEntry)
+        var edge = TaskEdge(tool, forcePendingErase, out var to);
+        var session = CreateTaskSession(id, contact, tool, edge, to);
+        if (Coordination == CoordinationMode.Collaborative && !tool.IsSelectionEntry)
         {
-            StartSession(session, SessionPosition.SelectionActive);
-            EnterCollaboration(session);
-        }
-        else if (tool.IsErase)
-        {
-            var phase = Snapshot.IsAreaErase && sessions.Count > 0
-                ? SessionPhase.Active
-                : SessionPhase.Pending;
-            StartSession(session, SessionPosition.Erase(phase, EraseSource.Tool));
-            if (Coordination == CoordinationMode.Collaborative)
-            {
-                CoordinationGroup = session;
-            }
-        }
-        else
-        {
-            StartSession(session, SessionPosition.Primary(SessionPhase.Pending));
-            if (Coordination == CoordinationMode.Collaborative)
-            {
-                CoordinationGroup = session;
-            }
+            CoordinationGroup = session;
         }
 
         return new(session, false);
@@ -266,27 +299,26 @@ public partial class InkCanvasNext
         }
 
         var canvasPos = e.GetTouchPoint(InkHost).Position;
+        var tool = owner.Tool;
 
-        if (owner.Position.Kind == BehaviorKind.SelectionTransform)
+        if (owner.Position.Kind is BehaviorKind.SelectionTransform or BehaviorKind.ViewTransform)
         {
             e.TouchDevice.Capture(InkHost);
             return true;
         }
 
-        if (owner.Position.Kind == BehaviorKind.ViewTransform)
+        if (owner.ReadOnly)
         {
-            e.TouchDevice.Capture(InkHost);
-            return true;
+            return handled;
         }
 
         if (joinedPrimaryActive
-            && owner.Position.Kind == BehaviorKind.Primary
-            && owner.Position.Phase == SessionPhase.Active
+            && owner.Position.State == SessionState.PrimaryActive
             && owner.Primary is { } activePrimary)
         {
             e.TouchDevice.Capture(InkHost);
 
-            if (Snapshot.IsInk && !Snapshot.IsStamp)
+            if (tool.IsInk && !tool.IsStamp)
             {
                 owner.AppendPrimarySamples(id, e, InkHost);
             }
@@ -300,18 +332,17 @@ public partial class InkCanvasNext
             return true;
         }
 
-        if (owner.Position.Kind == BehaviorKind.Primary
-            && owner.Position.Phase == SessionPhase.Pending
+        if (owner.Position.State == SessionState.PrimaryPending
             && owner.Primary is { } pendingPrimary)
         {
-            if (Snapshot.IsShape && pendingPrimary.Shape is null)
+            if (tool.IsShape && pendingPrimary.Shape is null)
             {
-                StartShape(pendingPrimary, id, canvasPos);
+                StartShape(owner, pendingPrimary, id, canvasPos);
                 e.TouchDevice.Capture(InkHost);
                 return true;
             }
 
-            if (Snapshot.IsLaser)
+            if (tool.IsLaser)
             {
                 Laser.Start(id, PenAttributes, canvasPos);
                 e.TouchDevice.Capture(InkHost);
@@ -319,7 +350,7 @@ public partial class InkCanvasNext
             }
         }
 
-        if (owner.Position is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Pending } && Snapshot.IsInk)
+        if (owner.Position.State == SessionState.PrimaryPending && tool.IsInk)
         {
             owner.AppendPrimarySamples(id, e, InkHost);
         }

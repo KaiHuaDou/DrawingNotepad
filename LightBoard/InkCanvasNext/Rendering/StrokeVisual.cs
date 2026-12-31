@@ -212,7 +212,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
         }
     }
 
-    private System.Windows.Media.Geometry? SegmentGeometry(int start, int end)
+    private Geometry? SegmentGeometry(int start, int end)
     {
         if (end <= start)
         {

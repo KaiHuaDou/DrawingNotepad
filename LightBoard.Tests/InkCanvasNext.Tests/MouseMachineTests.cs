@@ -166,6 +166,31 @@ public class MouseMachineTests
     }
 
     [Fact]
+    public void Stamp_Mouse_Drag_CommitsAtLiftPoint( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Select };
+            host.Canvas.Strokes.Add(MakeStroke(new Point(200, 150), new Point(250, 350)));
+
+            var pointer = host.Canvas.MousePointer;
+            LassoSelectStroke(host, pointer);
+            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Stamp = StampAction.Clone };
+
+            var start = RootOf(host, P1);
+            var end = RootOf(host, new Point(260, 220));
+            pointer.Down(start);
+            pointer.Move(RootOf(host, new Point(180, 160)));
+            pointer.Move(end);
+            pointer.Up(end);
+
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.Equal(2, host.Canvas.Strokes.Count);
+        });
+    }
+
+    [Fact]
     public void MouseSequence_ResetTouchState_AllowsNextDown( )
     {
         StaTest.Run(( ) =>

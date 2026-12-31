@@ -1,240 +1,213 @@
 namespace InkCanvasNext;
 
+internal readonly record struct SessionEvent(
+    int TotalCount,
+    int FingerCount,
+    int PalmCount,
+    double D2,
+    double L2,
+    double C2,
+    double X2,
+    bool Simultaneous,
+    bool Palm,
+    bool CanEnterMultiDraw,
+    bool MultiDrawFromDrawOnly,
+    bool ViewTransformEnabled,
+    bool ToolIsErase,
+    bool ToolAllowsMultiDraw,
+    bool ToolIsStamp,
+    bool EraseByPalm,
+    bool SelectionMixed,
+    bool SelectionAllOutside,
+    bool SelectionPalmOutside,
+    bool IsPathGesture,
+    bool ReadOnly,
+    bool DownTogether,
+    bool MovedBeyondTap);
+
 internal static class SessionRules
 {
-    internal static bool IsPalmTakeover(
-        SessionPosition position,
-        int fingerCount,
-        int palmCount,
-        bool eraseByPalm,
-        bool allContactsOutsideSelection)
+    internal static EdgeId? ResolveTick(SessionState state, in SessionEvent e)
     {
-        if (palmCount == 0 || !eraseByPalm)
+        if (e.TotalCount == 0)
         {
-            return false;
+            return EdgeId.ContactExit;
         }
 
-        if (position.Kind == BehaviorKind.SelectionTransform)
+        if (e.ReadOnly)
         {
-            return allContactsOutsideSelection;
+            return state == SessionState.PrimaryPending
+                && e.ViewTransformEnabled
+                && e.FingerCount >= 2
+                && e.D2 <= e.L2
+                && e.Simultaneous
+                ? EdgeId.PrimaryEnterView
+                : null;
         }
 
-        if (position.Phase == SessionPhase.Pending)
+        if (ResolvePalm(state, e) is { } palm)
         {
-            return true;
+            return palm;
         }
 
-        if (position.Kind == BehaviorKind.ViewTransform)
+        return state switch
         {
-            return fingerCount == 0;
-        }
-
-        if (position.Kind == BehaviorKind.Primary && position.Phase == SessionPhase.Active)
-        {
-            return fingerCount == 0;
-        }
-
-        if (position.IsToolErase && position.Phase == SessionPhase.Active)
-        {
-            return fingerCount == 0;
-        }
-
-        return false;
+            SessionState.PrimaryPending or SessionState.LineErasePending or SessionState.AreaErasePending
+                => ResolvePending(state, e),
+            SessionState.PrimaryActive or SessionState.LineEraseActive or SessionState.AreaEraseActive
+                => e.FingerCount == 0 ? EdgeId.ContactExit : null,
+            SessionState.Selection => e.FingerCount == 0 ? EdgeId.ContactExit : ResolveSelection(e),
+            SessionState.View => ResolveView(e),
+            _ => null,
+        };
     }
 
-    internal static SessionPosition? ReconcilePending(
-        BehaviorKind kind,
-        int count,
-        double d2,
-        double l2,
-        double c2,
-        double x2,
-        bool palm,
-        bool simultaneous,
-        bool canEnterMultiDraw,
-        bool multiDrawFromDrawOnly,
-        bool viewTransformEnabled,
-        in ToolSnapshot tool)
+    private static EdgeId? ResolvePalm(SessionState state, in SessionEvent e)
     {
-        if (count == 0)
+        if (e.PalmCount == 0 || !e.EraseByPalm || e.ReadOnly)
         {
             return null;
         }
 
-        if (count == 1 && x2 > c2)
-        {
-            return kind == BehaviorKind.Erase
-                ? SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool)
-                : SessionPosition.Primary(SessionPhase.Active);
-        }
-
-        if (count >= 3 && palm && simultaneous && (d2 <= l2 || tool.IsErase))
-        {
-            return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
-        }
-
-        if (viewTransformEnabled && count >= 2 && d2 <= l2 && simultaneous)
-        {
-            return SessionPosition.ViewActive;
-        }
-
-        if (kind == BehaviorKind.Erase && x2 > c2)
-        {
-            return SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool);
-        }
-
-        if (count >= 2 && d2 > l2 && canEnterMultiDraw)
-        {
-            return SessionPosition.Primary(SessionPhase.Active);
-        }
-
-        if (viewTransformEnabled && count >= 2 && d2 > l2 && multiDrawFromDrawOnly && tool.AllowsMultiDraw && simultaneous)
-        {
-            return SessionPosition.ViewActive;
-        }
-
-        return kind == BehaviorKind.Erase
-            ? SessionPosition.Erase(SessionPhase.Pending, EraseSource.Tool)
-            : SessionPosition.Primary(SessionPhase.Pending);
-    }
-
-    internal static SessionPosition? ReconcilePrimary(
-        InputSession state,
-        int count,
-        double d2,
-        double l2,
-        double c2,
-        double x2,
-        bool palm,
-        bool simultaneous,
-        bool canEnterMultiDraw,
-        bool multiDrawFromDrawOnly,
-        bool viewTransformEnabled,
-        in ToolSnapshot tool)
-    {
-        if (state.Position.Phase == SessionPhase.Pending)
-        {
-            return ReconcilePending(
-                BehaviorKind.Primary,
-                count,
-                d2,
-                l2,
-                c2,
-                x2,
-                palm,
-                simultaneous,
-                canEnterMultiDraw,
-                multiDrawFromDrawOnly,
-                viewTransformEnabled,
-                tool);
-        }
-
-        return count == 0 ? null : SessionPosition.Primary(SessionPhase.Active);
-    }
-
-    internal static SessionPosition? ReconcileErase(
-        InputSession state,
-        int count,
-        int touchCount,
-        double d2,
-        double l2,
-        double c2,
-        double x2,
-        bool palm,
-        bool simultaneous,
-        bool canEnterMultiDraw,
-        bool multiDrawFromDrawOnly,
-        bool viewTransformEnabled,
-        in ToolSnapshot tool)
-    {
-        if (state.Position.Phase == SessionPhase.Pending)
-        {
-            return ReconcilePending(
-                BehaviorKind.Erase,
-                count,
-                d2,
-                l2,
-                c2,
-                x2,
-                palm,
-                simultaneous,
-                canEnterMultiDraw,
-                multiDrawFromDrawOnly,
-                viewTransformEnabled,
-                tool);
-        }
-
-        if (state.Position.Source == EraseSource.Palm)
-        {
-            return touchCount == 0 ? null : SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
-        }
-
-        return count == 0 ? null : SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool);
-    }
-
-    internal static SessionPosition? ReconcileView(
-        int count,
-        double d2,
-        double l2,
-        bool palm,
-        bool simultaneous,
-        in ToolSnapshot tool)
-    {
-        if (count == 0)
+        var takeover = state == SessionState.Selection
+            ? e.SelectionPalmOutside
+            : state switch
+            {
+                SessionState.PrimaryPending or SessionState.LineErasePending or SessionState.AreaErasePending => true,
+                SessionState.View or SessionState.PrimaryActive or SessionState.LineEraseActive
+                    or SessionState.AreaEraseActive => e.FingerCount == 0,
+                _ => false,
+            };
+        if (!takeover)
         {
             return null;
         }
 
-        if (count >= 3 && palm && simultaneous && (d2 <= l2 || tool.IsErase))
+        return state switch
         {
-            return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
-        }
-
-        return SessionPosition.ViewActive;
+            SessionState.PrimaryPending => EdgeId.PrimaryPendingToPalm,
+            SessionState.PrimaryActive => EdgeId.PrimaryToPalm,
+            SessionState.LineErasePending => EdgeId.LineErasePendingToPalm,
+            SessionState.LineEraseActive => EdgeId.LineEraseToPalm,
+            SessionState.AreaErasePending => EdgeId.AreaErasePendingToPalm,
+            SessionState.AreaEraseActive => EdgeId.AreaEraseToPalm,
+            SessionState.View => EdgeId.ViewToPalm,
+            SessionState.Selection => EdgeId.SelectionToPalm,
+            _ => null,
+        };
     }
 
-    internal static SessionPosition? ReconcileSelection(
-        int count,
-        double d2,
-        double l2,
-        bool selectionMixed,
-        bool selectionAllOutside,
-        bool palm,
-        bool simultaneous,
-        bool canEnterMultiDraw,
-        bool isPathGesture,
-        bool viewTransformEnabled)
+    private static EdgeId? ResolvePending(SessionState state, in SessionEvent e)
     {
-        if (count == 0)
+        if (e.ToolIsStamp && e.FingerCount >= 2)
+        {
+            if (!e.MovedBeyondTap)
+            {
+                return null;
+            }
+
+            return e.ViewTransformEnabled && e.D2 <= e.L2 && e.DownTogether
+                ? EdgeId.PrimaryEnterView
+                : null;
+        }
+
+        if (e.FingerCount == 1 && e.X2 > e.C2)
+        {
+            return state switch
+            {
+                SessionState.PrimaryPending => EdgeId.PrimaryDrag,
+                SessionState.LineErasePending => EdgeId.LineEraseDrag,
+                _ => EdgeId.AreaEraseDrag,
+            };
+        }
+
+        if (e.FingerCount >= 3 && e.Palm && e.Simultaneous && (e.D2 <= e.L2 || e.ToolIsErase))
+        {
+            return state switch
+            {
+                SessionState.PrimaryPending => EdgeId.PrimaryPendingToPalm,
+                SessionState.LineErasePending => EdgeId.LineErasePendingToPalm,
+                _ => EdgeId.AreaErasePendingToPalm,
+            };
+        }
+
+        if (e.ViewTransformEnabled && e.FingerCount >= 2 && e.D2 <= e.L2 && e.Simultaneous)
+        {
+            return EnterViewEdge(state);
+        }
+
+        if (state is SessionState.LineErasePending or SessionState.AreaErasePending && e.X2 > e.C2)
+        {
+            return state == SessionState.LineErasePending ? EdgeId.LineEraseDrag : EdgeId.AreaEraseDrag;
+        }
+
+        if (e.FingerCount >= 2 && e.D2 > e.L2 && e.CanEnterMultiDraw && state == SessionState.PrimaryPending)
+        {
+            return EdgeId.PrimaryMultiDraw;
+        }
+
+        if (e.ViewTransformEnabled && e.FingerCount >= 2 && e.D2 > e.L2
+            && e.MultiDrawFromDrawOnly && e.ToolAllowsMultiDraw && e.Simultaneous
+            && state == SessionState.PrimaryPending)
+        {
+            return EdgeId.PrimaryEnterView;
+        }
+
+        return null;
+    }
+
+    private static EdgeId EnterViewEdge(SessionState state)
+    {
+        return state switch
+        {
+            SessionState.PrimaryPending => EdgeId.PrimaryEnterView,
+            SessionState.LineErasePending => EdgeId.LineEraseEnterView,
+            _ => EdgeId.AreaEraseEnterView,
+        };
+    }
+
+    private static EdgeId? ResolveView(in SessionEvent e)
+    {
+        if (e.FingerCount == 0)
+        {
+            return EdgeId.ContactExit;
+        }
+
+        if (e.FingerCount >= 3 && e.Palm && e.Simultaneous && (e.D2 <= e.L2 || e.ToolIsErase))
+        {
+            return EdgeId.ViewToPalm;
+        }
+
+        return null;
+    }
+
+    private static EdgeId? ResolveSelection(in SessionEvent e)
+    {
+        if (e.FingerCount >= 3 && e.SelectionMixed)
         {
             return null;
         }
 
-        if (count >= 3 && selectionMixed)
+        if (e.FingerCount >= 3 && e.SelectionAllOutside && e.Palm && e.Simultaneous && e.D2 <= e.L2)
         {
-            return SessionPosition.SelectionActive;
+            return EdgeId.SelectionToPalm;
         }
 
-        if (count >= 3 && selectionAllOutside && palm && simultaneous && d2 <= l2)
+        if (e.FingerCount >= 3 && e.SelectionAllOutside && e.D2 <= e.L2 && e.Simultaneous)
         {
-            return SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm);
+            return e.ViewTransformEnabled ? EdgeId.SelectionToView : null;
         }
 
-        if (count >= 3 && selectionAllOutside && d2 <= l2 && simultaneous)
+        if (e.FingerCount == 2 && e.SelectionAllOutside && e.D2 <= e.L2 && e.IsPathGesture && e.Simultaneous)
         {
-            return viewTransformEnabled ? SessionPosition.ViewActive : SessionPosition.SelectionActive;
+            return e.ViewTransformEnabled ? EdgeId.SelectionToView : null;
         }
 
-        if (count == 2 && selectionAllOutside && d2 <= l2 && isPathGesture && simultaneous)
+        if (e.FingerCount >= 2 && e.SelectionAllOutside && e.D2 > e.L2 && e.CanEnterMultiDraw && e.Simultaneous)
         {
-            return viewTransformEnabled ? SessionPosition.ViewActive : SessionPosition.SelectionActive;
+            return EdgeId.SelectionToMultiDraw;
         }
 
-        if (count >= 2 && selectionAllOutside && d2 > l2 && canEnterMultiDraw && simultaneous)
-        {
-            return SessionPosition.Primary(SessionPhase.Active);
-        }
-
-        return SessionPosition.SelectionActive;
+        return null;
     }
 }

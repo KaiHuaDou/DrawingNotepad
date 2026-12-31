@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -174,8 +174,7 @@ public partial class InkCanvasNext
 
     private void UpdateErasersCore(InputSession session, TouchEventArgs? e)
     {
-        var toolMatches = !session.Position.IsToolErase || session.Erase is not { ToolMismatch: true };
-        if (toolMatches && UsesStrokeErase(session))
+        if (UsesStrokeEraser(session))
         {
             if (session.Eraser is not null)
             {
@@ -189,7 +188,7 @@ public partial class InkCanvasNext
 
         ReleaseStrokeEraser(session);
 
-        if (toolMatches && Snapshot.UsesEraserCycle(session))
+        if (InputSession.UsesEraserCycle(session))
         {
             UpdateAreaEraser(session);
         }
@@ -203,7 +202,7 @@ public partial class InkCanvasNext
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void UpdateAreaEraser(InputSession session)
     {
-        if (!Snapshot.UsesEraserCycle(session))
+        if (!InputSession.UsesEraserCycle(session))
         {
             EndEraserCycle(session);
             return;

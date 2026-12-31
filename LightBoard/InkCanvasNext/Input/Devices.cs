@@ -42,7 +42,7 @@ public partial class InkCanvasNext
             {
                 if (sessions.Contains(session))
                 {
-                    Transition(session, null);
+                    ApplyEdge(session, EdgeId.ResetExit);
                 }
             }
 
@@ -55,7 +55,6 @@ public partial class InkCanvasNext
             sessions.Clear( );
             touches.Clear( );
             touchStarts.Clear( );
-            ResetLandingState( );
             RestoreAllLineEraseMarks( );
             ResetCoordination( );
             MousePointer.Reset( );
@@ -197,9 +196,9 @@ public partial class InkCanvasNext
     /// <summary>
     /// 激光轨迹按指针追加
     /// </summary>
-    private void UpdateLaserIfActive(TouchEventArgs e)
+    private void UpdateLaserIfActive(InputSession session, TouchEventArgs e)
     {
-        if (!Snapshot.IsLaser)
+        if (!session.Tool.IsLaser)
         {
             return;
         }
@@ -236,14 +235,17 @@ public partial class InkCanvasNext
                 e.Handled = true;
             }
 
-            if (primary.StampArmed && TryStamp(position))
+            if (owner.TryGetPointer(id, out var stampPointer)
+                && stampPointer.StampArmed
+                && TryStamp(owner.Tool, position))
             {
+                stampPointer.StampArmed = false;
                 e.Handled = true;
             }
 
             if (Laser.HasCurrent(id))
             {
-                if (Snapshot.IsLaser)
+                if (owner.Tool.IsLaser)
                 {
                     Laser.End(id, position);
                 }

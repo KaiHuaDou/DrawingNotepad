@@ -133,10 +133,11 @@ public class StampTouchTests
 
             finger1.Down(host.Target, P1);
             finger2.Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.True(SessionAssert.Pending(host.Canvas));
 
             finger1.Move(host.Target, new Point(120, 80));
             finger2.Move(host.Target, new Point(220, 160));
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             finger1.Up(host.Target, new Point(120, 80));
             finger2.Up(host.Target, new Point(220, 160));
 
@@ -147,7 +148,7 @@ public class StampTouchTests
     }
 
     [Fact]
-    public void MultiDraw_CreatesNoStrokeAndNoStamp( )
+    public void FarFingers_StayPending_NoStrokeAndNoStamp( )
     {
         StaTest.Run(( ) =>
         {
@@ -158,14 +159,14 @@ public class StampTouchTests
 
             finger1.Down(host.Target, P1);
             finger2.Down(host.Target, farPoint);
-            Assert.True(SessionAssert.MultiDraw(host.Canvas));
+            Assert.True(SessionAssert.Pending(host.Canvas));
 
             finger1.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
             finger2.Move(host.Target, new Point(farPoint.X, farPoint.Y + 500));
+            Assert.True(SessionAssert.Pending(host.Canvas));
             finger1.Up(host.Target, End1);
             finger2.Up(host.Target, new Point(farPoint.X + 100, farPoint.Y + 600));
 
-            // MultiDraw 在盖章期间被排除：不创建笔画，抬手也不残留落章
             Assert.Single(host.Canvas.Strokes);
             Assert.True(SessionAssert.Idle(host.Canvas));
         });
@@ -202,10 +203,13 @@ public class StampTouchTests
             var b = host.Device( );
             a.Down(host.Target, P1);
             b.Down(host.Target, secondPoint);
+            Assert.True(SessionAssert.Pending(host.Canvas));
+            a.Move(host.Target, new Point(P1.X + 40, P1.Y + 20));
+            b.Move(host.Target, new Point(secondPoint.X + 40, secondPoint.Y + 20));
             Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
-            a.Up(host.Target, P1);
-            b.Up(host.Target, secondPoint);
+            a.Up(host.Target, new Point(P1.X + 40, P1.Y + 20));
+            b.Up(host.Target, new Point(secondPoint.X + 40, secondPoint.Y + 20));
             Assert.True(SessionAssert.Idle(host.Canvas));
             Assert.Single(host.Canvas.Strokes);
 
@@ -214,6 +218,102 @@ public class StampTouchTests
             finger.Up(host.Target, TestPoints.BeyondDisplacement(host, P1));
             Assert.Equal(2, host.Canvas.Strokes.Count);
             AssertStampCenter(host.Canvas.Strokes[1], TestPoints.BeyondDisplacement(host, P1));
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TwoFingerTap_NoMove_StampsBoth(bool viewTransform)
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = CreateStampHost(new( ) { ViewTransformEnabled = viewTransform });
+            var first = host.Device( );
+            var second = host.Device( );
+            var secondPoint = TestPoints.CloseTo(host, P1);
+            first.Down(host.Target, P1);
+            second.Down(host.Target, secondPoint);
+
+            first.Up(host.Target, P1);
+            second.Up(host.Target, secondPoint);
+
+            Assert.Equal(3, host.Canvas.Strokes.Count);
+            AssertStampCenter(host.Canvas.Strokes[1], P1);
+            AssertStampCenter(host.Canvas.Strokes[2], secondPoint);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+        });
+    }
+
+    [Fact]
+    public void TwoFarFingersTap_NoMove_StampsBoth( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = CreateStampHost( );
+            var first = host.Device( );
+            var second = host.Device( );
+            var farPoint = TestPoints.FarFrom(host, P1);
+            first.Down(host.Target, P1);
+            second.Down(host.Target, farPoint);
+
+            first.Up(host.Target, P1);
+            second.Up(host.Target, farPoint);
+
+            Assert.Equal(3, host.Canvas.Strokes.Count);
+            AssertStampCenter(host.Canvas.Strokes[1], P1);
+            AssertStampCenter(host.Canvas.Strokes[2], farPoint);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+        });
+    }
+
+    [Fact]
+    public void ThreeFingerTap_NoMove_StampsAll( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = CreateStampHost( );
+            var points = new[]
+            {
+                P1,
+                TestPoints.CloseTo(host, P1),
+                TestPoints.FarFrom(host, P1)
+            };
+            var devices = points.Select(_ => host.Device( )).ToArray( );
+            for (var i = 0; i < devices.Length; i++)
+            {
+                devices[i].Down(host.Target, points[i]);
+            }
+
+            Assert.True(SessionAssert.Pending(host.Canvas));
+            for (var i = 0; i < devices.Length; i++)
+            {
+                devices[i].Up(host.Target, points[i]);
+            }
+
+            Assert.Equal(1 + points.Length, host.Canvas.Strokes.Count);
+            Assert.True(SessionAssert.Idle(host.Canvas));
+        });
+    }
+
+    [Fact]
+    public void TwoFarFingersTap_OneMoves_CancelsBothStamps( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = CreateStampHost( );
+            var first = host.Device( );
+            var second = host.Device( );
+            var farPoint = TestPoints.FarFrom(host, P1);
+            first.Down(host.Target, P1);
+            second.Down(host.Target, farPoint);
+            first.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
+
+            first.Up(host.Target, TestPoints.BeyondDisplacement(host, P1));
+            second.Up(host.Target, farPoint);
+
+            Assert.Single(host.Canvas.Strokes);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 

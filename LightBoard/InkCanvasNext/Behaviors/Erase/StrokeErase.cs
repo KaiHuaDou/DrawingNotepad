@@ -7,17 +7,16 @@ namespace InkCanvasNext;
 // 单指笔画擦：按会话管理轨迹命中输出与取消恢复
 public partial class InkCanvasNext
 {
-    private bool UsesStrokeErase(InputSession session)
+    private static bool UsesStrokeEraser(InputSession session)
     {
-        return Snapshot.IsEraseStroke
-            && session.Position.IsToolErase
+        return session.Position.IsLineErase
             && session.Contacts.CountTouches( ) == (Fingers: 1, Palms: 0);
     }
 
-    private bool HandlesEvent(InputSession? session)
+    private static bool HandlesEvent(InputSession? session)
     {
         return session is not null
-            && (Snapshot.HandlesEvent(session) || UsesStrokeErase(session));
+            && (session.HandlesEvent || UsesStrokeEraser(session));
     }
 
     private void UpdateStrokeEraser(InputSession session, TouchEventArgs? e)

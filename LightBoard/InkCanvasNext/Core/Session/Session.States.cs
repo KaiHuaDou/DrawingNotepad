@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -10,6 +10,8 @@ internal sealed class SessionPointer
 {
     internal PrimaryPointer? Primary { get; set; }
 
+    internal bool StampArmed { get; set; }
+
     // 未起笔阶段累积的采样点，激活自绘笔画时按顺序成为笔画开头
     internal List<StylusPoint>? PrimarySamples { get; set; }
 
@@ -20,8 +22,6 @@ internal sealed class SessionPointer
 internal sealed class PrimaryState
 {
     internal bool CustomPipeline { get; set; }
-
-    internal bool StampArmed { get; set; }
 
     internal ShapeDraft? Shape { get; set; }
 }
@@ -58,7 +58,7 @@ internal sealed class EraseState
 
     internal double FrozenPalmDiameter { get; set; }
 
-    internal bool ToolMismatch { get; set; }
+    internal bool AllowOverlap { get; set; }
 
     internal void BeginAreaEraseCycle( )
     {

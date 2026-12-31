@@ -1,18 +1,18 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Ink;
 
 namespace InkCanvasNext.Tests;
 
 /// <summary>
-/// 形状绘制的多指行为：形状只在单指上下文（EvalDraw/Draw）存活；
-/// Draw 落第二指在擦除模式外升级 MultiDraw 并按当前预览提交形状，EvalDraw 落第二指捏合缩放优先、仍放弃形状
+/// 形状绘制的多指行为：每根手指持有独立会话与草稿，各自移动并在抬手时提交
 /// 所有测试体在 STA 线程上执行（WPF 控件与触摸输入管线要求）
 /// </summary>
 public class ShapeTouchTests
 {
     private static readonly Point P1 = new(100, 100);
-    private static readonly Point End1 = new(500, 500);        // 第一指的结束点：与 P1 成 45°，Shift 约束不影响结果
-    private static readonly Point Stray2 = new(260, 560);      // 附加指位置
+    private static readonly Point End1 = new(500, 500);
+    private static readonly Point Stray2 = new(260, 560);
 
     private static Point EndOf(Stroke stroke)
     {
@@ -21,7 +21,7 @@ public class ShapeTouchTests
     }
 
     [Fact]
-    public void Draw_SecondFinger_ShapeStaysOwnedByFirstPointer( )
+    public void Draw_SecondFinger_CreatesSecondShape( )
     {
         StaTest.Run(( ) =>
         {
@@ -31,53 +31,69 @@ public class ShapeTouchTests
             var finger2 = host.Device( );
 
             finger1.Down(host.Target, P1);
-            finger1.Move(host.Target, TestPoints.BeyondDisplacement(host, P1)); // EvalDraw -> Draw，形状在途
-            finger2.Down(host.Target, TestPoints.CloseTo(host, P1));
-
-            // 附加指没有输出也不触发提交，形状草稿仍由开始草稿的指针驱动
-            Assert.True(SessionAssert.Draw(host.Canvas));
-
+            finger1.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
+            var secondStart = TestPoints.CloseTo(host, P1);
+            finger2.Down(host.Target, secondStart);
             finger2.Move(host.Target, Stray2);
             finger2.Up(host.Target, Stray2);
-            Assert.Empty(host.Canvas.Strokes);
+
+            var second = Assert.Single(host.Canvas.Strokes);
+            Assert.Equal(secondStart, second.StylusPoints[0].ToPoint( ));
+            Assert.Equal(Stray2, EndOf(second));
+
             finger1.Move(host.Target, End1);
             finger1.Up(host.Target, End1);
 
-            var stroke = Assert.Single(host.Canvas.Strokes);
-            Assert.Equal(P1, stroke.StylusPoints[0].ToPoint( ));
-            Assert.Equal(End1, EndOf(stroke));
+            Assert.Equal(2, host.Canvas.Strokes.Count);
+            Assert.Contains(host.Canvas.Strokes, stroke => EndOf(stroke) == End1);
             Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
     [Fact]
-    public void Draw_MoreFingers_ShapeCommitsOnOwnerLift( )
+    public void Draw_ThreeFingers_CommitThreeShapes( )
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
             host.Shape = ShapeKind.Line;
-            var finger1 = host.Device( );
-            var finger2 = host.Device( );
-            var finger3 = host.Device( );
+            var starts = new[]
+            {
+                P1,
+                new Point(P1.X + 300, P1.Y),
+                new Point(P1.X, P1.Y + 300)
+            };
+            var ends = new[]
+            {
+                new Point(P1.X + 80, P1.Y + 20),
+                new Point(P1.X + 380, P1.Y + 40),
+                new Point(P1.X + 60, P1.Y + 380)
+            };
+            var devices = starts.Select(_ => host.Device( )).ToArray( );
 
-            finger1.Down(host.Target, P1);
-            finger1.Move(host.Target, TestPoints.BeyondDisplacement(host, P1));
-            finger2.Down(host.Target, TestPoints.CloseTo(host, P1));
-            finger3.Down(host.Target, Stray2);
-            finger3.Move(host.Target, new Point(320, 300));
-            finger1.Move(host.Target, End1);
-            finger1.Up(host.Target, End1);
+            for (var i = 0; i < devices.Length; i++)
+            {
+                devices[i].Down(host.Target, starts[i]);
+                devices[i].Move(host.Target, ends[i]);
+            }
 
-            // 附加指没有输出，所属指抬手按终点提交形状
-            var stroke = Assert.Single(host.Canvas.Strokes);
-            Assert.Equal(P1, stroke.StylusPoints[0].ToPoint( ));
-            Assert.Equal(End1, EndOf(stroke));
+            for (var i = 0; i < devices.Length; i++)
+            {
+                devices[i].Up(host.Target, ends[i]);
+            }
+
+            Assert.Equal(starts.Length, host.Canvas.Strokes.Count);
+            for (var i = 0; i < starts.Length; i++)
+            {
+                Assert.Contains(host.Canvas.Strokes, stroke => EndOf(stroke) == ends[i]);
+            }
+
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 
     [Fact]
-    public void Draw_SecondFinger_CircleCommitsOnOwnerLift( )
+    public void Draw_SecondFinger_CircleCommitsTwoShapes( )
     {
         StaTest.Run(( ) =>
         {
@@ -93,9 +109,9 @@ public class ShapeTouchTests
             finger1.Up(host.Target, new Point(200, 100));
             finger2.Up(host.Target, Stray2);
 
-            // 附加指没有输出，所属指抬手提交唯一的圆形笔画
-            var stroke = Assert.Single(host.Canvas.Strokes);
-            Assert.Equal(InkCanvasNext.CircleSegments + 1, stroke.StylusPoints.Count);
+            Assert.Equal(2, host.Canvas.Strokes.Count);
+            Assert.All(host.Canvas.Strokes, stroke =>
+                Assert.Equal(InkCanvasNext.CircleSegments + 1, stroke.StylusPoints.Count));
             Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
@@ -119,18 +135,23 @@ public class ShapeTouchTests
     }
 
     [Fact]
-    public void EvalDraw_SecondFinger_CancelsShape_EntersPanZoom( )
+    public void EvalDraw_SecondFinger_StartsSecondShape_NoPanZoom( )
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
             host.Shape = ShapeKind.Line;
-            host.Device( ).Down(host.Target, P1);
-            host.Device( ).Down(host.Target, TestPoints.CloseTo(host, P1));
+            var first = host.Device( );
+            var second = host.Device( );
+            first.Down(host.Target, P1);
+            second.Down(host.Target, TestPoints.CloseTo(host, P1));
 
-            // 未移动即落第二指：捏合缩放优先，形状预览放弃
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.False(SessionAssert.ViewTransform(host.Canvas));
+            Assert.Equal(2, host.Canvas.CaptureDebugSnapshot( ).Sessions.Length);
             Assert.Empty(host.Canvas.Strokes);
+            first.Up(host.Target, P1);
+            second.Up(host.Target, P1);
+            Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
 }

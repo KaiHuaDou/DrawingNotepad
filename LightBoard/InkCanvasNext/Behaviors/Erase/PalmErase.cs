@@ -24,7 +24,7 @@ public partial class InkCanvasNext
     /// </summary>
     private bool ShouldTreatAsPalm(Point position, Size size)
     {
-        if (Snapshot.IsReadOnly || !TouchContact.IsUsableSize(size))
+        if (IsReadOnly || !TouchContact.IsUsableSize(size))
         {
             return false;
         }

@@ -73,7 +73,7 @@ internal readonly record struct DebugSnapshot(
         return true;
     }
 
-    internal static DebugPrimarySnapshot? CapturePrimary(PrimaryState? primary)
+    internal static DebugPrimarySnapshot? CapturePrimary(PrimaryState? primary, bool stampArmed)
     {
         if (primary is null)
         {
@@ -83,7 +83,7 @@ internal readonly record struct DebugSnapshot(
         var shape = primary.Shape;
         return new DebugPrimarySnapshot(
             primary.CustomPipeline,
-            primary.StampArmed,
+            stampArmed,
             shape?.Kind,
             shape?.PointerId,
             shape?.Start ?? default,
@@ -163,6 +163,7 @@ internal readonly record struct DebugPenSnapshot(
 internal readonly record struct DebugSessionSnapshot(
     int Index,
     SessionPosition Position,
+    ToolSnapshot Tool,
     SessionTraits Traits,
     string PointerIds,
     int Fingers,
@@ -281,12 +282,13 @@ public partial class InkCanvasNext
         return new(
             index,
             session.Position,
+            session.Tool,
             session.Traits,
             DebugSnapshot.JoinPointerIds(session),
             fingers,
             palms,
             session.HasPrimaryVisual,
-            DebugSnapshot.CapturePrimary(session.Primary),
+            DebugSnapshot.CapturePrimary(session.Primary, session.HasArmedStamp),
             CaptureEraseDebug(session),
             DebugSnapshot.CaptureView(session),
             CaptureSelectionDebug(session),

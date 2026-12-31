@@ -313,6 +313,35 @@ internal static class TouchContacts
     }
 
     /// <summary>
+    /// 手指按下时刻是否落在同一时间窗口内，不看触点位移
+    /// </summary>
+    internal static bool DownTogether(this OrderedDictionary<int, TouchContact> contacts, int windowMs)
+    {
+        if (windowMs <= 0)
+        {
+            return false;
+        }
+
+        var fingers = 0;
+        var firstTick = long.MaxValue;
+        var lastTick = long.MinValue;
+        foreach (var contact in contacts.Values)
+        {
+            if (contact.IsPalm)
+            {
+                continue;
+            }
+
+            fingers++;
+            firstTick = Math.Min(firstTick, contact.DownTick);
+            lastTick = Math.Max(lastTick, contact.DownTick);
+        }
+
+        return fingers > 0
+            && Stopwatch.GetElapsedTime(firstTick, lastTick).TotalMilliseconds <= windowMs;
+    }
+
+    /// <summary>
     /// 手指触点是否构成近乎同时的落指批次：按下时刻跨度不超过窗口，
     /// 且每个手指移动均不超过位移容差
     /// </summary>

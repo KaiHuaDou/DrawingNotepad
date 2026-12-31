@@ -22,7 +22,9 @@ internal readonly record struct TouchContact(
     TouchKind Kind,
     Point DownPosition,
     long DownTick,
-    double MaxMove2)
+    double MaxMove2,
+    bool JoinedAreaEraser = false,
+    bool InLandingBatch = false)
 {
     private const double UsableSizeMin = 20;
     private const double UsableSizeMax = 2000;

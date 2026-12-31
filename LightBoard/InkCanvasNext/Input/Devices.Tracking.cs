@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
@@ -79,6 +79,22 @@ public partial class InkCanvasNext
         }
     }
 
+    private void MarkTouch(int id, bool? joined = null, bool? inBatch = null)
+    {
+        if (!touches.TryGetValue(id, out var contact))
+        {
+            return;
+        }
+
+        var updated = contact with
+        {
+            JoinedAreaEraser = joined ?? contact.JoinedAreaEraser,
+            InLandingBatch = inBatch ?? contact.InLandingBatch
+        };
+        touches[id] = updated;
+        sessions.Owner(id)?.UpdateContact(id, updated);
+    }
+
     /// <summary>
     /// 把已落下的物理触点加入指定会话
     /// </summary>
@@ -91,6 +107,15 @@ public partial class InkCanvasNext
 
         sessions.AttachPointer(session, id, contact);
 
+        if (!session.ReadOnly
+            && session.Tool.IsStamp
+            && session.Position.State == SessionState.PrimaryPending
+            && session.TryGetPointer(id, out var pointer)
+            && TapContactsUnmoved(session))
+        {
+            pointer.StampArmed = true;
+        }
+
         if (session.Position.Kind == BehaviorKind.ViewTransform)
         {
             RebaseViewGesture(session);
@@ -99,6 +124,19 @@ public partial class InkCanvasNext
         {
             RefreshSelectionGesture( );
         }
+    }
+
+    private bool TapContactsUnmoved(InputSession session)
+    {
+        foreach (var contact in session.Contacts.Values)
+        {
+            if (contact.MaxMove2 > options.SimultaneousTouchMoveTolerance2)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void TrackTouchUp(int id)
@@ -112,7 +150,6 @@ public partial class InkCanvasNext
 
         touches.Remove(id);
         touchStarts.Remove(id);
-        ForgetLandingContact(id);
 
         if (touches.Count == 0)
         {

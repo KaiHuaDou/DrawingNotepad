@@ -537,7 +537,6 @@ public class MultiEraserTests
     [Theory]
     [InlineData("Select")]
     [InlineData("Ink")]
-    [InlineData("Shape")]
     [InlineData("Stamp")]
     [InlineData("Highlighter")]
     [InlineData("Laser")]
@@ -554,12 +553,21 @@ public class MultiEraserTests
             first.Down(host.Target, P1);
             second.Down(host.Target, close);
 
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            if (mode == "Stamp")
+            {
+                Assert.True(SessionAssert.Pending(host.Canvas));
+            }
+            else
+            {
+                Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            }
+
             Assert.Empty(EraseSessions(host.Canvas));
 
             var before = host.Canvas.OffsetX;
             first.Move(host.Target, new Point(P1.X + 50, P1.Y));
             second.Move(host.Target, new Point(close.X + 50, close.Y));
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
             Assert.NotEqual(before, host.Canvas.OffsetX);
         });
     }

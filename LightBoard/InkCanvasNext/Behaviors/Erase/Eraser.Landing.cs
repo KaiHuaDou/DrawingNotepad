@@ -8,13 +8,11 @@ namespace InkCanvasNext;
 // 同时落多指：邻近已有橡皮的手指不并入旧橡皮，改为新建可重叠的橡皮组
 public partial class InkCanvasNext
 {
-    private readonly HashSet<int> eraserJoinedLandings = [];
-    private readonly HashSet<int> simultaneousLandings = [];
-
     private bool TryAdmitSimultaneousLanding(
         int id,
         TouchContact contact,
         Point canvasPos,
+        ToolSnapshot tool,
         out PointerAdmission admission)
     {
         admission = default;
@@ -32,11 +30,11 @@ public partial class InkCanvasNext
                 continue;
             }
 
-            if (simultaneousLandings.Contains(peerId))
+            if (peer.InLandingBatch)
             {
                 (landingPeers ??= []).Add(peerId);
             }
-            else if (eraserJoinedLandings.Contains(peerId))
+            else if (peer.JoinedAreaEraser)
             {
                 (joinedPeers ??= []).Add(peerId);
             }
@@ -52,11 +50,11 @@ public partial class InkCanvasNext
             return false;
         }
 
-        if (!Snapshot.IsAreaErase)
+        if (!tool.IsAreaErase)
         {
-            ConvertJoinedToTasks(joinedPeers);
-            simultaneousLandings.Add(id);
-            admission = StartTask(id, contact, canvasPos);
+            ConvertJoinedToTasks(joinedPeers, tool);
+            MarkTouch(id, inBatch: true);
+            admission = StartTask(id, contact, canvasPos, tool);
             return true;
         }
 
@@ -65,7 +63,8 @@ public partial class InkCanvasNext
         {
             foreach (var peerId in landingPeers)
             {
-                if (sessions.Owner(peerId) is { AllowEraserOverlap: true } owner
+                if (sessions.Owner(peerId) is { } owner
+                    && owner.Erase is { AllowOverlap: true }
                     && IsAreaEraserSession(owner)
                     && !targets.Contains(owner))
                 {
@@ -78,40 +77,39 @@ public partial class InkCanvasNext
         {
             foreach (var peerId in joinedPeers)
             {
-                eraserJoinedLandings.Remove(peerId);
+                MarkTouch(peerId, joined: false);
                 if (DetachLandingPeer(peerId) is not { } peerContact)
                 {
                     continue;
                 }
 
-                var peerTarget = FindLandingTarget(targets, peerId, peerContact);
+                var peerTarget = FindLandingTarget(targets, peerContact);
                 if (peerTarget is null)
                 {
-                    var created = CreateLandingEraserSession(peerId, peerContact);
-                    targets.Add(created);
+                    targets.Add(CreateLandingEraserSession(peerId, peerContact, tool));
                 }
                 else
                 {
-                    AttachLandingPointer(peerTarget, peerId, peerContact);
+                    AttachLandingPointer(peerTarget, peerId, peerContact, tool);
                 }
             }
         }
 
-        var target = FindLandingTarget(targets, id, contact);
+        var target = FindLandingTarget(targets, contact);
         if (target is null)
         {
-            target = CreateLandingEraserSession(id, contact);
+            target = CreateLandingEraserSession(id, contact, tool);
         }
         else
         {
-            AttachLandingPointer(target, id, contact);
+            AttachLandingPointer(target, id, contact, tool);
         }
 
         admission = new(target, false);
         return true;
     }
 
-    private void ConvertJoinedToTasks(List<int>? joinedPeers)
+    private void ConvertJoinedToTasks(List<int>? joinedPeers, ToolSnapshot tool)
     {
         if (joinedPeers is null)
         {
@@ -120,14 +118,14 @@ public partial class InkCanvasNext
 
         foreach (var peerId in joinedPeers)
         {
-            eraserJoinedLandings.Remove(peerId);
+            MarkTouch(peerId, joined: false);
             if (DetachLandingPeer(peerId) is not { } peerContact)
             {
                 continue;
             }
 
-            StartLandingTaskSession(peerId, peerContact);
-            simultaneousLandings.Add(peerId);
+            StartTaskCore(peerId, peerContact, default, tool, forcePendingErase: true);
+            MarkTouch(peerId, inBatch: true);
         }
     }
 
@@ -166,7 +164,7 @@ public partial class InkCanvasNext
     {
         if (!contact.IsPalm && !HasSimultaneousContact(session, contact))
         {
-            eraserJoinedLandings.Add(id);
+            MarkTouch(id, joined: true);
         }
     }
 
@@ -185,21 +183,21 @@ public partial class InkCanvasNext
         sessions.DetachPointer(oldOwner, peerId);
         if (oldOwner.Contacts.Count == 0)
         {
-            Transition(oldOwner, null);
+            ApplyEdge(oldOwner, EdgeId.ContactExit);
         }
 
         return peerContact;
     }
 
-    private InputSession? FindLandingTarget(List<InputSession> targets, int id, TouchContact contact)
+    private InputSession? FindLandingTarget(List<InputSession> targets, TouchContact contact)
     {
-        var candidate = ResolveCandidateCircle(id, contact);
+        var candidate = ResolveCandidateCircle(contact);
         var threshold = Math.Max(options.EraserJoinDistance, candidate.Radius);
         InputSession? best = null;
         var bestDistance = double.MaxValue;
         foreach (var session in targets)
         {
-            if (!IsAreaEraserSession(session) || !session.AllowEraserOverlap)
+            if (!IsAreaEraserSession(session) || session.Erase is not { AllowOverlap: true })
             {
                 continue;
             }
@@ -221,66 +219,38 @@ public partial class InkCanvasNext
         return best;
     }
 
-    private InputSession CreateLandingEraserSession(int id, TouchContact contact)
+    private InputSession CreateLandingEraserSession(int id, TouchContact contact, ToolSnapshot tool)
     {
-        var session = new InputSession { AllowEraserOverlap = true };
-        session.AddPointer(id, contact);
-        eraserJoinedLandings.Remove(id);
-        simultaneousLandings.Add(id);
-        StartSession(session, SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool));
+        var session = CreateTaskSession(id, contact, tool, EdgeId.CreateAreaEraseActive, allowOverlap: true);
+        MarkTouch(id, joined: false, inBatch: true);
         session.CaptureAll(InkHost);
         PromoteLandingPalm(session);
         return session;
     }
 
-    private void AttachLandingPointer(InputSession session, int id, TouchContact contact)
+    private void AttachLandingPointer(InputSession session, int id, TouchContact contact, ToolSnapshot tool)
     {
         sessions.AttachPointer(session, id, contact);
-        eraserJoinedLandings.Remove(id);
-        simultaneousLandings.Add(id);
+        MarkTouch(id, joined: false, inBatch: true);
         session.CaptureAll(InkHost);
         PromoteLandingPalm(session);
     }
 
     private void PromoteLandingPalm(InputSession session)
     {
-        if (!session.Position.IsToolErase
-            || session.Contacts.CountTouches( ).Fingers < options.PalmEraseFingers)
+        if (session.Contacts.CountTouches( ).Fingers < options.PalmEraseFingers)
         {
             return;
         }
 
-        ApplyTarget(session, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
-    }
-
-    private void StartLandingTaskSession(int id, TouchContact contact)
-    {
-        var session = new InputSession( );
-        session.AddPointer(id, contact);
-        if (Snapshot.IsSelectionEntry)
+        switch (session.Position.State)
         {
-            StartSession(session, SessionPosition.SelectionActive);
-            EnterCollaboration(session);
+            case SessionState.AreaEraseActive:
+                ApplyEdge(session, EdgeId.UpgradeToPalm);
+                break;
+            case SessionState.LineEraseActive:
+                ApplyEdge(session, EdgeId.LineEraseToPalm);
+                break;
         }
-        else if (Snapshot.IsErase)
-        {
-            StartSession(session, SessionPosition.Erase(SessionPhase.Pending, EraseSource.Tool));
-        }
-        else
-        {
-            StartSession(session, SessionPosition.Primary(SessionPhase.Pending));
-        }
-    }
-
-    private void ForgetLandingContact(int id)
-    {
-        eraserJoinedLandings.Remove(id);
-        simultaneousLandings.Remove(id);
-    }
-
-    private void ResetLandingState( )
-    {
-        eraserJoinedLandings.Clear( );
-        simultaneousLandings.Clear( );
     }
 }

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 
 namespace InkCanvasNext;
 
@@ -10,18 +9,12 @@ public partial class InkCanvasNext
 {
     private static bool IsPalmGroupCandidate(InputSession session)
     {
-        if (session.Contacts.Count == 0 || session.AllowEraserOverlap)
+        if (session.Contacts.Count == 0 || session.Erase is { AllowOverlap: true })
         {
             return false;
         }
 
-        if (session.Position.Kind == BehaviorKind.Primary && session.Position.Phase == SessionPhase.Pending)
-        {
-            return true;
-        }
-
-        return session.Position.IsToolErase
-            && session.Erase is not { ToolMismatch: true };
+        return session.Position.State == SessionState.PrimaryPending || session.Position.IsToolErase;
     }
 
     private void FormPalmEraseGroups( )
@@ -52,20 +45,47 @@ public partial class InkCanvasNext
         {
             if (FingerCount(cluster) >= fingerTarget && AreSessionsNearSimultaneous(cluster))
             {
-                MergeToPalmSession(cluster);
+                SchedulePalmMerge(cluster);
                 continue;
             }
 
             remaining.AddRange(cluster);
         }
 
-        if (remaining.Count == 0 || !Snapshot.IsErase || FingerCount(remaining) < fingerTarget
-            || !AreSessionsNearSimultaneous(remaining))
+        if (remaining.Count > 0
+            && remaining[0].Tool.IsErase
+            && FingerCount(remaining) >= fingerTarget
+            && AreSessionsNearSimultaneous(remaining))
         {
-            return;
+            SchedulePalmMerge(remaining);
         }
 
-        MergeToPalmSession(remaining);
+        if (plan.Steps.Count > 0)
+        {
+            CommitPlan( );
+        }
+    }
+
+    private void SchedulePalmMerge(List<InputSession> cluster)
+    {
+        var target = cluster[0];
+        foreach (var session in cluster)
+        {
+            if (sessions.IndexOf(session) < sessions.IndexOf(target))
+            {
+                target = session;
+            }
+        }
+
+        foreach (var other in cluster)
+        {
+            if (!ReferenceEquals(other, target) && sessions.Contains(other))
+            {
+                plan.Add(other, EdgeId.MergeSource, target: target);
+            }
+        }
+
+        plan.Add(target, EdgeId.MergeToPalm);
     }
 
     private bool CanJoinPalmBatch(InputSession session)
@@ -181,69 +201,6 @@ public partial class InkCanvasNext
         return false;
     }
 
-    private void MergeToPalmSession(List<InputSession> cluster)
-    {
-        var target = cluster[0];
-        foreach (var session in cluster)
-        {
-            if (sessions.IndexOf(session) < sessions.IndexOf(target))
-            {
-                target = session;
-            }
-        }
-
-        foreach (var other in cluster)
-        {
-            if (!ReferenceEquals(other, target) && sessions.Contains(other))
-            {
-                MergeAreaEraserSessions(target, other);
-            }
-        }
-
-        target.AllowEraserOverlap = true;
-        ApplyTarget(target, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
-    }
-
-    private void MergeAreaEraserSessions(InputSession target, InputSession other)
-    {
-        foreach (var (id, contact) in other.Contacts.ToArray( ))
-        {
-            sessions.DetachPointer(other, id);
-            sessions.AttachPointer(target, id, contact);
-        }
-
-        MergeEraseBatch(target, other);
-        if (other.Erase is { AreaEraseUsed: true } && target.Erase is { } targetErase)
-        {
-            targetErase.AreaEraseUsed = true;
-        }
-
-        ReleaseStrokeEraser(other);
-        ReleaseSessionEraser(other);
-        Transition(other, null);
-
-        if (target.Position.Kind == BehaviorKind.Erase && target.Erase is not null)
-        {
-            var source = target.Position.IsPalmErase || HasPalmContact(target)
-                ? EraseSource.Palm
-                : target.Position.Source ?? EraseSource.Tool;
-            ApplyTarget(target, SessionPosition.Erase(SessionPhase.Active, source));
-        }
-    }
-
-    private static bool HasPalmContact(InputSession session)
-    {
-        foreach (var contact in session.Contacts.Values)
-        {
-            if (contact.IsPalm)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     // 进入 Erase 时的多触点分组：按落下顺序逐个并入已有组或新建组
     private void GroupSessionErasers(InputSession session)
     {
@@ -257,7 +214,7 @@ public partial class InkCanvasNext
         var groups = new List<(List<int> Ids, OrderedDictionary<int, TouchContact> Contacts)>( );
         foreach (var (id, contact) in session.Contacts)
         {
-            var candidate = ResolveCandidateCircle(id, contact);
+            var candidate = ResolveCandidateCircle(contact);
             var threshold = Math.Max(options.EraserJoinDistance, candidate.Radius);
             var best = -1;
             var bestDistance = double.MaxValue;
@@ -297,7 +254,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        var source = session.Position.Source ?? EraseSource.Tool;
+        var splitTo = session.Position.IsPalmErase ? SessionState.ErasePalmActive : SessionState.AreaEraseActive;
         for (var i = 1; i < groups.Count; i++)
         {
             var newSession = new InputSession( );
@@ -310,7 +267,7 @@ public partial class InkCanvasNext
 
             if (newSession.Contacts.Count > 0)
             {
-                StartSession(newSession, SessionPosition.Erase(SessionPhase.Active, source));
+                CreateSession(newSession, EdgeId.SplitEraserGroup, session.Tool, splitTo);
             }
         }
     }

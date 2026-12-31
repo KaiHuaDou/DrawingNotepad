@@ -312,7 +312,7 @@ public class ShapeGestureTests
     }
 
     [Fact]
-    public void ShapeLine_SecondFinger_TakesOverGesture_NoStroke( )
+    public void ShapeLine_SecondFinger_StartsSecondShape_NoView( )
     {
         StaTest.Run(( ) =>
         {
@@ -320,11 +320,15 @@ public class ShapeGestureTests
             host.Shape = ShapeKind.Line;
 
             var a = host.Device( );
+            var b = host.Device( );
+            var secondPoint = TestPoints.CloseTo(host, P1);
             a.Down(host.Target, P1);
-            host.Device( ).Down(host.Target, TestPoints.CloseTo(host, P1));
-            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            b.Down(host.Target, secondPoint);
+            Assert.False(SessionAssert.ViewTransform(host.Canvas));
+            Assert.Equal(2, host.Canvas.CaptureDebugSnapshot( ).Sessions.Length);
 
             a.Up(host.Target, P1);
+            b.Up(host.Target, secondPoint);
             Assert.Empty(host.Canvas.Strokes);
         });
     }

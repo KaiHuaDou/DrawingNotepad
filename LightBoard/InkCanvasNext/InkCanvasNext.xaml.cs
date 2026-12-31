@@ -220,26 +220,25 @@ public partial class InkCanvasNext : UserControl
     {
         if (HasSession)
         {
-            // 手势接管期间切换工具：放弃进行中的形状，避免抬手时把过时形状提交；
-            // 橡皮反馈平时只在触摸尾声刷新，工具变化必须立即按新判定隐藏
+            // 手势接管期间切换工具：放弃进行中的形状，工具擦会话结算并释放橡皮
             CancelShapes( );
-            foreach (var session in sessions.Snapshot( ))
+            if (Snapshot.Stamp == StampAction.None)
             {
-                if (!session.Position.IsToolErase)
+                foreach (var session in sessions.Snapshot( ))
                 {
-                    continue;
+                    session.ClearStampArmed( );
                 }
+            }
 
-                var mismatch = mode is not (InkCanvasNextMode.EraseArea or InkCanvasNextMode.EraseStroke);
-                if (session.Erase is { } erase)
+            var nonErase = mode is not (InkCanvasNextMode.EraseArea or InkCanvasNextMode.EraseStroke);
+            if (nonErase)
+            {
+                foreach (var session in sessions.Snapshot( ))
                 {
-                    erase.ToolMismatch = mismatch;
-                }
-
-                if (mismatch && session.Eraser is not null)
-                {
-                    EndEraserCycle(session);
-                    ReleaseSessionEraser(session);
+                    if (session.Position.IsToolErase)
+                    {
+                        ApplyEdge(session, EdgeId.ToolChanged);
+                    }
                 }
             }
 

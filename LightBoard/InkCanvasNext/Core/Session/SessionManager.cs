@@ -140,7 +140,7 @@ internal sealed class SessionManager
     {
         foreach (var session in sessions)
         {
-            if (session.Position.Kind == BehaviorKind.Primary && session.Primary is { StampArmed: true })
+            if (session.Position.Kind == BehaviorKind.Primary && session.HasArmedStamp)
             {
                 return true;
             }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -43,22 +43,68 @@ internal enum ResourceClaim : byte
     InkWrite = 4
 }
 
+internal enum SessionState : byte
+{
+    None,
+    PrimaryPending,
+    PrimaryActive,
+    LineErasePending,
+    LineEraseActive,
+    AreaErasePending,
+    AreaEraseActive,
+    ErasePalmActive,
+    View,
+    Selection
+}
+
 /// <summary>
-/// 会话位置：行为类型 + 阶段 + 擦除来源；Source 仅在 Erase 位置有值
+/// 会话位置：名义状态加派生行为、阶段与擦除来源
 /// </summary>
 internal readonly record struct SessionPosition
 {
-    internal BehaviorKind Kind { get; private init; }
+    internal SessionState State { get; }
 
-    internal SessionPhase Phase { get; private init; }
+    internal SessionPosition(SessionState state)
+    {
+        State = state;
+    }
 
-    internal EraseSource? Source { get; private init; }
+    internal BehaviorKind Kind => State switch
+    {
+        SessionState.PrimaryPending or SessionState.PrimaryActive => BehaviorKind.Primary,
+        SessionState.LineErasePending or SessionState.LineEraseActive
+            or SessionState.AreaErasePending or SessionState.AreaEraseActive
+            or SessionState.ErasePalmActive => BehaviorKind.Erase,
+        SessionState.View => BehaviorKind.ViewTransform,
+        SessionState.Selection => BehaviorKind.SelectionTransform,
+        _ => default,
+    };
 
-    internal bool IsPalmErase => Kind == BehaviorKind.Erase && Source == EraseSource.Palm;
+    internal SessionPhase Phase => State is SessionState.PrimaryPending
+        or SessionState.LineErasePending or SessionState.AreaErasePending
+        ? SessionPhase.Pending
+        : SessionPhase.Active;
 
-    internal bool IsToolErase => Kind == BehaviorKind.Erase && Source == EraseSource.Tool;
+    internal EraseSource? Source => State switch
+    {
+        SessionState.LineErasePending or SessionState.LineEraseActive
+            or SessionState.AreaErasePending or SessionState.AreaEraseActive => EraseSource.Tool,
+        SessionState.ErasePalmActive => EraseSource.Palm,
+        _ => null,
+    };
 
-    internal bool AreaEraseHost => Kind == BehaviorKind.Primary || IsToolErase;
+    internal bool IsPalmErase => State == SessionState.ErasePalmActive;
+
+    internal bool IsLineErase => State is SessionState.LineErasePending or SessionState.LineEraseActive;
+
+    internal bool IsAreaErase => State is SessionState.AreaErasePending or SessionState.AreaEraseActive;
+
+    internal bool IsToolErase => IsLineErase || IsAreaErase;
+
+    internal bool IsPending => State is SessionState.PrimaryPending
+        or SessionState.LineErasePending or SessionState.AreaErasePending;
+
+    internal bool AreaEraseHost => Kind == BehaviorKind.Primary || IsAreaErase;
 
     internal ResourceClaim Claim => Kind switch
     {
@@ -68,26 +114,15 @@ internal readonly record struct SessionPosition
         _ => ResourceClaim.None,
     };
 
-    internal static SessionPosition Primary(SessionPhase phase)
-    {
-        return new( ) { Kind = BehaviorKind.Primary, Phase = phase };
-    }
-
-    internal static SessionPosition Erase(SessionPhase phase, EraseSource source)
-    {
-        return new( ) { Kind = BehaviorKind.Erase, Phase = phase, Source = source };
-    }
-
-    internal static SessionPosition ViewActive { get; } =
-        new( ) { Kind = BehaviorKind.ViewTransform, Phase = SessionPhase.Active };
-
-    internal static SessionPosition SelectionActive { get; } =
-        new( ) { Kind = BehaviorKind.SelectionTransform, Phase = SessionPhase.Active };
 }
 
 internal sealed partial class InputSession
 {
     internal SessionPosition Position { get; set; }
+
+    internal ToolSnapshot Tool { get; set; }
+
+    internal bool ReadOnly { get; set; }
 
     internal BehaviorKind Kind => Position.Kind;
 
@@ -98,6 +133,11 @@ internal sealed partial class InputSession
         OverridesEditing: OverridesEditing,
         PalmErase: Position.IsPalmErase,
         AreaEraseHost: AreaEraseHost);
+
+    internal bool HandlesEvent
+        => BlocksNativeInput
+        || UsesEraserCycle(this)
+        || (!ReadOnly && Tool.IsStamp && Kind == BehaviorKind.Primary);
 
     internal bool BlocksNativeInput
         => Position.Kind == BehaviorKind.ViewTransform
@@ -146,8 +186,6 @@ internal sealed partial class InputSession
     internal Eraser? Eraser { get; set; }
 
     internal StrokeEraser? StrokeEraser { get; set; }
-
-    internal bool AllowEraserOverlap { get; set; }
 
     internal void AddPointer(int id, TouchContact contact)
     {
@@ -285,6 +323,43 @@ internal sealed partial class InputSession
         Primary = null;
         Erase = null;
         View = null;
+    }
+
+    internal bool HasArmedStamp
+    {
+        get
+        {
+            foreach (var pointer in Pointers.Values)
+            {
+                if (pointer.StampArmed)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    internal static bool UsesEraserCycle(InputSession? session)
+    {
+        return session is not null && (session.Position.IsPalmErase || session.Position.IsAreaErase);
+    }
+
+    internal void ArmStamp( )
+    {
+        foreach (var pointer in Pointers.Values)
+        {
+            pointer.StampArmed = true;
+        }
+    }
+
+    internal void ClearStampArmed( )
+    {
+        foreach (var pointer in Pointers.Values)
+        {
+            pointer.StampArmed = false;
+        }
     }
 
     internal void CaptureAll(UIElement canvas)

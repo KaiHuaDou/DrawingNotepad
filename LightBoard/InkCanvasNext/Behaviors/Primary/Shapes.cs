@@ -14,16 +14,16 @@ public partial class InkCanvasNext
 {
     private SolidColorBrush? shapeBrush;
     private Color shapeBrushColor;
-    private readonly List<Polyline> shapePreviews = [];
+    private readonly Dictionary<ShapeDraft, List<Polyline>> shapePreviews = [];
 
-    private void StartShape(PrimaryState primary, int pointerId, Point point)
+    private void StartShape(InputSession session, PrimaryState primary, int pointerId, Point point)
     {
         var shape = new ShapeDraft
         {
             PointerId = pointerId,
             Start = point,
             End = point,
-            Kind = Snapshot.ShapeKind
+            Kind = session.Tool.ShapeKind
         };
 
         primary.Shape = shape;
@@ -49,7 +49,7 @@ public partial class InkCanvasNext
         }
 
         primary.Shape = null;
-        HideShapePreviews( );
+        HideShapePreview(shape);
 
         if (Distance(shape.Start, shape.End) < ShapeCommitMinDistance)
         {
@@ -80,32 +80,45 @@ public partial class InkCanvasNext
 
     private void CancelShape(InputSession session)
     {
-        if (session.Primary is { } primary)
+        if (session.Primary is { Shape: { } shape } primary)
         {
             primary.Shape = null;
+            HideShapePreview(shape);
         }
-
-        HideShapePreviews( );
     }
 
     private void CancelShapes( )
     {
         foreach (var session in sessions.All)
         {
-            if (session.Primary is { Shape: not null } primary)
+            if (session.Primary is { Shape: { } shape } primary)
             {
                 primary.Shape = null;
+                HideShapePreview(shape);
             }
         }
 
-        HideShapePreviews( );
+        foreach (var previews in shapePreviews.Values)
+        {
+            foreach (var polyline in previews)
+            {
+                ShapePreviewLayer.Children.Remove(polyline);
+            }
+        }
+
+        shapePreviews.Clear( );
     }
 
-    private void HideShapePreviews( )
+    private void HideShapePreview(ShapeDraft shape)
     {
-        foreach (var polyline in shapePreviews)
+        if (!shapePreviews.Remove(shape, out var previews))
         {
-            polyline.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        foreach (var polyline in previews)
+        {
+            ShapePreviewLayer.Children.Remove(polyline);
         }
     }
 
@@ -119,7 +132,13 @@ public partial class InkCanvasNext
             ? new DoubleCollection([ShapeDashLength / thickness, ShapeDashGap / thickness])
             : null;
 
-        while (shapePreviews.Count < paths.Length)
+        if (!shapePreviews.TryGetValue(shape, out var previews))
+        {
+            previews = [];
+            shapePreviews[shape] = previews;
+        }
+
+        while (previews.Count < paths.Length)
         {
             var polyline = new Polyline
             {
@@ -128,13 +147,13 @@ public partial class InkCanvasNext
                 StrokeEndLineCap = PenLineCap.Round,
                 StrokeDashCap = PenLineCap.Round
             };
-            shapePreviews.Add(polyline);
+            previews.Add(polyline);
             ShapePreviewLayer.Children.Add(polyline);
         }
 
-        for (var i = 0; i < shapePreviews.Count; i++)
+        for (var i = 0; i < previews.Count; i++)
         {
-            var polyline = shapePreviews[i];
+            var polyline = previews[i];
             if (i >= paths.Length)
             {
                 polyline.Visibility = Visibility.Collapsed;

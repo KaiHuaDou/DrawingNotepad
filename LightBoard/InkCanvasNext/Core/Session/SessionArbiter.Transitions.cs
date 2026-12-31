@@ -1,100 +1,133 @@
-using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
-
 namespace InkCanvasNext;
 
 public partial class InkCanvasNext
 {
+    private readonly TransitionPlan plan = new( );
+
     /// <summary>
-    /// 创建并进入一个新会话；调用前 session 已带好初始指针/联系人且尚未加入管理器
+    /// 创建并进入一个新会话；会话须已带好初始指针且尚未加入管理器
     /// </summary>
-    private void StartSession(InputSession session, SessionPosition target)
+    private void CreateSession(
+        InputSession session,
+        EdgeId edge,
+        ToolSnapshot tool,
+        SessionState? to = null,
+        bool allowOverlap = false)
     {
-        session.Position = target;
-        session.Primary = target.Kind == BehaviorKind.Primary ? new PrimaryState( ) : null;
-        session.Erase = target.Kind == BehaviorKind.Erase ? new EraseState( ) : null;
-        session.View = target.Kind == BehaviorKind.ViewTransform ? new ViewTransformState( ) : null;
+        session.Tool = tool;
+        var def = EdgeTable.Find(edge, SessionState.None, to);
+        EnterSession(session, def, new SessionPosition(def.To), allowOverlap);
+    }
+
+    private void CommitPlan( )
+    {
+        for (var i = 0; i < plan.Steps.Count; i++)
+        {
+            var step = plan.Steps[i];
+            if (step.Session.Position.State == SessionState.None || sessions.Contains(step.Session))
+            {
+                ApplyEdge(
+                    step.Session,
+                    EdgeTable.Find(step.Edge, step.Session.Position.State, step.To),
+                    step.Target);
+            }
+        }
+
+        plan.Clear( );
+    }
+
+    private void ApplyEdge(InputSession session, EdgeId edge, InputSession? mergeTarget = null)
+    {
+        var def = EdgeTable.Find(edge, session.Position.State);
+        ApplyEdge(session, def, mergeTarget);
+    }
+
+    private void ApplyEdge(InputSession session, EdgeDef def, InputSession? mergeTarget = null)
+    {
+        var fromState = session.Position.State;
+        var to = new SessionPosition(def.To);
+
+        if (fromState == SessionState.None)
+        {
+            EnterSession(session, def, to);
+            return;
+        }
+
+        var from = session.Position;
+        if (from.State == def.To)
+        {
+            return;
+        }
+
+        if (def.To == SessionState.None)
+        {
+            ExitSession(session, def, from, mergeTarget);
+            return;
+        }
+
+        TransitionSession(session, def, from, to);
+    }
+
+    private void EnterSession(InputSession session, EdgeDef def, SessionPosition to, bool allowOverlap = false)
+    {
+        session.Position = to;
+        AllocateSlots(session, to, sameBehavior: false);
+        if (allowOverlap && session.Erase is { } erase)
+        {
+            erase.AllowOverlap = true;
+        }
 
         sessions.Add(session);
-
-        EnterSlots(
-            null,
-            target,
-            false,
-            session,
-            session.Primary,
-            session.Erase,
-            session.View);
+        EnterSlots(null, to, def.Id, session);
+        if (def.Id == EdgeId.CreateSelection)
+        {
+            EnterCollaboration(session);
+        }
 
         GroupSessionErasers(session);
     }
 
-    private void Transition(InputSession session, SessionPosition? to)
+    private void ExitSession(InputSession session, EdgeDef def, SessionPosition from, InputSession? mergeTarget)
     {
-        var from = session.Position;
+        var lastSession = sessions.Count == 1;
+        var hadOverride = session.OverridesEditing;
 
-        if (to is null)
+        if (mergeTarget is not null && def.Id == EdgeId.MergeSource)
         {
-            var lastSession = sessions.Count == 1;
-            var hadOverride = session.OverridesEditing;
-
-            ExitSlots(session, null, multiEntry: false);
-            ReleaseSessionResources(session);
-            ReleaseCoordinationGroup(session);
-            sessions.Remove(session);
-
-            if (lastSession)
-            {
-                ApplyIdleMode(DrawingAttributes.Mode);
-
-                // 手势期间不补余量也不刷新提示，全部会话结束时统一结算平移、补一屏余量并刷新一次
-                ApplyView(CurrentView.Shifted(ApplyPendingRebase( )));
-                UpdateEdgeHints( );
-            }
-            else if (hadOverride && !sessions.AnyOverridesEditing( ))
-            {
-                ApplyIdleMode(DrawingAttributes.Mode, cancelShapes: false);
-            }
-
-            return;
+            MergeSourceInto(mergeTarget, session);
         }
 
-        var target = to.Value;
-        if (from == target)
+        ExitSlots(session, def, from, null);
+        ReleaseSessionResources(session);
+        ReleaseCoordinationGroup(session);
+        sessions.Remove(session);
+
+        if (lastSession)
         {
-            return;
+            ApplyIdleMode(DrawingAttributes.Mode);
+
+            // 手势期间不补余量也不刷新提示，全部会话结束时统一结算平移、补一屏余量并刷新一次
+            ApplyView(CurrentView.Shifted(ApplyPendingRebase( )));
+            UpdateEdgeHints( );
         }
+        else if (hadOverride && !sessions.AnyOverridesEditing( ))
+        {
+            ApplyIdleMode(DrawingAttributes.Mode, cancelShapes: false);
+        }
+    }
 
-        Debug.Assert(target.Claim != ResourceClaim.None);
-
+    private void TransitionSession(InputSession session, EdgeDef def, SessionPosition from, SessionPosition to)
+    {
         var wasOverride = session.OverridesEditing;
-        var multiEntry = session.IsPrimaryMultiEntry(target);
 
-        if (target.Kind == BehaviorKind.ViewTransform)
+        if (to.State == SessionState.View)
         {
             EndOtherSessions(session);
         }
 
-        ExitSlots(session, target, multiEntry);
+        ExitSlots(session, def, from, to);
 
-        var sameBehavior = from.Kind == target.Kind;
-        PrimaryState? primary = null;
-        EraseState? erase = null;
-        ViewTransformState? view = null;
-
-        if (target.Kind == BehaviorKind.Primary)
-        {
-            primary = (sameBehavior ? session.Primary : null) ?? new PrimaryState( );
-        }
-        else if (target.Kind == BehaviorKind.Erase)
-        {
-            erase = (sameBehavior ? session.Erase : null) ?? new EraseState( );
-        }
-        else if (target.Kind == BehaviorKind.ViewTransform)
-        {
-            view = (sameBehavior ? session.View : null) ?? new ViewTransformState( );
-        }
+        var sameBehavior = from.Kind == to.Kind;
 
         if (!sameBehavior)
         {
@@ -106,28 +139,19 @@ public partial class InkCanvasNext
         }
 
         // 先写入新位置与新行为状态：EnterSlots 及其回调统一观察到迁移后的会话状态
-        session.Position = target;
-        sessions.UpdatePosition(session, from, target);
-        session.Primary = primary;
-        session.Erase = erase;
-        session.View = view;
+        AllocateSlots(session, to, sameBehavior);
+        session.Position = to;
+        sessions.UpdatePosition(session, from, to);
 
-        if (target.Kind == BehaviorKind.ViewTransform)
+        if (to.Kind == BehaviorKind.ViewTransform)
         {
             EnterCollaboration(session);
         }
 
-        EnterSlots(
-            from,
-            target,
-            multiEntry,
-            session,
-            primary,
-            erase,
-            view);
+        EnterSlots(from, to, def.Id, session);
 
-        if (target.Kind == BehaviorKind.Erase
-            && target.Phase == SessionPhase.Active
+        if (to.Kind == BehaviorKind.Erase
+            && to.Phase == SessionPhase.Active
             && from.Kind != BehaviorKind.Erase)
         {
             GroupSessionErasers(session);
@@ -139,6 +163,19 @@ public partial class InkCanvasNext
         }
     }
 
+    private static void AllocateSlots(InputSession session, SessionPosition to, bool sameBehavior)
+    {
+        session.Primary = to.Kind == BehaviorKind.Primary
+            ? (sameBehavior ? session.Primary : null) ?? new PrimaryState( )
+            : null;
+        session.Erase = to.Kind == BehaviorKind.Erase
+            ? (sameBehavior ? session.Erase : null) ?? new EraseState( )
+            : null;
+        session.View = to.Kind == BehaviorKind.ViewTransform
+            ? (sameBehavior ? session.View : null) ?? new ViewTransformState( )
+            : null;
+    }
+
     /// <summary>
     /// 视口变换激活前结束其余会话，保证该会话独占输入
     /// </summary>
@@ -148,7 +185,7 @@ public partial class InkCanvasNext
         {
             if (!ReferenceEquals(other, keep) && sessions.Contains(other))
             {
-                Transition(other, null);
+                ApplyEdge(other, EdgeId.ExclusiveExit);
             }
         }
     }
@@ -161,207 +198,5 @@ public partial class InkCanvasNext
         }
 
         session.ClearBehaviorState( );
-    }
-
-    private void ExitSlots(
-        InputSession from,
-        SessionPosition? to,
-        bool multiEntry)
-    {
-        if (from.Position.IsToolErase && (to?.IsToolErase != true))
-        {
-            ReleaseStrokeEraser(from);
-        }
-
-        if (from.Position.Kind == BehaviorKind.Primary && from.Primary is { CustomPipeline: true })
-        {
-            from.EndPrimaryPointers(InkHost.Strokes);
-        }
-
-        if (from.Position.Kind == BehaviorKind.SelectionTransform)
-        {
-            // 套索被手势接管时放弃路径，保留进入前的选区
-            if (to is not null && IsPathGesture)
-            {
-                ResetSelectionGesture( );
-                selectionVisual.ClearLasso( );
-            }
-
-            EndSelectionTouch( );
-        }
-
-        // 擦除周期先于编辑模式恢复结算：周期结束的回调可能换工具，恢复须按新工具执行
-        var fromCycle = Snapshot.UsesEraserCycle(from);
-        var toCycle = to is not null && Snapshot.UsesEraserCycle(to.Value);
-        if (fromCycle && !toCycle)
-        {
-            EndEraserCycle(from);
-        }
-
-        if (from.Position.IsPalmErase && from.Position.Phase == SessionPhase.Active)
-        {
-            from.ResetPalmEraseLifetime( );
-        }
-
-        if (to is null)
-        {
-            ReleaseAll(from);
-        }
-
-        if (from.Position.Kind == BehaviorKind.Primary
-            && (to is null || to.Value.Kind != BehaviorKind.Primary))
-        {
-            from.ClearPrimarySamples( );
-        }
-
-        if (from.Position.Kind == BehaviorKind.Primary
-            && from.Primary is { } leaving
-            && (to is null || to.Value.Kind != BehaviorKind.Primary))
-        {
-            if (leaving.Shape is not null)
-            {
-                CancelShape(from);
-            }
-
-            var ids = from.SnapshotPointerIds( );
-            if (from.Position.Phase == SessionPhase.Pending && to is not null)
-            {
-                Laser.CancelActive(ids);
-            }
-            else
-            {
-                Laser.EndActive(ids);
-            }
-
-            leaving.StampArmed = false;
-        }
-    }
-
-    private void EnterSlots(
-        SessionPosition? from,
-        SessionPosition to,
-        bool multiEntry,
-        InputSession session,
-        PrimaryState? primary,
-        EraseState? erase,
-        ViewTransformState? view)
-    {
-        if (from is null
-            && to.Kind == BehaviorKind.Primary
-            && to.Phase == SessionPhase.Pending
-            && Snapshot.IsStamp
-            && primary is not null)
-        {
-            primary.StampArmed = true;
-        }
-
-        if (to.Phase == SessionPhase.Pending
-            && to.Kind is BehaviorKind.Primary or BehaviorKind.Erase
-            && Snapshot.WantsPreemptiveCapture)
-        {
-            session.CaptureAll(InkHost);
-        }
-
-        var fromPosition = from.GetValueOrDefault( );
-        var activation = (from is not null
-                && fromPosition.Kind == BehaviorKind.Primary && fromPosition.Phase == SessionPhase.Pending
-                && to.Kind == BehaviorKind.Primary && to.Phase == SessionPhase.Active)
-            || (from is not null
-                && fromPosition.Kind == BehaviorKind.Erase && fromPosition.Phase == SessionPhase.Pending
-                && fromPosition.Source == EraseSource.Tool
-                && to.Kind == BehaviorKind.Erase && to.Phase == SessionPhase.Active && to.Source == EraseSource.Tool);
-        if (activation && Snapshot.WantsPreemptiveCapture)
-        {
-            session.CaptureAll(InkHost);
-        }
-
-        switch (to.Kind)
-        {
-            case BehaviorKind.SelectionTransform:
-                session.CaptureAll(InkHost);
-                BeginSelectionTouch( );
-                break;
-
-            case BehaviorKind.ViewTransform:
-                if (from is null || fromPosition.Kind != BehaviorKind.ViewTransform)
-                {
-                    ReleaseAll(session);
-                    session.CaptureAll(InkHost);
-
-                    view?.PanDisplacement = default;
-
-                    // 手势开始补一屏余量，左/上已有空闲期补足的余量，这里只补右/下
-                    ApplyView(CurrentView, prefetchLeftTop: false);
-                }
-
-                if (view is not null)
-                {
-                    InitGesture(session, view);
-                }
-
-                break;
-
-            case BehaviorKind.Erase when to.Phase == SessionPhase.Active && to.Source == EraseSource.Palm:
-                session.BeginPalmEraseLifetime( );
-                ReleaseAll(session);
-                session.CaptureAll(InkHost);
-                break;
-
-            case BehaviorKind.Primary when to.Phase == SessionPhase.Active && multiEntry && primary is not null:
-                EnterCustomPrimaryPipeline(session, primary);
-                break;
-
-            case BehaviorKind.Primary when to.Phase == SessionPhase.Active && activation && primary is not null:
-                // 墨迹主操作进入自绘笔画输出；形状、图章与激光各有自己的输出
-                if (Snapshot.IsInk && !primary.CustomPipeline)
-                {
-                    EnterCustomPrimaryPipeline(session, primary);
-                }
-
-                break;
-        }
-    }
-
-    private void JoinPrimaryPointer(
-        InputSession session,
-        PrimaryState primary,
-        int touchId,
-        Point canvasPoint,
-        bool usesDevicePressure)
-    {
-        if (Snapshot.IsShape || Snapshot.IsStamp)
-        {
-            if (Snapshot.IsStamp)
-            {
-                primary.StampArmed = false;
-            }
-
-            return;
-        }
-
-        if (Snapshot.IsLaser)
-        {
-            if (!Laser.HasCurrent(touchId))
-            {
-                Laser.Start(touchId, PenAttributes, canvasPoint);
-            }
-
-            primary.CustomPipeline = true;
-            return;
-        }
-
-        if (!Snapshot.AllowsMultiDraw)
-        {
-            return;
-        }
-
-        if (!primary.CustomPipeline)
-        {
-            EnterCustomPrimaryPipeline(session, primary);
-        }
-        else if (!session.TryGetPointer(touchId, out var pointer) || pointer.Primary?.Stroke is null)
-        {
-            StartPrimaryStroke(session, touchId, canvasPoint, usesDevicePressure);
-        }
     }
 }

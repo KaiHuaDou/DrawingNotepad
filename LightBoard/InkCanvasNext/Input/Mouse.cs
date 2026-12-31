@@ -42,6 +42,8 @@ public partial class InkCanvasNext
 {
     internal SyntheticTouchDevice MousePointer { get; }
 
+    private bool mouseCaptured;
+
     private void CanvasPreviewMouseDown(object o, MouseButtonEventArgs e)
     {
         CancelEdgeScroll( );
@@ -90,12 +92,8 @@ public partial class InkCanvasNext
 
         MousePointer.Down(position);
         e.Handled = true;
+        mouseCaptured = Mouse.LeftButton == MouseButtonState.Pressed && InkHost.CaptureMouse( );
 
-        // 选区沿用拖出窗口继续的既定行为
-        if (Snapshot.IsSelect)
-        {
-            InkHost.CaptureMouse( );
-        }
     }
 
     private void CanvasPreviewMouseMove(object o, MouseEventArgs e)
@@ -124,6 +122,7 @@ public partial class InkCanvasNext
 
         MousePointer.Up(e.GetPosition(this));
         arbiter.End(InputKind.Mouse);
+        mouseCaptured = false;
 
         if (InkHost.IsMouseCaptured)
         {
@@ -135,11 +134,12 @@ public partial class InkCanvasNext
 
     private void CanvasLostMouseCapture(object o, MouseEventArgs e)
     {
-        if (!arbiter.MouseDown)
+        if (!mouseCaptured || !arbiter.MouseDown)
         {
             return;
         }
 
+        mouseCaptured = false;
         arbiter.End(InputKind.Mouse);
 
         if (MousePointer.IsDown)
@@ -212,9 +212,9 @@ public partial class InkCanvasNext
     /// <summary>
     /// 当前图章是否有可写入对象：克隆要求有选区，粘贴要求剪贴板含墨迹
     /// </summary>
-    private bool HasStampTarget( )
+    private bool HasStampTarget(ToolSnapshot tool)
     {
-        return Snapshot.Stamp switch
+        return tool.Stamp switch
         {
             StampAction.Clone => HasSelection,
             StampAction.Paste => CanPaste,
@@ -223,24 +223,31 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 在指定位置落章，返回是否处于盖章模式
+    /// 在指定位置落章，返回是否成功落章
     /// </summary>
-    private bool TryStamp(Point point)
+    private bool TryStamp(ToolSnapshot tool, Point point)
     {
-        if (!Snapshot.IsStamp)
+        if (!tool.IsStamp)
         {
             return false;
         }
 
-        if (Snapshot.Stamp == StampAction.Clone)
+        if (tool.Stamp == StampAction.Clone)
         {
+            if (!HasSelection)
+            {
+                return false;
+            }
+
             StampCloneAt(point);
-        }
-        else if (Snapshot.Stamp == StampAction.Paste)
-        {
-            StampPasteAt(point);
+            return true;
         }
 
-        return true;
+        if (tool.Stamp == StampAction.Paste)
+        {
+            return StampPasteAt(point);
+        }
+
+        return false;
     }
 }

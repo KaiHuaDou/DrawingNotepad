@@ -55,35 +55,24 @@ public partial class InkCanvasNext
         return new(center, diameter / 2);
     }
 
-    private EraserCircle ResolveCandidateCircle(int id, TouchContact contact)
+    private EraserCircle ResolveCandidateCircle(TouchContact contact)
     {
         var contacts = new OrderedDictionary<int, TouchContact>
         {
-            [id] = contact
+            [0] = contact
         };
         return ResolveEraserCircle(contacts, null);
     }
 
-    private bool IsAreaEraserSession(InputSession session)
+    private static bool IsAreaEraserSession(InputSession session)
     {
-        if (session.Position.Kind != BehaviorKind.Erase || session.Contacts.Count == 0)
-        {
-            return false;
-        }
-
-        if (session.Position.IsPalmErase)
-        {
-            return true;
-        }
-
-        return session.Position.IsToolErase
-            && Snapshot.Mode == InkCanvasNextMode.EraseArea
-            && session.Erase is not { ToolMismatch: true };
+        return session.Contacts.Count > 0
+            && (session.Position.IsPalmErase || session.Position.IsAreaErase);
     }
 
     private InputSession? FindAreaEraserTarget(int id, TouchContact contact)
     {
-        var candidate = ResolveCandidateCircle(id, contact);
+        var candidate = ResolveCandidateCircle(contact);
         var threshold = Math.Max(options.EraserJoinDistance, candidate.Radius);
         var bestDistance = double.MaxValue;
         InputSession? best = null;
