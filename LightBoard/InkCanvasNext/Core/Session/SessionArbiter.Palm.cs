@@ -84,7 +84,7 @@ public partial class InkCanvasNext
         {
             for (var j = i + 1; j < positions.Count; j++)
             {
-                if (Geometry.Distance2(positions[i], positions[j]) > limit)
+                if (Geometry2D.Distance2(positions[i], positions[j]) > limit)
                 {
                     return false;
                 }

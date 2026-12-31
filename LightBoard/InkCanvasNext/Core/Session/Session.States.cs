@@ -117,7 +117,7 @@ internal sealed class EraseState
 
                 foreach (var member in PalmCluster)
                 {
-                    if (Geometry.Distance2(member.Position, contact.Position) > mergeDistance2)
+                    if (Geometry2D.Distance2(member.Position, contact.Position) > mergeDistance2)
                     {
                         continue;
                     }

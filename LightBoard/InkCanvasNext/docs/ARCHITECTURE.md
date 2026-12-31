@@ -39,21 +39,21 @@ Preview 输入
 | --- | --- |
 | `InkCanvasNext.xaml` / `.xaml.cs` | 外层视觉树、`InkHost` 创建与事件订阅、工具属性应用、文档背景页 |
 | `InkCanvasNext.Properties.cs` | 依赖属性、公开属性与公开事件声明 |
-| `Core/Session.cs` | `BehaviorKind`、`SessionPhase`、`EraseSource`、`ViewLockKind`、`ResourceClaim`、`SessionPosition`、`InputSession` 与各行为状态 |
-| `Core/SessionManager.cs` | 会话集合、指针归属 `owners`、`ViewOwner` / `SelectionOwner` 独占槽、`AttachPointer` / `DetachPointer`、`Snapshot` |
-| `Core/SessionArbiter.cs` | `UpdateSessions`、`UpdateSession`、`ApplyTarget`、`FlushCurrent`、`DispatchMove`、`OnExternalViewChanged` |
-| `Core/SessionArbiter.Admission.cs` | `AdmitPointer`、图章入口、`AdmitActiveEraser`、分组查询、`StartTask`、`RoutePointerDown` |
-| `Core/SessionArbiter.Rules.cs` | 纯函数规则表：`ReconcilePending`、`ReconcilePrimary`、`ReconcileErase`、`ReconcileView`、`ReconcileSelection` |
-| `Core/SessionArbiter.Transitions.cs` | `StartSession`、`Transition`、`ExitSlots`、`EnterSlots`、`ReleaseBehaviorState`、`ReleaseSessionResources` |
-| `Core/Coordination.cs` | `CoordinationMode`、`CoordinationGroup`、`EraserCommitted`、`IsWithinCluster`、`EnterCollaboration`、`EnterEraserCommit`、`ResetCoordination` |
-| `Core/Traits.cs` | `ToolSnapshot`、`SessionTraits`、`UsesEraserCycle`、`HandlesEvent` |
-| `Core/Touches.cs` | 触点集合纯函数：计数、首指、主触点、最大距离、捏合点、包络圆、画布质心 |
+| `Core/Session/Session.cs` | `BehaviorKind`、`SessionPhase`、`EraseSource`、`ViewLockKind`、`ResourceClaim`、`SessionPosition`、`InputSession` 与各行为状态 |
+| `Core/Session/SessionManager.cs` | 会话集合、指针归属 `owners`、`ViewOwner` / `SelectionOwner` 独占槽、`AttachPointer` / `DetachPointer`、`Snapshot` |
+| `Core/Session/SessionArbiter.cs` | `UpdateSessions`、`UpdateSession`、`ApplyTarget`、`FlushCurrent`、`DispatchMove`、`OnExternalViewChanged` |
+| `Core/Session/SessionArbiter.Admission.cs` | `AdmitPointer`、图章入口、`AdmitActiveEraser`、分组查询、`StartTask`、`RoutePointerDown` |
+| `Core/Session/SessionArbiter.Rules.cs` | 纯函数规则表：`ReconcilePending`、`ReconcilePrimary`、`ReconcileErase`、`ReconcileView`、`ReconcileSelection` |
+| `Core/Session/SessionArbiter.Transitions.cs` | `StartSession`、`Transition`、`ExitSlots`、`EnterSlots`、`ReleaseBehaviorState`、`ReleaseSessionResources` |
+| `Core/Session/Coordination.cs` | `CoordinationMode`、`CoordinationGroup`、`EraserCommitted`、`IsWithinCluster`、`EnterCollaboration`、`EnterEraserCommit`、`ResetCoordination` |
+| `Core/Session/Traits.cs` | `ToolSnapshot`、`SessionTraits`、`UsesEraserCycle`、`HandlesEvent` |
+| `Input/Touches.cs` / `TouchContacts.cs` | 触点结构与集合纯函数：计数、首指、主触点、最大距离、捏合点、包络圆、画布质心 |
 | `Core/EditingMode.cs` | `PenInverted`、`ActiveEditingMode`、`ActiveEditingModeChanged` |
-| `Core/DrawingAttributesNext.cs` | 工具配置记录与归一化、当前笔触属性 `PenAttributes` 同步 |
+| `Core/Options/DrawingAttributesNext.cs` | 工具配置记录与归一化、当前笔触属性 `PenAttributes` 同步 |
 | `Core/DebugSnapshot.cs` | 全部会话、触点归属、输入、工具、视图与状态的调试快照 |
-| `Core/Options*.cs` / `Parameters.cs` / `EraserParameters.cs` / `TaperParameters.cs` / `PenParameters.cs` | 构造期选项、阈值与参数 |
+| `Core/Options/Options*.cs` / `Parameters.cs` / `EraserParameters.cs` / `PenParameters.cs` / `DrawingAttributesExtension.cs` | 构造期选项、阈值与参数 |
 | `Core/Modes.cs` | `InkCanvasNextMode`、`ShapeKind`、`StampAction`、`SelectionDragMode`、`MouseWheelAction` 公开枚举 |
-| `Core/Geometry.cs` | 距离、中点、角度与矩阵判断纯函数 |
+| `Core/Geometry2D.cs` | 距离、中点、角度与矩阵判断纯函数 `Geometry2D` |
 | `Core/RingBuffer.cs` | 历史环形缓冲 |
 | `Input/InputArbiter.cs` | 输入优先级与设备分类 |
 | `Input/Devices.cs` / `Devices.Tracking.cs` | 触摸 Preview 事件、触点事实表、捕获、上下移动跟踪、设备移除 |
@@ -81,13 +81,14 @@ Preview 输入
 | `View/EdgeScroll.cs` / `EdgeHint.cs` | 四侧热区、边缘提示状态与边缘滚动动画 |
 | `Rendering/StrokeVisual.cs` | 自绘活动笔画 `StrokeVisual` 与 `VisualCanvas` 图层容器 |
 | `Rendering/Taper.cs` | 笔锋参数与湿墨/干墨分段压力改写 `Apply`、`Effective`、点集复制 |
-| `Rendering/Rendering.cs` / `PreviewResult.cs` | 位图导出、PNG 导出、页面缩略图与预览结果 |
+| `Rendering/Export/StrokeExport.cs` / `PreviewResult.cs` | 位图导出、PNG 导出、页面缩略图与预览结果 |
 | `History/UndoRedo.cs` | 变化归并、撤销重做栈、`StrokesChanged` 监听、`HistorySnapshot` |
 | `History/UndoRedo.Erase.cs` | 每会话擦除批次与封口 |
 | `History/UndoRedo.Attribute.cs` | 选区属性变更记录 `AttributeChanges` |
 | `Strokes.cs` | 笔画集合公开操作、剪贴板、图章写入、选区构建 |
+| `StrokeClipboard.cs` / `StrokeCollectionPlacement.cs` | 重复笔画读写与笔画集合定位 |
 | `Operations.cs` | `InkCanvasOperation`、`InkCanvasOperationEventArgs`、`OperationCompleted` |
-| `Commands.cs` | 默认命令、键位、焦点与执行逻辑 |
+| `Commands/Commands.cs` | 默认命令、键位、焦点与执行逻辑 |
 | `Automation.cs` / `Extensibility.cs` | 自动化 Peer 与新笔画点集描述 |
 | `DebugVisual`（宿主侧） | 读取 `DebugSnapshot` 显示调试浮层 |
 
@@ -676,7 +677,7 @@ InkCanvasNext（UserControl）
 - `Taper`：`Effective(parameters, attributes)` 在 `Enabled` 且未忽略压力时返回参数；`Apply(stroke, taper)` 在收笔后改写末端压力；`CopyRange` 按索引范围复制 `StylusPointCollection`；`Tail` 计算尾部点数；
 - `TaperParameters.Wet` 仅控制湿墨阶段是否显示渐细；关闭后 `StrokeVisual` 报文视觉与尾部视觉按无笔锋绘制，`BuildStroke` 仍按 `Enabled` 应用末端渐细；
 - 设备压力可用时 `StartPrimaryStroke` 传入 `taper = null`，湿墨与干墨都按设备压力成形；
-- `StrokeCollectionExtension`（`Rendering/Rendering.cs`）：`Render`、`ExportPng`、`Preview`、`PreviewEmpty`、`ContentBounds`、`NaturalBounds`、`ImageBounds`；`PreviewResult` 保存缩略图位图与拟合信息；缩略图与导出可在后台线程调用。
+- `StrokeCollectionExtension`（`Rendering/Export/StrokeExport.cs`）：`Render`、`ExportPng`、`Preview`、`PreviewEmpty`、`ContentBounds`、`NaturalBounds`、`ImageBounds`；`PreviewResult` 保存缩略图位图与拟合信息；缩略图与导出可在后台线程调用。
 
 ## 9. 历史与撤销
 

@@ -3,7 +3,7 @@ using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
 
-// 对应：LightBoard/InkCanvasNext/StrokeVisual.cs
+// 对应：LightBoard/InkCanvasNext/Rendering/StrokeVisual.cs
 namespace InkCanvasNext.Tests;
 
 /// <summary>

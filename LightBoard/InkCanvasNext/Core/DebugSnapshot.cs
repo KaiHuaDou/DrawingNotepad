@@ -88,7 +88,7 @@ internal readonly record struct DebugSnapshot(
         }
 
         var (first, second) = session.Contacts.GetMajorTouches( );
-        var distance = first is { } a && second is { } b ? Geometry.Distance(a, b) : 0;
+        var distance = first is { } a && second is { } b ? Geometry2D.Distance(a, b) : 0;
         return new DebugViewSnapshot(
             view.LockKind,
             view.InitialScale,

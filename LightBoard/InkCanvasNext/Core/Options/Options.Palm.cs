@@ -10,6 +10,30 @@ namespace InkCanvasNext;
 public sealed partial record InkCanvasNextOptions
 {
     /// <summary>
+    /// 触点数量达到此值时掌擦，取值 4 或 5
+    /// </summary>
+    public int PalmEraseFingers
+    {
+        get;
+        init => field = Math.Clamp(value, PalmEraseFingersMin, PalmEraseFingersMax);
+    } = PalmEraseFingersDefault;
+
+    /// <summary>
+    /// 掌擦触点数下限
+    /// </summary>
+    public const int PalmEraseFingersMin = 4;
+
+    /// <summary>
+    /// 掌擦触点数上限
+    /// </summary>
+    public const int PalmEraseFingersMax = 5;
+
+    /// <summary>
+    /// 掌擦触点数默认值
+    /// </summary>
+    public const int PalmEraseFingersDefault = PalmEraseFingersMax;
+
+    /// <summary>
     /// 手掌触点长边阈值，视口 DIP；构造时保证不小于 <see cref="PalmMinHeight"/>
     /// </summary>
     public double PalmMinWidth

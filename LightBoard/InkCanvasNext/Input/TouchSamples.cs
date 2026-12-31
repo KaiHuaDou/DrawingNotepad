@@ -62,7 +62,7 @@ internal static class TouchSamples
     internal static void Append(List<StylusPoint> samples, Point position, float pressure)
     {
         var point = new StylusPoint(position.X, position.Y, pressure);
-        if (samples.Count > 0 && Geometry.Distance2(samples[^1], point) <= SamePointDistance2)
+        if (samples.Count > 0 && Geometry2D.Distance2(samples[^1], point) <= SamePointDistance2)
         {
             return;
         }

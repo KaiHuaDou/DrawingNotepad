@@ -1,24 +1,13 @@
-﻿using System;
-
+using System;
 using System.Windows;
 
 namespace InkCanvasNext;
 
 /// <summary>
-/// InkCanvasNext 选项：运行期不可变；改动需重建画布。
-/// 各属性在 init 时收拢到有效范围，越界值取边界
+/// 触摸与手势选项
 /// </summary>
 public sealed partial record InkCanvasNextOptions
 {
-    /// <summary>
-    /// 触点数量达到此值时掌擦，取值 4 或 5
-    /// </summary>
-    public int PalmEraseFingers
-    {
-        get;
-        init => field = Math.Clamp(value, PalmEraseFingersMin, PalmEraseFingersMax);
-    } = PalmEraseFingersDefault;
-
     /// <summary>
     /// 单指起笔位移阈值，视口 DIP
     /// </summary>
@@ -193,136 +182,6 @@ public sealed partial record InkCanvasNextOptions
     } = DefaultSpacing * DefaultSpacing;
 
     /// <summary>
-    /// 上侧热区宽度，视口 DIP；0 关闭该侧提示
-    /// </summary>
-    public double EdgeScrollTopThreshold
-    {
-        get;
-        init => field = ClampEdge(value);
-    } = EdgeScrollTopDefault;
-
-    /// <summary>
-    /// 下侧热区宽度，视口 DIP；0 关闭该侧提示
-    /// </summary>
-    public double EdgeScrollBottomThreshold
-    {
-        get;
-        init => field = ClampEdge(value);
-    } = EdgeScrollBottomDefault;
-
-    /// <summary>
-    /// 左侧热区宽度，视口 DIP；0 关闭该侧提示
-    /// </summary>
-    public double EdgeScrollLeftThreshold
-    {
-        get;
-        init => field = ClampEdge(value);
-    } = EdgeScrollLeftDefault;
-
-    /// <summary>
-    /// 右侧热区宽度，视口 DIP；0 关闭该侧提示
-    /// </summary>
-    public double EdgeScrollRightThreshold
-    {
-        get;
-        init => field = ClampEdge(value);
-    } = EdgeScrollRightDefault;
-
-    internal bool EdgeHintsEnabled => EdgeScrollTopThreshold > 0 || EdgeScrollBottomThreshold > 0
-        || EdgeScrollLeftThreshold > 0 || EdgeScrollRightThreshold > 0;
-
-    internal double EdgeThreshold(EdgeScrollSide side)
-    {
-        return side switch
-        {
-            EdgeScrollSide.Top => EdgeScrollTopThreshold,
-            EdgeScrollSide.Bottom => EdgeScrollBottomThreshold,
-            EdgeScrollSide.Left => EdgeScrollLeftThreshold,
-            _ => EdgeScrollRightThreshold,
-        };
-    }
-
-    /// <summary>
-    /// 撤销历史容量；0 表示不记录历史
-    /// </summary>
-    public int MaxHistoryCount
-    {
-        get;
-        init => field = Math.Clamp(value, MaxHistoryCountMin, MaxHistoryCountMax);
-    } = MaxHistoryCountDefault;
-
-    /// <summary>
-    /// 鼠标滚轮行为；赋值超出枚举范围时取 Scroll
-    /// </summary>
-    public MouseWheelAction WheelAction
-    {
-        get;
-        init => field = Enum.IsDefined(value) ? value : MouseWheelAction.Scroll;
-    } = MouseWheelAction.Scroll;
-
-    /// <summary>
-    /// 空白处拖动创建选区的方式；赋值超出枚举范围时取 Lasso
-    /// </summary>
-    public SelectionDragMode SelectionDragMode
-    {
-        get;
-        init => field = Enum.IsDefined(value) ? value : SelectionDragModeDefault;
-    } = SelectionDragModeDefault;
-
-    /// <summary>
-    /// 橡皮参数
-    /// </summary>
-    public EraserParameters Eraser
-    {
-        get;
-        init => field = value ?? new( );
-    } = new( );
-
-    /// <summary>
-    /// 笔锋参数
-    /// </summary>
-    public TaperParameters Taper
-    {
-        get;
-        init => field = value ?? new( );
-    } = new( );
-
-    /// <summary>
-    /// 手写笔参数
-    /// </summary>
-    public PenParameters Pen
-    {
-        get;
-        init => field = value ?? new( );
-    } = new( );
-
-    /// <summary>
-    /// 激光笔轨迹中每个采样点的存活时间，秒
-    /// </summary>
-    public double LaserLifetime
-    {
-        get;
-        init => field = double.IsFinite(value)
-            ? Math.Clamp(value, LaserLifetimeMin, LaserLifetimeMax)
-            : LaserLifetimeDefault;
-    } = LaserLifetimeDefault;
-
-    /// <summary>
-    /// 掌擦触点数下限
-    /// </summary>
-    public const int PalmEraseFingersMin = 4;
-
-    /// <summary>
-    /// 掌擦触点数上限
-    /// </summary>
-    public const int PalmEraseFingersMax = 5;
-
-    /// <summary>
-    /// 掌擦触点数默认值
-    /// </summary>
-    public const int PalmEraseFingersDefault = PalmEraseFingersMax;
-
-    /// <summary>
     /// 手势类阈值下限，视口 DIP
     /// </summary>
     public const double GestureMin = 1;
@@ -373,11 +232,6 @@ public sealed partial record InkCanvasNextOptions
     public const bool MultiDrawFromDrawOnlyDefault = true;
 
     /// <summary>
-    /// 选区方式默认值
-    /// </summary>
-    public const SelectionDragMode SelectionDragModeDefault = SelectionDragMode.Lasso;
-
-    /// <summary>
     /// 触点间距阈值相对主屏工作区宽度的派生比例
     /// </summary>
 #if DEBUG
@@ -386,75 +240,10 @@ public sealed partial record InkCanvasNextOptions
     public const double DistanceThresholdFactor = 0.3;
 #endif
 
-    /// <summary>
-    /// 边缘热区宽度下限，视口 DIP
-    /// </summary>
-    public const double EdgeScrollThresholdMin = 0;
-
-    /// <summary>
-    /// 边缘热区宽度上限，视口 DIP
-    /// </summary>
-    public const double EdgeScrollThresholdMax = 1000;
-
-    /// <summary>
-    /// 上侧热区宽度默认值，视口 DIP
-    /// </summary>
-    public const double EdgeScrollTopDefault = 64;
-
-    /// <summary>
-    /// 下侧热区宽度默认值，视口 DIP
-    /// </summary>
-    public const double EdgeScrollBottomDefault = 192;
-
-    /// <summary>
-    /// 左侧热区宽度默认值，视口 DIP
-    /// </summary>
-    public const double EdgeScrollLeftDefault = 64;
-
-    /// <summary>
-    /// 右侧热区宽度默认值，视口 DIP
-    /// </summary>
-    public const double EdgeScrollRightDefault = 96;
-
-    /// <summary>
-    /// 激光笔轨迹存活时间下限，秒
-    /// </summary>
-    public const double LaserLifetimeMin = 0.5;
-
-    /// <summary>
-    /// 激光笔轨迹存活时间上限，秒
-    /// </summary>
-    public const double LaserLifetimeMax = 10;
-
-    /// <summary>
-    /// 激光笔轨迹存活时间默认值，秒
-    /// </summary>
-    public const double LaserLifetimeDefault = 3;
-
-    /// <summary>
-    /// 撤销历史容量默认值
-    /// </summary>
-    public const int MaxHistoryCountDefault = 200;
-
-    /// <summary>
-    /// 撤销历史容量下限
-    /// </summary>
-    public const int MaxHistoryCountMin = 0;
-
-    /// <summary>
-    /// 撤销历史容量上限
-    /// </summary>
-    public const int MaxHistoryCountMax = 1000;
-
     private static double DefaultSpacing => DistanceThresholdFactor * SystemParameters.WorkArea.Width;
 
     private static double ClampGesture(double value, double min = GestureMin)
     {
         return double.IsFinite(value) ? Math.Clamp(value, min, GestureMax) : min;
-    }
-
-    private static double ClampEdge(double value)
-    {
-        return double.IsFinite(value) ? Math.Clamp(value, EdgeScrollThresholdMin, EdgeScrollThresholdMax) : EdgeScrollThresholdMin;
     }
 }

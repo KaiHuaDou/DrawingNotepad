@@ -219,7 +219,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 | A10 | `LightBoard/InkCanvasNext/InkCanvasNext.xaml.cs`：`ApplyStrokes`；翻页在 `LightBoard/MainWindow.Pages.cs` |
 | A11 | `LightBoard/MainWindow.xaml.cs`：`WindowDeactivated` |
 | A12 | `LightBoard/Tools/ToolSession.Revert.cs`：`CountToolOperation`、`Revert`、`TrackSelection`；计数入口 `ToolSession.CanvasOperationCompleted`，形状一次回退与保持在同一入口 |
-| A13 | `LightBoard/InkCanvasNext/Commands.Selection.cs`；工具栏按钮绑定见 `MainWindow.Commands.cs` |
+| A13 | `LightBoard/InkCanvasNext/Commands/Commands.Selection.cs`；工具栏按钮绑定见 `MainWindow.Commands.cs` |
 | 勾选刷新 | `LightBoard/Tools/ToolSession.cs`：`Changed`；`LightBoard/Tools/MainWindow.Tools.cs`：`RenderTools`；`LightBoard/Tools/AnnotationBar.Tools.cs`：`RenderTools` |
 
 ## 10. 核对顺序

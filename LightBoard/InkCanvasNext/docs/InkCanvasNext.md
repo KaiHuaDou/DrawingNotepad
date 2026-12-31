@@ -627,7 +627,7 @@ public readonly record struct PreviewResult(RenderTargetBitmap Bitmap, PreviewFi
 ### 集成
 
 - 把 `LightBoard/InkCanvasNext` 文件夹复制到目标项目并启用 WPF。
-- 引用 NuGet 包 `DependencyPropertyGenerator`：`InkCanvasNext.Properties.cs` 与 `Core/DrawingAttributesNext.cs` 中的依赖属性由它生成。
+- 引用 NuGet 包 `DependencyPropertyGenerator`：`InkCanvasNext.Properties.cs` 与 `Core/Options/DrawingAttributesNext.cs` 中的依赖属性由它生成。
 - 控件是 WPF 元素，公开成员只在 UI 线程使用。
 
 ```csharp

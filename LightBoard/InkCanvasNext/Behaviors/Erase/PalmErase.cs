@@ -41,7 +41,7 @@ public partial class InkCanvasNext
                 continue;
             }
 
-            if (Geometry.Distance2(contact.Position, position) <= options.PalmMergeDistance2)
+            if (Geometry2D.Distance2(contact.Position, position) <= options.PalmMergeDistance2)
             {
                 return true;
             }
@@ -64,7 +64,7 @@ public partial class InkCanvasNext
         {
             if (contact.IsPalm
                 || !TouchContact.IsUsableSize(contact.Size)
-                || Geometry.Distance2(contact.Position, position) > options.PalmMergeDistance2)
+                || Geometry2D.Distance2(contact.Position, position) > options.PalmMergeDistance2)
             {
                 continue;
             }

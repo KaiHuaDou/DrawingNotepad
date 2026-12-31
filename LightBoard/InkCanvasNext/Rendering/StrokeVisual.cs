@@ -94,7 +94,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     {
         var points = Stroke.StylusPoints;
         if (points.Count > 0
-            && Geometry.Distance2(points[^1], point) <= TouchSamples.SamePointDistance2)
+            && Geometry2D.Distance2(points[^1], point) <= TouchSamples.SamePointDistance2)
         {
             return;
         }

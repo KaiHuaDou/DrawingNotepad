@@ -2,7 +2,7 @@
 using System.Windows;
 using System.Windows.Ink;
 
-using static InkCanvasNext.Geometry;
+using static InkCanvasNext.Geometry2D;
 
 namespace InkCanvasNext;
 

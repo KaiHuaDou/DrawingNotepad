@@ -6,7 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
-using static InkCanvasNext.Geometry;
+using static InkCanvasNext.Geometry2D;
 
 namespace InkCanvasNext;
 

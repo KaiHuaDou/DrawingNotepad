@@ -183,8 +183,8 @@ public partial class InkCanvasNext
         selectionCenter = new Point(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
 
         // 翻转方向以段起始的位置关系为准，手指停在锚点附近时保持
-        flipSignX = Geometry.SignOrOne(canvasPos.X - selectionAnchor.X);
-        flipSignY = Geometry.SignOrOne(canvasPos.Y - selectionAnchor.Y);
+        flipSignX = Geometry2D.SignOrOne(canvasPos.X - selectionAnchor.X);
+        flipSignY = Geometry2D.SignOrOne(canvasPos.Y - selectionAnchor.Y);
     }
 
     // 起手与点选

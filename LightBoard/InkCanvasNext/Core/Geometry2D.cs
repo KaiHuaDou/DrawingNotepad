@@ -7,7 +7,7 @@ using System.Windows.Media;
 
 namespace InkCanvasNext;
 
-internal static class Geometry
+internal static class Geometry2D
 {
     public const double RadToDeg = 180.0 / Math.PI;
 

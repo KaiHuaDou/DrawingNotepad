@@ -103,7 +103,7 @@ public partial class InkCanvasNext
         {
             for (var j = i + 1; j < positions.Length; j++)
             {
-                if (Geometry.Distance2(positions[i], positions[j]) > options.TouchSpacingThreshold2)
+                if (Geometry2D.Distance2(positions[i], positions[j]) > options.TouchSpacingThreshold2)
                 {
                     spread = true;
                     break;

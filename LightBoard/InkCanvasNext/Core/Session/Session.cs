@@ -186,7 +186,7 @@ internal sealed partial class InputSession
     {
         foreach (var existing in Contacts.Values)
         {
-            if (Geometry.Distance2(existing.Position, contact.Position) <= threshold2)
+            if (Geometry2D.Distance2(existing.Position, contact.Position) <= threshold2)
             {
                 return true;
             }

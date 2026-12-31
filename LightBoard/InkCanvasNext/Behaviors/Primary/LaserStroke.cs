@@ -67,11 +67,11 @@ internal sealed class LaserStroke
     /// <summary>
     /// 最老一段的几何，供测试核对单点圆点
     /// </summary>
-    internal System.Windows.Media.Geometry? HeadGeometry => chunks.Count > 0 ? chunks[0].Geometry : null;
+    internal Geometry? HeadGeometry => chunks.Count > 0 ? chunks[0].Geometry : null;
 
     internal void Add(Point point, double time)
     {
-        if (hasLast && Geometry.Distance2(last, point) <= LaserPointDistance2)
+        if (hasLast && Geometry2D.Distance2(last, point) <= LaserPointDistance2)
         {
             return;
         }
@@ -170,7 +170,7 @@ internal sealed class LaserChunk
 
     internal List<TimedPoint> Points { get; } = [];
 
-    internal System.Windows.Media.Geometry? Geometry { get; private set; }
+    internal Geometry? Geometry { get; private set; }
 
     internal void Add(TimedPoint point)
     {

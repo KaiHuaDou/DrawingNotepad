@@ -141,7 +141,7 @@ public partial class InkCanvasNext
     /// </summary>
     private Vector EnsureBoundsFit(Rect bounds)
     {
-        if (bounds.IsEmpty || !Geometry.IsFinite(bounds))
+        if (bounds.IsEmpty || !Geometry2D.IsFinite(bounds))
         {
             return default;
         }

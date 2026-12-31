@@ -4,7 +4,7 @@ using System.Windows;
 
 using static InkCanvasNext.Tests.SelectionTestHelpers;
 
-// 对应：LightBoard/InkCanvasNext/Commands.Selection.cs
+// 对应：LightBoard/InkCanvasNext/Commands/Commands.Selection.cs
 namespace InkCanvasNext.Tests;
 
 /// <summary>选区命令：旋转、翻转、微调与复制</summary>

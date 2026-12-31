@@ -166,7 +166,7 @@ internal sealed class SessionManager
 
             foreach (var candidate in session.Contacts.Values)
             {
-                var distance2 = Geometry.Distance2(candidate.Position, position);
+                var distance2 = Geometry2D.Distance2(candidate.Position, position);
                 if (distance2 < best)
                 {
                     best = distance2;

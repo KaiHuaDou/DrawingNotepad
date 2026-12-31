@@ -147,7 +147,7 @@ public partial class InkCanvasNext
         {
             Position = touchPoint.Position,
             Size = touchPoint.Size,
-            MaxMove2 = Math.Max(touch.MaxMove2, Geometry.Distance2(touchPoint.Position, touch.DownPosition))
+            MaxMove2 = Math.Max(touch.MaxMove2, Geometry2D.Distance2(touchPoint.Position, touch.DownPosition))
         };
         touches[id] = touch;
 
