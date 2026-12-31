@@ -3,7 +3,7 @@ using System.Windows.Ink;
 
 namespace InkCanvasNext;
 
-// 擦除记账：每个擦除会话持有独立开口批次
+// 擦除记账：每会话周期内累积批次，周期结束或强制封口时入栈
 public partial class InkCanvasNext
 {
     private readonly Dictionary<InputSession, StrokeChanges> eraseBatches = [];
@@ -27,15 +27,41 @@ public partial class InkCanvasNext
     {
         if (session is not null)
         {
-            eraseBatches.Remove(session);
+            SealOneEraseBatch(session);
             return;
         }
 
-        eraseBatches.Clear( );
+        foreach (var active in sessions.Snapshot( ))
+        {
+            SealOneEraseBatch(active);
+        }
+
+        if (eraseBatches.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var pending in new List<InputSession>(eraseBatches.Keys))
+        {
+            SealOneEraseBatch(pending);
+        }
     }
 
-    private void TrackEraseChange(InputSession session, IReadOnlyList<Stroke> added, IReadOnlyList<Stroke> removed)
+    private void SealOneEraseBatch(InputSession session)
     {
+        if (eraseBatches.Remove(session, out var batch) && !batch.IsEmpty)
+        {
+            PushChange(batch);
+        }
+    }
+
+    private void TrackEraseChange(InputSession session, Stroke[] added, Stroke[] removed)
+    {
+        if (added.Length == 0 && removed.Length == 0)
+        {
+            return;
+        }
+
         var batch = GetEraseBatch(session);
 
         foreach (var stroke in removed)
@@ -53,17 +79,25 @@ public partial class InkCanvasNext
     {
         if (!eraseBatches.TryGetValue(session, out var existing))
         {
-            existing = OpenEraseBatch( );
+            existing = new StrokeChanges([], []);
             eraseBatches[session] = existing;
+            if (Position < history.Count)
+            {
+                history.Truncate(Position);
+                UpdateCanUndoRedo( );
+            }
         }
 
         return existing;
     }
 
-    private StrokeChanges OpenEraseBatch( )
+    private void MergeEraseBatch(InputSession target, InputSession other)
     {
-        var batch = new StrokeChanges([], []);
-        PushChange(batch);
-        return batch;
+        if (!eraseBatches.Remove(other, out var batch) || batch.IsEmpty)
+        {
+            return;
+        }
+
+        GetEraseBatch(target).MergeFrom(batch);
     }
 }

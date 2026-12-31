@@ -10,9 +10,9 @@ public partial class InkCanvasNext
     private readonly record struct PointerAdmission(InputSession? Session, bool JoinedPrimaryActive);
 
     /// <summary>
-    /// 画布二态准入：视口变换会话独占输入；Erase 会话阈值内并入最近会话；
-    /// 独立态每指针新建任务；第二个触点与唯一既有会话并拢时切到协作态；
-    /// 协作态只纳入与已纳入触点并拢的新触点，其余保持忽略
+    /// 画布二态准入：视口变换会话独占输入；
+    /// 同时落多指在邻近已有橡皮时另起可重叠会话，单指按到橡皮圆距离并入已有面积擦会话；
+    /// 独立态按工具与触点分类决定新建任务或进入协作态，协作态按并拢判定接纳触点
     /// </summary>
     private PointerAdmission AdmitPointer(int id, Point canvasPos)
     {
@@ -28,34 +28,31 @@ public partial class InkCanvasNext
                 : default;
         }
 
-        if (sessions.TryFindNearestEraserContact(
-                contact.Position,
-                options.PalmMergeDistance2,
-                out var eraserOwner)
-            && eraserOwner is not null
-            && (!IsIndependentFinger(contact) || eraserOwner.Position.IsPalmErase))
+        // 线擦每个手指持有独立会话，避免第二指并入后会话失去单指线擦资格
+        if (Snapshot.IsEraseStroke && !contact.IsPalm)
         {
+            return StartTask(id, contact, canvasPos);
+        }
+
+        if (TryAdmitSimultaneousLanding(id, contact, canvasPos, out var landingAdmission))
+        {
+            return landingAdmission;
+        }
+
+        if (FindAreaEraserTarget(id, contact) is { } eraserOwner)
+        {
+            RecordAreaEraserJoin(id, eraserOwner, contact);
             return AttachPointer(eraserOwner, id);
         }
 
         if (IsIndependentFinger(contact))
         {
-            if (Snapshot.IsErase && sessions.Count > 0 && !EraserCommitted)
-            {
-                EnterEraserCommit( );
-            }
-
             return StartTask(id, contact, canvasPos);
         }
 
         if (IsStampStart(contact))
         {
             return StartTask(id, contact, canvasPos);
-        }
-
-        if (EraserCommitted)
-        {
-            return AdmitActiveEraser(id, contact, canvasPos);
         }
 
         if (Snapshot.IsShape
@@ -80,12 +77,6 @@ public partial class InkCanvasNext
                 return AttachPointer(existing, id);
             }
 
-            if (Snapshot.IsAreaErase && sessions.Count > 0)
-            {
-                EnterEraserCommit( );
-                return AdmitActiveEraser(id, contact, canvasPos);
-            }
-
             return StartTask(id, contact, canvasPos);
         }
 
@@ -98,7 +89,9 @@ public partial class InkCanvasNext
 
             if (!CanAdmitToSession(collaborative, contact))
             {
-                return default;
+                return IsAreaEraserSession(collaborative)
+                    ? StartTask(id, contact, canvasPos)
+                    : default;
             }
 
             return AttachPointer(collaborative, id);
@@ -163,6 +156,19 @@ public partial class InkCanvasNext
     /// </summary>
     private bool CanAdmitToSession(InputSession session, TouchContact contact)
     {
+        if (session.Position.Kind == BehaviorKind.Erase)
+        {
+            if (!IsAreaEraserSession(session) || session.Position.Phase == SessionPhase.Active)
+            {
+                return false;
+            }
+
+            return contact.IsPalm
+                ? session.IsWithinCluster(contact, options.TouchSpacingThreshold2)
+                : IsNearSimultaneous(session, contact)
+                    && session.IsWithinCluster(contact, options.TouchSpacingThreshold2);
+        }
+
         if (contact.IsPalm)
         {
             return session.IsWithinCluster(contact, options.TouchSpacingThreshold2);
@@ -179,29 +185,6 @@ public partial class InkCanvasNext
     private bool IsStampStart(TouchContact contact)
     {
         return !contact.IsPalm && Snapshot.IsStamp && !sessions.HasArmedStampSession( ) && HasStampTarget( );
-    }
-
-    /// <summary>
-    /// 橡皮已进入 Active：阈值外的手指按当前工具另起普通会话，阈值外的手掌另起掌擦组；
-    /// 阈值内的触点已在准入开始时并入最近的擦除组会话
-    /// </summary>
-    private PointerAdmission AdmitActiveEraser(int id, TouchContact contact, Point canvasPos)
-    {
-        if (contact.IsPalm)
-        {
-            return StartEraserSession(id, contact, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
-        }
-
-        return StartTask(id, contact, canvasPos);
-    }
-
-    private PointerAdmission StartEraserSession(int id, TouchContact contact, SessionPosition position)
-    {
-        var session = new InputSession( );
-        session.AddPointer(id, contact);
-        StartSession(session, position);
-        session.CaptureAll(InkHost);
-        return new(session, false);
     }
 
     private PointerAdmission AttachPointer(InputSession session, int id)
@@ -244,7 +227,10 @@ public partial class InkCanvasNext
         }
         else if (tool.IsErase)
         {
-            StartSession(session, SessionPosition.Erase(SessionPhase.Pending, EraseSource.Tool));
+            var phase = Snapshot.IsAreaErase && sessions.Count > 0
+                ? SessionPhase.Active
+                : SessionPhase.Pending;
+            StartSession(session, SessionPosition.Erase(phase, EraseSource.Tool));
             if (Coordination == CoordinationMode.Collaborative)
             {
                 CoordinationGroup = session;

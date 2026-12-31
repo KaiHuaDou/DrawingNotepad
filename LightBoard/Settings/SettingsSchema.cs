@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Windows;
 
 using InkCanvasNext;
 
@@ -129,7 +130,7 @@ internal static class SettingsSchema
                             : first.Value ? InkCanvasNextOptions.PalmEraseFingersMin : InkCanvasNextOptions.PalmEraseFingersMax
                     }),
                 new SettingsField("橡皮直径", nameof(LightBoardSettings.EraserDiameter), ViewportDIP,
-                    EraserParameters.DiameterMin, EraserParameters.DiameterMax, 5, false,
+                    EraserParameters.DiameterMin, Math.Max(EraserParameters.DiameterMin, SystemParameters.PrimaryScreenHeight / 2), 5, false,
                     s => s.EffectiveEraserDiameter,
                     s => s.EraserDiameter,
                     (s, v) => s with { EraserDiameter = v }),

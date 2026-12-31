@@ -23,7 +23,8 @@ internal readonly record struct DebugSnapshot(
     int Undo,
     int Redo,
     DebugPenSnapshot Pen,
-    DebugSessionSnapshot[] Sessions)
+    DebugSessionSnapshot[] Sessions,
+    Point[] LineEraserCursors)
 {
     internal bool SameAs(DebugSnapshot other)
     {
@@ -39,9 +40,18 @@ internal readonly record struct DebugSnapshot(
             || Strokes != other.Strokes
             || Undo != other.Undo
             || Redo != other.Redo
-            || Pen != other.Pen)
+            || Pen != other.Pen
+            || LineEraserCursors.Length != other.LineEraserCursors.Length)
         {
             return false;
+        }
+
+        for (var i = 0; i < LineEraserCursors.Length; i++)
+        {
+            if (LineEraserCursors[i] != other.LineEraserCursors[i])
+            {
+                return false;
+            }
         }
 
         for (var i = 0; i < Touches.Length; i++)
@@ -184,7 +194,8 @@ internal readonly record struct DebugEraserSnapshot(
     double Diameter,
     double Scale,
     bool Active,
-    bool Recording);
+    bool Recording,
+    Point Center);
 
 internal readonly record struct DebugViewSnapshot(
     ViewLockKind LockKind,
@@ -242,7 +253,8 @@ public partial class InkCanvasNext
                 attributes.FitToCurve,
                 attributes.IgnorePressure,
                 attributes.IsHighlighter),
-            sessionSnapshots);
+            sessionSnapshots,
+            GetLineEraserCursorPositions( ));
     }
 
     internal DebugTouchSnapshot[] CaptureDebugTouches( )
@@ -279,7 +291,12 @@ public partial class InkCanvasNext
             DebugSnapshot.CaptureView(session),
             CaptureSelectionDebug(session),
             session.Eraser is { } eraser
-                ? new DebugEraserSnapshot(eraser.Diameter, eraser.Scale, eraser.Active, eraser.Recording)
+                ? new DebugEraserSnapshot(
+                    eraser.Diameter,
+                    eraser.Scale,
+                    eraser.Active,
+                    eraser.Recording,
+                    eraser.FeedbackCenter)
                 : null);
     }
 

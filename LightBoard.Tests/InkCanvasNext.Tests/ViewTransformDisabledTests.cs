@@ -69,18 +69,51 @@ public class ViewTransformDisabledTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void ViewTransformDisabled_MultipleFingers_AreIndependentErasers(int fingers)
+    public void ViewTransformDisabled_CloseFingersOnEraseArea_ActivateOneEraser(int fingers)
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost(options: new( ) { ViewTransformEnabled = false });
             host.Mode = InkCanvasNextMode.EraseArea;
-            var points = TestPoints.CloseCluster(host, P1, fingers);
-            foreach (var point in points)
+            var points = Enumerable.Range(0, fingers)
+                .Select(index => new Point(P1.X + index * 10, P1.Y))
+                .ToArray( );
+            var view = host.Canvas.CurrentView;
+            var devices = Enumerable.Range(0, fingers).Select(_ => host.Device( )).ToArray( );
+            for (var i = 0; i < fingers; i++)
             {
-                host.Canvas.Strokes.Add(MakeShortStroke(point));
+                devices[i].Down(host.Target, points[i]);
             }
 
+            var session = Assert.Single(host.Canvas.CaptureDebugSnapshot( ).Sessions);
+            Assert.Equal(BehaviorKind.Erase, session.Position.Kind);
+            Assert.Equal(fingers, session.Fingers);
+            Assert.True(session.Eraser is { Active: true });
+            Assert.Equal(view, host.Canvas.CurrentView);
+
+            for (var i = 0; i < fingers; i++)
+            {
+                devices[i].Up(host.Target, points[i]);
+            }
+
+            Assert.True(SessionAssert.Idle(host.Canvas));
+        });
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void ViewTransformDisabled_FarFingersOnEraseArea_ActivateIndependentErasers(int fingers)
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(options: new( ) { ViewTransformEnabled = false });
+            host.Mode = InkCanvasNextMode.EraseArea;
+            var step = host.Canvas.EraserDiameter / 2 + host.Canvas.options.EraserJoinDistance + 40;
+            var points = Enumerable.Range(0, fingers)
+                .Select(index => new Point(P1.X + index * step, P1.Y))
+                .ToArray( );
             var view = host.Canvas.CurrentView;
             var devices = Enumerable.Range(0, fingers).Select(_ => host.Device( )).ToArray( );
             for (var i = 0; i < fingers; i++)
@@ -96,7 +129,6 @@ public class ViewTransformDisabledTests
                 Assert.Equal(1, session.Fingers);
                 Assert.True(session.Eraser is { Active: true });
             });
-            Assert.Empty(host.Canvas.Strokes);
             Assert.Equal(view, host.Canvas.CurrentView);
 
             for (var i = 0; i < fingers; i++)
@@ -218,12 +250,5 @@ public class ViewTransformDisabledTests
             b.Up(host.Target, endB);
             Assert.True(SessionAssert.Idle(host.Canvas));
         });
-    }
-
-    private static Stroke MakeShortStroke(Point point)
-    {
-        return new Stroke(
-            [new StylusPoint(point.X - 2, point.Y), new StylusPoint(point.X + 2, point.Y)],
-            new DrawingAttributes { Color = Colors.Black, Width = 3, Height = 3 });
     }
 }

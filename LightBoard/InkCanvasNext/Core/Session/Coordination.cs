@@ -18,20 +18,10 @@ public partial class InkCanvasNext
     /// </summary>
     internal InputSession? CoordinationGroup { get; private set; }
 
-    /// <summary>
-    /// 橡皮工具已从 Pending 落入 Active，直到全部触点抬起才退出
-    /// </summary>
-    internal bool EraserCommitted { get; private set; }
-
     private void EnterCollaboration(InputSession session)
     {
         Coordination = CoordinationMode.Collaborative;
         CoordinationGroup = session;
-    }
-
-    private void EnterEraserCommit( )
-    {
-        EraserCommitted = true;
     }
 
     private void ReleaseCoordinationGroup(InputSession session)
@@ -46,6 +36,5 @@ public partial class InkCanvasNext
     {
         Coordination = CoordinationMode.Independent;
         CoordinationGroup = null;
-        EraserCommitted = false;
     }
 }

@@ -1,16 +1,31 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Media;
 
 namespace InkCanvasNext;
 
-// 笔尖悬停圆环：画在视口覆盖层上，窗口失活时隐藏并放弃在途笔接触
+// 笔尖悬停圆环与线擦光标：画在视口覆盖层上，窗口失活时隐藏并放弃在途笔接触
 public partial class InkCanvasNext
 {
     private const double LineEraserCursorDiameter = 20;
 
+    private static readonly Pen LineEraserOuterPen = CreateLineEraserPen(0x1E, 0x1E, 0x1E, 3);
+    private static readonly Pen LineEraserInnerPen = CreateLineEraserPen(0xE6, 0xE6, 0xE6, 1);
+
+    private readonly VisualCanvas lineEraserLayer;
+    private readonly DrawingVisual lineEraserVisual;
     private Window? penCursorWindow;
     private readonly PenCursor penCursor;
-    private readonly PenCursor lineEraserCursor;
+
+    private static Pen CreateLineEraserPen(byte red, byte green, byte blue, double thickness)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(red, green, blue));
+        brush.Freeze( );
+        var pen = new Pen(brush, thickness);
+        pen.Freeze( );
+        return pen;
+    }
 
     /// <summary>
     /// 笔在范围内悬停时更新圆环；触摸、鼠标或按下期间不显示
@@ -39,26 +54,66 @@ public partial class InkCanvasNext
         penCursor.Hide( );
     }
 
-    /// <summary>
-    /// 单指线擦的当前位置指示器；位置为视口坐标
-    /// </summary>
-    private void ShowLineEraserCursor(Point position)
+    private void RenderLineEraserCursors( )
     {
-        if (position.X < 0
-            || position.Y < 0
-            || position.X > ActualWidth
-            || position.Y > ActualHeight)
+        using var dc = lineEraserVisual.RenderOpen( );
+        const double radius = LineEraserCursorDiameter / 2;
+        foreach (var session in sessions.All)
         {
-            HideLineEraserCursor( );
-            return;
+            if (session.StrokeEraser is null || session.Contacts.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var contact in session.Contacts.Values)
+            {
+                var position = contact.Position;
+                if (position.X < 0
+                    || position.Y < 0
+                    || position.X > ActualWidth
+                    || position.Y > ActualHeight)
+                {
+                    break;
+                }
+
+                dc.DrawEllipse(null, LineEraserOuterPen, position, radius, radius);
+                dc.DrawEllipse(null, LineEraserInnerPen, position, radius, radius);
+                break;
+            }
+        }
+    }
+
+    internal Point[] GetLineEraserCursorPositions( )
+    {
+        var positions = new List<Point>( );
+        foreach (var session in sessions.All)
+        {
+            if (session.StrokeEraser is null || session.Contacts.Count == 0)
+            {
+                continue;
+            }
+
+            foreach (var contact in session.Contacts.Values)
+            {
+                var position = contact.Position;
+                if (position.X >= 0
+                    && position.Y >= 0
+                    && position.X <= ActualWidth
+                    && position.Y <= ActualHeight)
+                {
+                    positions.Add(position);
+                }
+
+                break;
+            }
         }
 
-        lineEraserCursor.Show(position, LineEraserCursorDiameter);
+        return [.. positions];
     }
 
     private void HideLineEraserCursor( )
     {
-        lineEraserCursor.Hide( );
+        using var dc = lineEraserVisual.RenderOpen( );
     }
 
     /// <summary>
@@ -88,7 +143,7 @@ public partial class InkCanvasNext
     private void PenCursorWindowDeactivated(object? sender, EventArgs e)
     {
         HidePenCursor( );
-        HideLineEraserCursor( );
+        CancelStrokeErasers( );
 
         if (arbiter.PenDown || PenPointer.IsDown)
         {

@@ -31,7 +31,7 @@ internal sealed class StrokeChanges(IReadOnlyList<Stroke> added, IReadOnlyList<S
     /// </summary>
     internal void TrackAdded(Stroke stroke)
     {
-        if (!removed.Remove(stroke))
+        if (!removed.Remove(stroke) && !added.Contains(stroke))
         {
             added.Add(stroke);
         }
@@ -39,10 +39,28 @@ internal sealed class StrokeChanges(IReadOnlyList<Stroke> added, IReadOnlyList<S
 
     internal void TrackRemoved(Stroke stroke)
     {
-        if (!added.Remove(stroke))
+        if (!added.Remove(stroke) && !removed.Contains(stroke))
         {
             removed.Add(stroke);
         }
+    }
+
+    internal bool IsEmpty => added.Count == 0 && removed.Count == 0;
+
+    internal void MergeFrom(StrokeChanges other)
+    {
+        foreach (var stroke in other.removed)
+        {
+            TrackRemoved(stroke);
+        }
+
+        foreach (var stroke in other.added)
+        {
+            TrackAdded(stroke);
+        }
+
+        other.added.Clear( );
+        other.removed.Clear( );
     }
 
     void IHistoryChange.Apply(StrokeCollection canvas)
@@ -216,6 +234,11 @@ public partial class InkCanvasNext
         }
         else if (shouldPush)
         {
+            if (eraseBatches.Count > 0)
+            {
+                SealEraseBatch( );
+            }
+
             PushChange(new StrokeChanges(added, removed));
         }
 

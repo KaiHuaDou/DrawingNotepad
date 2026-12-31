@@ -41,7 +41,7 @@ public partial class InkCanvasNext
                 continue;
             }
 
-            if (Geometry2D.Distance2(contact.Position, position) <= options.PalmMergeDistance2)
+            if (Geometry2D.Distance2(contact.Position, position) <= options.PalmClusterDistance2)
             {
                 return true;
             }
@@ -64,7 +64,7 @@ public partial class InkCanvasNext
         {
             if (contact.IsPalm
                 || !TouchContact.IsUsableSize(contact.Size)
-                || Geometry2D.Distance2(contact.Position, position) > options.PalmMergeDistance2)
+                || Geometry2D.Distance2(contact.Position, position) > options.PalmClusterDistance2)
             {
                 continue;
             }
@@ -134,7 +134,7 @@ public partial class InkCanvasNext
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private PalmGeometry GetPalmGeometry(EraseState erase, OrderedDictionary<int, TouchContact> contacts)
     {
-        erase.BuildPalmCluster(contacts, options.PalmMergeDistance2);
+        erase.BuildPalmCluster(contacts, options.PalmClusterDistance2);
         if (erase.PalmCluster.Count == 0)
         {
             return default;
@@ -155,10 +155,11 @@ public partial class InkCanvasNext
         var canvasCenter = TranslatePoint(center, InkHost);
         var area = options.Eraser.PalmBaseDiameter * ratio;
         var envelope = radius * 2 + options.Eraser.PalmExtra;
+        var max = MaxEraserDiameter;
         var raw = Math.Clamp(
             Math.Max(area, envelope),
-            options.Eraser.PalmMinDiameter,
-            EraserParameters.DiameterMax);
+            Math.Min(options.Eraser.PalmMinDiameter, max),
+            max);
 
         return new(center, canvasCenter, width, height, diagonal, area, envelope, raw, contacts.GetContactSignature( ));
     }

@@ -78,6 +78,11 @@ internal static class SessionRules
             return SessionPosition.ViewActive;
         }
 
+        if (kind == BehaviorKind.Erase && x2 > c2)
+        {
+            return SessionPosition.Erase(SessionPhase.Active, EraseSource.Tool);
+        }
+
         if (count >= 2 && d2 > l2 && canEnterMultiDraw)
         {
             return SessionPosition.Primary(SessionPhase.Active);
@@ -139,17 +144,11 @@ internal static class SessionRules
         bool simultaneous,
         bool canEnterMultiDraw,
         bool multiDrawFromDrawOnly,
-        bool eraserLocked,
         bool viewTransformEnabled,
         in ToolSnapshot tool)
     {
         if (state.Position.Phase == SessionPhase.Pending)
         {
-            if (eraserLocked)
-            {
-                return SessionPosition.Erase(SessionPhase.Active, state.Position.Source ?? EraseSource.Tool);
-            }
-
             return ReconcilePending(
                 BehaviorKind.Erase,
                 count,

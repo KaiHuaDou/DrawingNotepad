@@ -55,6 +55,8 @@ public partial class InkCanvasNext
             sessions.Clear( );
             touches.Clear( );
             touchStarts.Clear( );
+            ResetLandingState( );
+            RestoreAllLineEraseMarks( );
             ResetCoordination( );
             MousePointer.Reset( );
             PenPointer.Reset( );
@@ -127,8 +129,10 @@ public partial class InkCanvasNext
         var canvasPos = e.GetTouchPoint(InkHost).Position;
         var admission = AdmitPointer(id, canvasPos);
         UpdateSessions( );
+        FormPalmEraseGroups( );
+        var owner = sessions.Owner(id) ?? admission.Session;
 
-        e.Handled = RoutePointerDown(admission.Session, id, isPalm, e, admission.JoinedPrimaryActive);
+        e.Handled = RoutePointerDown(owner, id, isPalm, e, admission.JoinedPrimaryActive);
         UpdateErasers(e);
     }
 

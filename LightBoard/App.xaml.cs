@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Threading;
 
 using Meziantou.Framework;
+
 using Windows.Win32;
 
 namespace LightBoard;

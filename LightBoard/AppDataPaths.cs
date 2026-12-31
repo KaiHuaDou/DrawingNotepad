@@ -42,7 +42,7 @@ internal static class AppDataPaths
 
     internal static bool CanWriteDirectory(string directory)
     {
-        var file = Path.Join(directory, Path.GetRandomFileName());
+        var file = Path.Join(directory, Path.GetRandomFileName( ));
         try
         {
             Directory.CreateDirectory(directory);

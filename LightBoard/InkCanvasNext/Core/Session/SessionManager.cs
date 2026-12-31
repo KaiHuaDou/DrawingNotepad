@@ -149,35 +149,6 @@ internal sealed class SessionManager
         return false;
     }
 
-    internal bool TryFindNearestEraserContact(
-        Point position,
-        double maxDistance2,
-        out InputSession? owner)
-    {
-        var best = double.MaxValue;
-        owner = null;
-
-        foreach (var session in sessions)
-        {
-            if (session.Position.Kind != BehaviorKind.Erase)
-            {
-                continue;
-            }
-
-            foreach (var candidate in session.Contacts.Values)
-            {
-                var distance2 = Geometry2D.Distance2(candidate.Position, position);
-                if (distance2 < best)
-                {
-                    best = distance2;
-                    owner = session;
-                }
-            }
-        }
-
-        return owner is not null && best <= maxDistance2;
-    }
-
     internal InputSession[] Snapshot( )
     {
         return [.. sessions];

@@ -10,6 +10,8 @@ internal readonly record struct ToolSnapshot(InkCanvasNextMode Mode, ShapeKind S
 
     internal bool IsAreaErase => !IsReadOnly && Mode == InkCanvasNextMode.EraseArea;
 
+    internal bool IsEraseStroke => !IsReadOnly && Mode == InkCanvasNextMode.EraseStroke;
+
     internal bool IsShape => !IsReadOnly && Mode == InkCanvasNextMode.Shape;
 
     internal bool IsErase => !IsReadOnly && Mode is InkCanvasNextMode.EraseArea or InkCanvasNextMode.EraseStroke;

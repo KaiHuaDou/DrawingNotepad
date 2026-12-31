@@ -31,26 +31,22 @@ internal static class TouchContacts
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    internal static double Get1stFingerDispl2(
+    internal static double GetMaxFingerDispl2(
         this OrderedDictionary<int, TouchContact> contacts,
         Dictionary<int, Point> starts)
     {
+        double max = 0;
         foreach (var (id, contact) in contacts)
         {
-            if (contact.IsPalm)
+            if (contact.IsPalm || !starts.TryGetValue(id, out var start))
             {
                 continue;
             }
 
-            if (!starts.TryGetValue(id, out var start))
-            {
-                return 0;
-            }
-
-            return Geometry2D.Distance2(contact.Position, start);
+            max = Math.Max(max, Geometry2D.Distance2(contact.Position, start));
         }
 
-        return 0;
+        return max;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

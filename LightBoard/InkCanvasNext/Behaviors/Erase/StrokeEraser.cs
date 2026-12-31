@@ -1,18 +1,15 @@
 using System;
-using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Input;
-using System.Windows.Media;
 
 namespace InkCanvasNext;
 
-// 单指笔画擦：轨迹命中的笔画改写为半透明，抬手时由画布侧提交删除
-internal sealed class StrokeEraser(InkCanvasNext owner)
+// 单指笔画擦：轨迹命中的笔画写入画布共享标记表，抬手时由画布侧提交删除
+internal sealed class StrokeEraser(InkCanvasNext owner, InputSession session)
 {
     private const double HitViewportDiameter = 1;
 
-    private readonly OrderedDictionary<Stroke, DrawingAttributes> marked = [];
     private IncrementalStrokeHitTester? hitTester;
 
     internal void Begin( )
@@ -52,24 +49,8 @@ internal sealed class StrokeEraser(InkCanvasNext owner)
 
     internal void Cancel( )
     {
-        RestoreMarked( );
-    }
-
-    internal List<Stroke> RestoreMarked( )
-    {
-        var strokes = new List<Stroke>(marked.Count);
-        foreach (var (stroke, original) in marked)
-        {
-            stroke.DrawingAttributes = original;
-            if (owner.InkHost.Strokes.Contains(stroke))
-            {
-                strokes.Add(stroke);
-            }
-        }
-
-        marked.Clear( );
+        owner.RestoreLineEraseMarks(session);
         DropHitTester( );
-        return strokes;
     }
 
     private void DropHitTester( )
@@ -87,16 +68,11 @@ internal sealed class StrokeEraser(InkCanvasNext owner)
     private void OnStrokeHit(object sender, StrokeHitEventArgs e)
     {
         var stroke = e.HitStroke;
-        if (marked.ContainsKey(stroke) || !owner.InkHost.Strokes.Contains(stroke))
+        if (!owner.InkHost.Strokes.Contains(stroke))
         {
             return;
         }
 
-        var original = stroke.DrawingAttributes;
-        var dimmed = original.Clone( );
-        var color = dimmed.Color;
-        dimmed.Color = Color.FromArgb((byte) (color.A / 2), color.R, color.G, color.B);
-        marked.Add(stroke, original);
-        stroke.DrawingAttributes = dimmed;
+        owner.MarkLineErase(session, stroke);
     }
 }

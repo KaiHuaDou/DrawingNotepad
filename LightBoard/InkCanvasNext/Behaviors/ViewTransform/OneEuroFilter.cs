@@ -82,7 +82,7 @@ internal readonly record struct OneEuroFilter
             return FallbackDeltaSeconds;
         }
 
-        var milliseconds = unchecked((uint)(timestamp - LastTime));
+        var milliseconds = unchecked((uint) (timestamp - LastTime));
         if (milliseconds == 0)
         {
             return FallbackDeltaSeconds;

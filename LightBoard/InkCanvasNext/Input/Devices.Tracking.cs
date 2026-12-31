@@ -112,6 +112,7 @@ public partial class InkCanvasNext
 
         touches.Remove(id);
         touchStarts.Remove(id);
+        ForgetLandingContact(id);
 
         if (touches.Count == 0)
         {

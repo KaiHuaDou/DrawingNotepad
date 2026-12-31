@@ -69,20 +69,38 @@ public class EraserGestureTests
         });
     }
 
-    /// <summary>擦除模式单指（EvalDraw）落第二指（并拢）：与普通模式同款迁入 PanZoom</summary>
-    [Theory]
-    [InlineData(InkCanvasNextMode.EraseArea)]
-    [InlineData(InkCanvasNextMode.EraseStroke)]
-    public void EraseMode_TwoCloseFingers_EntersPanZoom(InkCanvasNextMode mode)
+    /// <summary>面积擦单指（EvalDraw）落第二指（并拢）：与普通模式同款迁入 PanZoom</summary>
+    [Fact]
+    public void EraseAreaMode_TwoCloseFingers_EntersPanZoom( )
     {
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = mode };
+            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseArea };
 
             host.Device( ).Down(host.Target, P1);
             host.Device( ).Down(host.Target, TestPoints.CloseTo(host, P1));
             Assert.True(SessionAssert.ViewTransform(host.Canvas));
+        });
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void EraseAreaMode_CloseFingers_EntersPan(int fingers)
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseArea };
+            var points = TestPoints.CloseCluster(host, P1, fingers);
+            foreach (var point in points)
+            {
+                host.Device( ).Down(host.Target, point);
+            }
+
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
+            Assert.False(host.Canvas.EraserActive);
         });
     }
 
@@ -99,7 +117,6 @@ public class EraserGestureTests
             host.Device( ).Down(host.Target, P1);
             host.Device( ).Down(host.Target, farPoint);
             Assert.Equal(2, host.Canvas.CaptureDebugSnapshot( ).Sessions.Count(s => s.Position.IsToolErase));
-            Assert.True(host.Canvas.EraserCommitted);
             Assert.Empty(host.Canvas.Strokes);
 
             host.Device( ).Up(host.Target, farPoint);
@@ -147,6 +164,42 @@ public class EraserGestureTests
             Assert.True(SessionAssert.PalmErase(host.Canvas));
             var expected = Math.Clamp(step * 4 + 20, EraserParameters.DiameterMin, EraserParameters.DiameterMax);
             Assert.Equal(expected, host.Canvas.Eraser.Diameter, 9);
+        });
+    }
+
+    [Theory]
+    [InlineData(600, 400, 300)]
+    [InlineData(1200, 700, 600)]
+    public void EraseAreaMode_Diameter_CapsAtHalfViewportHeight(double height, double configured, double expected)
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(1280, height, new( ) { Eraser = new( ) { Diameter = configured } });
+            host.Mode = InkCanvasNextMode.EraseArea;
+            var finger = host.Device( );
+            finger.Down(host.Target, P1);
+
+            var session = Assert.Single(host.Canvas.CaptureDebugSnapshot( ).Sessions);
+            Assert.True(session.Position.IsToolErase);
+            Assert.Equal(expected, session.Eraser!.Value.Diameter, 3);
+        });
+    }
+
+    [Fact]
+    public void EraseAreaMode_MultiFingerEnvelope_CapsAtHalfViewportHeight( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(1280, 600);
+            host.Mode = InkCanvasNextMode.EraseArea;
+            var step = TestPoints.Spacing(host) + 1;
+            for (var i = 0; i < 5; i++)
+            {
+                host.Device( ).Down(host.Target, new Point(P1.X + i * step, P1.Y));
+            }
+
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
+            Assert.Equal(300, host.Canvas.Eraser.Diameter, 3);
         });
     }
 

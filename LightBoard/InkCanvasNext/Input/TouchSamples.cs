@@ -56,7 +56,7 @@ internal static class TouchSamples
     // WISP 与 Pointer 的报文点来自整批 GetStylusPoints，当前点来自精度更低的位置接口
     private static bool IsNativeTouch(TouchDevice device)
     {
-        return device.GetType().Assembly == typeof(TouchDevice).Assembly;
+        return device.GetType( ).Assembly == typeof(TouchDevice).Assembly;
     }
 
     internal static void Append(List<StylusPoint> samples, Point position, float pressure)

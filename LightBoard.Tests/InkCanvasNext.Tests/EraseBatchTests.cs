@@ -55,7 +55,7 @@ public class EraseBatchTests
 
             var finger = BeginErase(host, target);
             Assert.True(host.Canvas.Strokes.Count > 1);
-            Assert.Equal(2, host.Canvas.Position);
+            Assert.Equal(1, host.Canvas.Position);
 
             host.Canvas.Undo( );
             Assert.Same(original, Assert.Single(host.Canvas.Strokes));
@@ -88,9 +88,10 @@ public class EraseBatchTests
             finger.Move(host.Target, new Point(target.X + host.Canvas.EraserDiameter / 2, target.Y));
 
             Assert.False(host.Canvas.CanRedo);
-            Assert.Equal(2, host.Canvas.Position);
+            Assert.Equal(1, host.Canvas.Position);
 
             finger.Up(host.Target, target);
+            Assert.Equal(2, host.Canvas.Position);
         });
     }
 
@@ -138,7 +139,7 @@ public class EraseBatchTests
             host.Canvas.Strokes.Add(HorizontalLine(320, target.X));
 
             var finger = BeginErase(host, target);
-            Assert.Equal(4, host.Canvas.Position);
+            Assert.Equal(3, host.Canvas.Position);
             Assert.NotEqual(3, host.Canvas.Strokes.Count);
 
             host.Canvas.Undo( );
@@ -208,7 +209,7 @@ public class EraseBatchTests
             host.Canvas.Strokes.Add(HorizontalLine(300, target.X));
 
             var finger = BeginErase(host, target);
-            Assert.Equal(2, host.Canvas.Position);
+            Assert.Equal(1, host.Canvas.Position);
 
             host.Canvas.SwapHistory(out var old, null);
 
@@ -218,10 +219,12 @@ public class EraseBatchTests
 
             finger.Move(host.Target, new Point(target.X + host.Canvas.EraserDiameter / 2, target.Y));
 
-            Assert.True(host.Canvas.CanUndo);
-            Assert.Equal(1, host.Canvas.Position);
+            Assert.False(host.Canvas.CanUndo);
+            Assert.Equal(0, host.Canvas.Position);
 
             finger.Up(host.Target, target);
+            Assert.True(host.Canvas.CanUndo);
+            Assert.Equal(1, host.Canvas.Position);
         });
     }
 

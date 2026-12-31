@@ -641,12 +641,12 @@
             <Border.RenderTransform>
                 <TranslateTransform x:Name="CameraBarTransform" />
             </Border.RenderTransform>
-            <StackPanel Margin="4">
+            <StackPanel>
                 <TextBlock x:Name="CameraTipText"
-                           Margin="2,2,2,8" HorizontalAlignment="Center"
+                           Margin="0,10,0,10" HorizontalAlignment="Center"
                            Visibility="Collapsed"
                            Foreground="{DynamicResource ChromeForegroundBrush}"
-                           FontSize="13"
+                           FontSize="16"
                            TextAlignment="Center" TextWrapping="Wrap" />
                 <ComboBox x:Name="CameraDeviceBox" Width="{Binding ActualWidth, ElementName=CameraButtonRow}" Style="{StaticResource ToolComboBoxStyle}">
                     <ComboBox.ItemTemplate>
@@ -665,7 +665,7 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <Grid Margin="4,6,4,0">
+                <Grid Margin="5,5,5,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />

@@ -8,12 +8,12 @@ namespace InkCanvasNext;
 public sealed record EraserParameters
 {
     /// <summary>
-    /// 面积擦直径，视口 DIP
+    /// 面积擦直径，视口 DIP；运行时上限为视口高度一半
     /// </summary>
     public double Diameter
     {
         get;
-        init => field = Math.Clamp(value, DiameterMin, DiameterMax);
+        init => field = Math.Max(value, DiameterMin);
     } = DiameterDefault;
 
     /// <summary>

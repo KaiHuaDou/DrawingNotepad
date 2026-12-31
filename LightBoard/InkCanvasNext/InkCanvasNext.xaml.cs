@@ -56,10 +56,15 @@ public partial class InkCanvasNext : UserControl
         Eraser = new Eraser(this, eraserLayer, this.options.Eraser);
         EraserDiameter = this.options.Eraser.Diameter;
 
+        lineEraserLayer = new VisualCanvas { IsHitTestVisible = false };
+        Panel.SetZIndex(lineEraserLayer, 65);
+        RootGrid.Children.Add(lineEraserLayer);
+        lineEraserVisual = new DrawingVisual( );
+        lineEraserLayer.AddVisual(lineEraserVisual);
+
         MousePointer = new SyntheticTouchDevice(this, SyntheticTouchDevice.MouseId);
         PenPointer = new SyntheticTouchDevice(this, SyntheticTouchDevice.PenId);
         penCursor = new PenCursor(PenCursorMark, PenCursorOffset);
-        lineEraserCursor = new PenCursor(LineEraserMark, LineEraserOffset);
 
         selectionVisual = new SelectionVisual(SelectionLayer, canvasSize);
         selection = new SelectionController(this, selectionVisual);

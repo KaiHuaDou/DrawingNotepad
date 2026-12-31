@@ -1,6 +1,4 @@
 using System;
-using System.Diagnostics;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
@@ -65,117 +63,6 @@ public partial class InkCanvasNext
 
             UpdateSession(session);
         }
-
-        CoalescePalmEraseSessions( );
-        CoalesceToolEraseSessions( );
-    }
-
-    /// <summary>
-    /// 擦除工具达到掌擦触点数后，按触点总数合并各组并按掌擦接管
-    /// </summary>
-    private void CoalesceToolEraseSessions( )
-    {
-        if (!Snapshot.IsErase)
-        {
-            return;
-        }
-
-        var eraseSessions = sessions.All
-            .Where(session => session.Position.Kind == BehaviorKind.Erase
-                && session.Position.Source == EraseSource.Tool)
-            .ToArray( );
-        if (eraseSessions.Length < 2)
-        {
-            return;
-        }
-
-        var fingers = eraseSessions.Sum(session => session.Contacts.CountTouches( ).Fingers);
-        if (fingers < options.PalmEraseFingers)
-        {
-            return;
-        }
-
-        var positions = eraseSessions.SelectMany(session => session.Contacts.Values)
-            .Select(contact => contact.Position)
-            .ToArray( );
-        var spread = false;
-        for (var i = 0; i < positions.Length - 1 && !spread; i++)
-        {
-            for (var j = i + 1; j < positions.Length; j++)
-            {
-                if (Geometry2D.Distance2(positions[i], positions[j]) > options.TouchSpacingThreshold2)
-                {
-                    spread = true;
-                    break;
-                }
-            }
-        }
-
-        if (!spread || !AreNearSimultaneous(eraseSessions))
-        {
-            return;
-        }
-
-        var target = eraseSessions[0];
-        foreach (var other in eraseSessions.Skip(1))
-        {
-            foreach (var id in other.SnapshotPointerIds( ))
-            {
-                if (touches.TryGetValue(id, out var contact))
-                {
-                    sessions.AttachPointer(target, id, contact);
-                }
-
-                other.RemovePointer(id);
-            }
-
-            other.Eraser?.End( );
-            SealEraseBatch(other);
-            ReleaseSessionEraser(other);
-            sessions.Remove(other);
-        }
-
-        if (target.Erase is { } erase)
-        {
-            erase.SingleGroup = true;
-        }
-
-        ApplyTarget(target, SessionPosition.Erase(SessionPhase.Active, EraseSource.Palm));
-    }
-
-    private bool AreNearSimultaneous(InputSession[] eraseSessions)
-    {
-        var window = options.SimultaneousTouchWindow;
-        if (window <= 0)
-        {
-            return false;
-        }
-
-        var fingers = 0;
-        var firstTick = long.MaxValue;
-        var lastTick = long.MinValue;
-        foreach (var session in eraseSessions)
-        {
-            foreach (var contact in session.Contacts.Values)
-            {
-                if (contact.IsPalm)
-                {
-                    continue;
-                }
-
-                fingers++;
-                if (contact.MaxMove2 > options.SimultaneousTouchMoveTolerance2)
-                {
-                    return false;
-                }
-
-                firstTick = Math.Min(firstTick, contact.DownTick);
-                lastTick = Math.Max(lastTick, contact.DownTick);
-            }
-        }
-
-        return fingers > 0
-            && Stopwatch.GetElapsedTime(firstTick, lastTick).TotalMilliseconds <= window;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -202,7 +89,7 @@ public partial class InkCanvasNext
         var d2 = contacts.GetMaxDistance2(count);
         var l2 = options.TouchSpacingThreshold2;
         var c2 = options.TouchDisplacementThreshold2;
-        var x2 = contacts.Get1stFingerDispl2(touchStarts);
+        var x2 = contacts.GetMaxFingerDispl2(touchStarts);
         var simultaneous = contacts.IsNearSimultaneous(options.SimultaneousTouchWindow, options.SimultaneousTouchMoveTolerance2);
         var multiDrawFromDrawOnly = options.MultiDrawFromDrawOnly;
         var viewTransformEnabled = options.ViewTransformEnabled;
@@ -241,7 +128,6 @@ public partial class InkCanvasNext
                                 simultaneous,
                                 canEnterMultiDraw,
                                 multiDrawFromDrawOnly,
-                                EraserCommitted,
                                 viewTransformEnabled,
                                 tool),
             BehaviorKind.ViewTransform => SessionRules.ReconcileView(

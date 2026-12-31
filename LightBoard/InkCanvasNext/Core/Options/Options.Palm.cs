@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 
 namespace InkCanvasNext;
@@ -52,26 +52,26 @@ public sealed partial record InkCanvasNextOptions
     } = PalmMinHeightDefault;
 
     /// <summary>
-    /// 手掌碎片聚类距离，视口 DIP
+    /// 手掌碎片与已有手掌的聚类距离，视口 DIP
     /// </summary>
-    public double PalmMergeDistance
+    public double PalmClusterDistance
     {
         get;
         init
         {
-            field = ClampPalm(value, PalmMergeDistanceMin, PalmMergeDistanceMax, PalmMergeDistanceDefault);
-            PalmMergeDistance2 = field * field;
+            field = ClampPalm(value, PalmClusterDistanceMin, PalmClusterDistanceMax, PalmClusterDistanceDefault);
+            PalmClusterDistance2 = field * field;
         }
-    } = PalmMergeDistanceDefault;
+    } = PalmClusterDistanceDefault;
 
     /// <summary>
-    /// <see cref="PalmMergeDistance"/> 的平方，逐事件判定的热点路径预计算
+    /// <see cref="PalmClusterDistance"/> 的平方，逐事件判定的热点路径预计算
     /// </summary>
-    internal double PalmMergeDistance2
+    internal double PalmClusterDistance2
     {
         get;
         private init;
-    } = PalmMergeDistanceDefault * PalmMergeDistanceDefault;
+    } = PalmClusterDistanceDefault * PalmClusterDistanceDefault;
 
     /// <summary>
     /// 多个手掌碎片的面积和阈值，等于长短边阈值之积
@@ -111,17 +111,17 @@ public sealed partial record InkCanvasNextOptions
     /// <summary>
     /// 手掌碎片聚类距离默认值，视口 DIP
     /// </summary>
-    public const double PalmMergeDistanceDefault = 120;
+    public const double PalmClusterDistanceDefault = 120;
 
     /// <summary>
     /// 手掌碎片聚类距离下限，视口 DIP
     /// </summary>
-    public const double PalmMergeDistanceMin = 60;
+    public const double PalmClusterDistanceMin = 60;
 
     /// <summary>
     /// 手掌碎片聚类距离上限，视口 DIP
     /// </summary>
-    public const double PalmMergeDistanceMax = 200;
+    public const double PalmClusterDistanceMax = 200;
 
     /// <summary>
     /// 手掌判据按长短边归一化，两个方向都严格大于阈值

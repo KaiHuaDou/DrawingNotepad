@@ -16,11 +16,6 @@ public partial class InkCanvasNext
         session.Erase = target.Kind == BehaviorKind.Erase ? new EraseState( ) : null;
         session.View = target.Kind == BehaviorKind.ViewTransform ? new ViewTransformState( ) : null;
 
-        if (target.Kind == BehaviorKind.Erase && target.Phase == SessionPhase.Active)
-        {
-            EnterEraserCommit( );
-        }
-
         sessions.Add(session);
 
         EnterSlots(
@@ -32,7 +27,7 @@ public partial class InkCanvasNext
             session.Erase,
             session.View);
 
-        SplitEraserGroups(session);
+        GroupSessionErasers(session);
     }
 
     private void Transition(InputSession session, SessionPosition? to)
@@ -117,11 +112,6 @@ public partial class InkCanvasNext
         session.Erase = erase;
         session.View = view;
 
-        if (target.Kind == BehaviorKind.Erase && target.Phase == SessionPhase.Active)
-        {
-            EnterEraserCommit( );
-        }
-
         if (target.Kind == BehaviorKind.ViewTransform)
         {
             EnterCollaboration(session);
@@ -136,7 +126,12 @@ public partial class InkCanvasNext
             erase,
             view);
 
-        SplitEraserGroups(session);
+        if (target.Kind == BehaviorKind.Erase
+            && target.Phase == SessionPhase.Active
+            && from.Kind != BehaviorKind.Erase)
+        {
+            GroupSessionErasers(session);
+        }
 
         if (wasOverride && !session.OverridesEditing && !sessions.AnyOverridesEditing( ))
         {

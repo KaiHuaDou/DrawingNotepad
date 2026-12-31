@@ -891,7 +891,7 @@ public class TouchStateMachineTests
             var second = host.Device( );
 
             first.Down(host.Target, P1);
-            second.Down(host.Target, new Point(P1.X + host.Canvas.options.PalmMergeDistance * 0.5, P1.Y));
+            second.Down(host.Target, new Point(P1.X + host.Canvas.options.EraserJoinDistance * 0.5, P1.Y));
 
             var snapshot = host.Canvas.CaptureDebugSnapshot( );
             var session = Assert.Single(snapshot.Sessions);

@@ -76,6 +76,25 @@ public class PalmEraseTests
     }
 
     [Fact]
+    public void PalmErase_BlankArea_NoHistoryEntry( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var palm = host.Device( );
+
+            palm.Down(host.Target, P1, Palm);
+            Assert.True(SessionAssert.PalmErase(host.Canvas));
+
+            palm.Up(host.Target, P1);
+
+            Assert.True(SessionAssert.Idle(host.Canvas));
+            Assert.False(host.Canvas.CanUndo);
+            Assert.Equal(0, host.Canvas.Position);
+        });
+    }
+
+    [Fact]
     public void ContactSizeOneByOne_DoesNotErase( )
     {
         StaTest.Run(( ) =>
@@ -152,8 +171,9 @@ public class PalmEraseTests
             using var host = new TouchHost( );
             var palm = host.Device( );
             var finger = host.Device( );
+            var far = new Point(P1.X + 600, P1.Y);
             palm.Down(host.Target, P1, Palm);
-            finger.Down(host.Target, P2, Finger);
+            finger.Down(host.Target, far, Finger);
 
             palm.Up(host.Target, P1);
 
@@ -164,7 +184,7 @@ public class PalmEraseTests
             Assert.Equal(SessionPhase.Pending, remaining.Position.Phase);
             Assert.False(host.Canvas.EraserActive);
 
-            finger.Up(host.Target, P2);
+            finger.Up(host.Target, far);
             Assert.True(SessionAssert.Idle(host.Canvas));
         });
     }
@@ -208,8 +228,9 @@ public class PalmEraseTests
             using var host = new TouchHost( );
             var palm = host.Device( );
             var finger = host.Device( );
+            var far = new Point(P1.X + 600, P1.Y);
             palm.Down(host.Target, P1, Palm);
-            finger.Down(host.Target, P2, Finger);
+            finger.Down(host.Target, far, Finger);
 
             var firstWidth = host.Canvas.Eraser.Diameter;
 

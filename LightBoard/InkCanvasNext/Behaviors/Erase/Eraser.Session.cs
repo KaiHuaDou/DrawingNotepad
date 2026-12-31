@@ -149,13 +149,14 @@ public partial class InkCanvasNext
     {
         if (sessions.Count == 0)
         {
-            HideLineEraserCursor( );
+            RenderLineEraserCursors( );
             return;
         }
 
         if (sessions.Count == 1)
         {
             UpdateErasersCore(sessions.All[0], e);
+            RenderLineEraserCursors( );
             return;
         }
 
@@ -167,6 +168,8 @@ public partial class InkCanvasNext
                 UpdateErasersCore(session, e);
             }
         }
+
+        RenderLineEraserCursors( );
     }
 
     private void UpdateErasersCore(InputSession session, TouchEventArgs? e)
@@ -181,7 +184,6 @@ public partial class InkCanvasNext
             }
 
             UpdateStrokeEraser(session, e);
-            UpdateStrokeEraserCursor(session);
             return;
         }
 
@@ -250,13 +252,9 @@ public partial class InkCanvasNext
             return;
         }
 
-        var (screenCenter, radius) = contacts.GetEnvelopeCircle( );
-        var diameter = fingerCount == 1
-            ? EraserDiameter
-            : Math.Clamp(
-                Math.Max(EraserDiameter, radius * 2 + options.Eraser.PalmExtra),
-                EraserParameters.DiameterMin,
-                EraserParameters.DiameterMax);
+        var circle = ResolveEraserCircle(session);
+        var screenCenter = circle.Center;
+        var diameter = circle.Radius * 2;
         var canvasCenter = contacts.GetCanvasCenter(InkHost);
 
         sessionEraser.Diameter = diameter;

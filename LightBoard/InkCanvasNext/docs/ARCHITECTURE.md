@@ -42,10 +42,10 @@ Preview 输入
 | `Core/Session/Session.cs` | `BehaviorKind`、`SessionPhase`、`EraseSource`、`ViewLockKind`、`ResourceClaim`、`SessionPosition`、`InputSession` 与各行为状态 |
 | `Core/Session/SessionManager.cs` | 会话集合、指针归属 `owners`、`ViewOwner` / `SelectionOwner` 独占槽、`AttachPointer` / `DetachPointer`、`Snapshot` |
 | `Core/Session/SessionArbiter.cs` | `UpdateSessions`、`UpdateSession`、`ApplyTarget`、`FlushCurrent`、`DispatchMove`、`OnExternalViewChanged` |
-| `Core/Session/SessionArbiter.Admission.cs` | `AdmitPointer`、图章入口、`AdmitActiveEraser`、分组查询、`StartTask`、`RoutePointerDown` |
+| `Core/Session/SessionArbiter.Admission.cs` | `AdmitPointer`、图章入口、`StartTask`、`RoutePointerDown` |
 | `Core/Session/SessionArbiter.Rules.cs` | 纯函数规则表：`ReconcilePending`、`ReconcilePrimary`、`ReconcileErase`、`ReconcileView`、`ReconcileSelection` |
 | `Core/Session/SessionArbiter.Transitions.cs` | `StartSession`、`Transition`、`ExitSlots`、`EnterSlots`、`ReleaseBehaviorState`、`ReleaseSessionResources` |
-| `Core/Session/Coordination.cs` | `CoordinationMode`、`CoordinationGroup`、`EraserCommitted`、`IsWithinCluster`、`EnterCollaboration`、`EnterEraserCommit`、`ResetCoordination` |
+| `Core/Session/Coordination.cs` | `CoordinationMode`、`CoordinationGroup`、`IsWithinCluster`、`EnterCollaboration`、`ResetCoordination` |
 | `Core/Session/Traits.cs` | `ToolSnapshot`、`SessionTraits`、`UsesEraserCycle`、`HandlesEvent` |
 | `Input/Touches.cs` / `TouchContacts.cs` | 触点结构与集合纯函数：计数、首指、主触点、最大距离、捏合点、包络圆、画布质心 |
 | `Core/EditingMode.cs` | `PenInverted`、`ActiveEditingMode`、`ActiveEditingModeChanged` |
@@ -63,13 +63,17 @@ Preview 输入
 | `Input/PenBarrel.cs` | 笔杆按钮状态与 `BeginBarrelErase` |
 | `Input/DevicePressure.cs` | 手写笔设备压力映射纯函数 `Map` |
 | `Input/TouchSamples.cs` | 触摸事件采样点展开与连续重复坐标过滤 |
-| `Input/PenCursor.cs` / `PenCursorHost.cs` | 笔悬浮光标绘制与窗口挂接 |
+| `Input/PenCursor.cs` / `PenCursorHost.cs` | 笔悬浮光标、多线擦圆环绘制与窗口挂接 |
 | `Behaviors/Primary/MultiTouch.cs` | `StrokeVisual` 自绘管线、主操作输出启动、`AppendTouchPoints`、`EndPrimaryPointer` |
 | `Behaviors/Primary/Shapes.cs` | 形状草稿、预览与提交 |
 | `Behaviors/Primary/LaserPen.cs` / `LaserStroke.cs` | 按指针保存激光轨迹、寿命计时与视觉 |
 | `Behaviors/Erase/Eraser.cs` | 单个 `Eraser`：增量命中测试器、反馈圆、标签、记录标记、`Update` / `Rebase` / `End` / `Detach` |
 | `Behaviors/Erase/Eraser.Session.cs` | 每会话橡皮分配与释放、`UpdateAreaErasers`、多指与掌擦几何、`EndEraserCycle` |
-| `Behaviors/Erase/Eraser.Groups.cs` | `SplitEraserGroups` 与 `BuildContactGroups`：进入 Active 时按间距拆分橡皮组 |
+| `Behaviors/Erase/Eraser.Groups.cs` | 掌擦组形成、进入 `Erase` 时的多触点分组与掌擦会话归并 |
+| `Behaviors/Erase/Eraser.Circle.cs` | 橡皮圆求值、圆距离加入判定与面积擦目标查询 |
+| `Behaviors/Erase/Eraser.Landing.cs` | 同时落多指识别、邻近已有橡皮的单指加入记录与新橡皮重叠许可 |
+| `Behaviors/Erase/LineEraseMarks.cs` | 线擦共享笔画标记表与引用移出接口 |
+| `Behaviors/Erase/StrokeErase.cs` / `StrokeEraser.cs` | 线擦资格、轨迹命中、抬手提交与标记表接入 |
 | `Behaviors/Erase/PalmErase.cs` / `PalmErase.Geometry.cs` / `PalmErase.Debug.cs` | 手掌分类、碎片转手掌、手掌簇、包络与面积直径、接管判定、调试快照 |
 | `Behaviors/Erase/StrokeErasing.cs` | `StrokeErasing` 事件与统一删除入口 |
 | `Behaviors/ViewTransform/Gestures.cs` | 视口平移缩放基线、缩放锁、`Smooth` 映射、视口写入 |
@@ -83,7 +87,7 @@ Preview 输入
 | `Rendering/Taper.cs` | 笔锋参数与湿墨/干墨分段压力改写 `Apply`、`Effective`、点集复制 |
 | `Rendering/Export/StrokeExport.cs` / `PreviewResult.cs` | 位图导出、PNG 导出、页面缩略图与预览结果 |
 | `History/UndoRedo.cs` | 变化归并、撤销重做栈、`StrokesChanged` 监听、`HistorySnapshot` |
-| `History/UndoRedo.Erase.cs` | 每会话擦除批次与封口 |
+| `History/UndoRedo.Erase.cs` | 每会话擦除累积批次、封口入栈与掌擦组批次拼接 |
 | `History/UndoRedo.Attribute.cs` | 选区属性变更记录 `AttributeChanges` |
 | `Strokes.cs` | 笔画集合公开操作、剪贴板、图章写入、选区构建 |
 | `StrokeClipboard.cs` / `StrokeCollectionPlacement.cs` | 重复笔画读写与笔画集合定位 |
@@ -131,8 +135,8 @@ Preview 输入
 - `Snapshot.IsReadOnly` 或 `IsUsableContactSize` 不通过时返回 `false`；
 - 尺寸有效范围为宽高均在 `20 ~ 2000` 视口 DIP 之间；
 - `IsPalmSize` 要求长边大于 `PalmMinWidth` 且短边大于 `PalmMinHeight`；
-- 与已有手掌触点的距离不超过 `PalmMergeDistance` 时也判为手掌；
-- 其余情况走 `TryClusterToPalm`：收集距离不超过 `PalmMergeDistance` 的有效尺寸手指触点，若这些触点与当前触点的面积和大于 `PalmMinWidth × PalmMinHeight`，把这些已有触点改成 `TouchKind.Palm` 并刷新视口与选区手势基线。
+- 与已有手掌触点的距离不超过 `PalmClusterDistance` 时也判为手掌；
+- 其余情况走 `TryClusterToPalm`：收集距离不超过 `PalmClusterDistance` 的有效尺寸手指触点，若这些触点与当前触点的面积和大于 `PalmMinWidth × PalmMinHeight`，把这些已有触点改成 `TouchKind.Palm` 并刷新视口与选区手势基线。
 
 `MarkTouchAsPalm` 取消该指针的多指笔画输出、更新 `touches` 与会话内 `Contacts`、移除 `touchStarts`；若它是 `SelectionDriverId`，清空驱动指并重建选区驱动。分类结果在按下时写入 `TouchKind`，移动时只更新位置与尺寸。
 
@@ -269,9 +273,8 @@ Preview 输入
 - `Independent`：每个指针可以独立开启任务；唯一既有会话与新触点距离在 `TouchSpacingThreshold` 内时进入协作态；
 - `Collaborative`：`CoordinationGroup` 指向唯一共享触点组；
 - `IsWithinCluster(session, contact)`：触点与组内任一触点距离不超过 `TouchSpacingThreshold` 时为真；
-- `EraserCommitted`：任意 `Erase(Active)` 会话建立时置位，直到全部触点抬起或 `ResetCoordination` 清零；
-- `ResetCoordination`：回到 `Independent`，清空 `CoordinationGroup` 与 `EraserCommitted`；
-- `EnterCollaboration` / `EnterEraserCommit` / `ReleaseCoordinationGroup` 分别修改协作态、橡皮提交标记与协作组引用。
+- `ResetCoordination`：回到 `Independent` 并清空 `CoordinationGroup`；
+- `EnterCollaboration` / `ReleaseCoordinationGroup` 修改协作态与协作组引用。
 
 ## 5. 准入、规则与迁移
 
@@ -281,32 +284,26 @@ Preview 输入
 
 1. 读取 `touches[id]`，不存在返回空；
 2. `ViewOwner` 存在（ViewTransform 会话激活）：`CanAdmitToSession(viewOwner, contact)` 为真则并入该会话，否则返回空；
-3. `TryFindNearestEraserContact(contact.Position, PalmMergeDistance2, out eraserOwner)` 命中任意 `Erase` 会话（`Pending` 或 `Active`）：`AttachPointer(eraserOwner, id)`；
-4. `IsStampStart(contact)` 为真：
-   - 条件为非手掌、`Snapshot.IsStamp`、当前没有 `StampArmed` 的 `Primary` 会话、`HasStampTarget()` 为真；
-   - `StartTask` 新会话；
-5. `EraserCommitted` 为真：进入 `AdmitActiveEraser`；
-6. `Coordination == Independent`：
-   - 当前只有一个会话且 `IsWithinCluster` 为真：`ShouldStartSeparateTask(existing, contact)` 为真则 `StartTask`，否则 `EnterCollaboration(existing)` 并 `AttachPointer`；
-   - `Snapshot.IsAreaErase` 且已有会话：`EnterEraserCommit` 后进入 `AdmitActiveEraser`；
+3. `Snapshot.IsEraseStroke` 且触点非手掌：`StartTask` 新建独立线擦会话，每个手指各自持有 `Erase(Pending, Tool)`；
+4. `TryAdmitSimultaneousLanding(id, contact, canvasPos, out admission)` 命中同时落指批次：面积擦工具下按已有橡皮圆建立或加入可重叠新会话，其余工具下各自建立任务，命中后直接返回；
+5. `FindAreaEraserTarget(id, contact)` 命中面积擦会话：按到橡皮圆距离小于 `max(EraserJoinDistance, 候选半径)` 取最近者并 `AttachPointer`；
+6. `IsStampStart(contact)` 为真：`StartTask` 新会话；
+7. `Coordination == Independent`：
+   - 当前只有一个会话、`CanAdmitToSession` 为真且 `ShouldStartSeparateTask` 为假：`EnterCollaboration` 并 `AttachPointer`；
    - 其余 `StartTask`；
-7. `CoordinationGroup` 存在：`ShouldStartSeparateTask(collaborative, contact)` 为真则 `StartTask`；否则与组内触点并拢则 `AttachPointer`，否则返回空；
-8. 其余 `StartTask`。
+8. `CoordinationGroup` 存在：`ShouldStartSeparateTask` 为真则 `StartTask`；不能并入时面积擦会话转 `StartTask`，其余返回空；
+9. 其余 `StartTask`。
+
+`CanAdmitToSession` 对线擦会话与所有 `Active` 面积擦会话返回假；`Pending` 面积擦会话只接纳手掌或与已有触点近乎同时落下且在 `TouchSpacingThreshold` 内的手指；其余按手掌或 `TouchSpacingThreshold` 做并拢判定。`StartTask` 在擦除工具的 `StartTask` 中，`EraseArea` 且已有会话时直接建立 `Erase(Active, Tool)`，单指首次落指为 `Erase(Pending, Tool)`。
 
 `ShouldStartSeparateTask(session, contact)`：非手掌触点、目标会话为 `Primary(Pending)` 且 `IsNearSimultaneous(session, contact)` 为假时为真；逐个落下的手指各自新建 `Primary(Pending)` 会话。
 
-`AdmitActiveEraser(id, contact, canvasPos)`：
-
-- 进入前已在 `AdmitPointer` 中按 `PalmMergeDistance` 并入最近的 `Erase` 会话（`Pending` 或 `Active`）；
-- 阈值外的手掌新建 `Erase(Active, Palm)` 会话；
-- 阈值外的手指调用 `StartTask` 按当前 `Snapshot` 新建会话，当前工具为擦除时进入工具擦除，否则按工具进入主操作或选区；
-- 查询 `TryFindNearestEraserContact(position, maxDistance2, out owner)` 遍历全部 `Erase` 会话，候选包含手指与手掌触点，阈值取 `PalmMergeDistance`；
-- `StartEraserSession` 新建会话、`StartSession` 后 `CaptureAll`。
+落指末尾执行 `FormPalmEraseGroups`：只处理当前落指批次的 `Primary(Pending)` 与工具擦会话，按位置与同时性形成掌擦组；落指后不按橡皮圆相交合并会话。
 
 `StartTask`：
 
 - 手掌触点：`Snapshot.IsSelectionEntry && selection.HasSelection && selection.Bounds.Contains(canvasPos)` 时返回空；否则新建 `Erase(Active, Palm)` 会话，协作态下写入 `CoordinationGroup`；
-- 手指触点：`Select` 会话入口新建 `SelectionActive` 并 `EnterCollaboration`；擦除工具新建 `Erase(Pending, Tool)`；其他工具新建 `Primary(Pending)`；协作态下把新会话写入 `CoordinationGroup`。
+- 手指触点：`Select` 会话入口新建 `SelectionActive` 并 `EnterCollaboration`；擦除工具新建 `Erase(Pending, Tool)`（`EraseArea` 且已有会话时为 `Erase(Active, Tool)`）；其他工具新建 `Primary(Pending)`；协作态下把新会话写入 `CoordinationGroup`。
 
 ### 5.2 `UpdateSession` 与规则表
 
@@ -320,7 +317,7 @@ Preview 输入
    - `d2 = GetMaxDistance2(contacts, count)`：手指触点的最大两两距离平方；
    - `l2 = TouchSpacingThreshold2`；
    - `c2 = TouchDisplacementThreshold2`；
-   - `x2 = Get1stFingerDispl2(contacts, touchStarts)`；
+   - `x2 = GetMaxFingerDispl2(contacts, touchStarts)`：非手掌触点相对各自按下位置的最大位移平方；
    - `simultaneous = contacts.IsNearSimultaneous(options.SimultaneousTouchWindow, options.SimultaneousTouchMoveTolerance2)`；
    - `tool = Snapshot`；
    - `canEnterMultiDraw = tool.AllowsMultiDraw && (!MultiDrawFromDrawOnly || (Primary && Active))`；
@@ -336,12 +333,13 @@ Preview 输入
   - `count == 1 && x2 > c2`：`Erase` 返回 `Erase(Active, Tool)`，否则 `Primary(Active)`；
   - `count >= 3 && palm && simultaneous && (d2 <= l2 || tool.IsErase)`：返回 `Erase(Active, Palm)`；
    - `count >= 2 && d2 <= l2 && simultaneous && viewTransformEnabled`：返回 `ViewActive`；
+  - `kind == Erase && x2 > c2`：返回 `Erase(Active, Tool)`，多指擦除会话随任一触点位移激活；
   - `count >= 2 && d2 > l2 && canEnterMultiDraw`：返回 `Primary(Active)`；
    - `count >= 2 && d2 > l2 && multiDrawFromDrawOnly && tool.AllowsMultiDraw && simultaneous && viewTransformEnabled`：返回 `ViewActive`；
   - 其余：`Erase` 返回 `Erase(Pending, Tool)`，否则 `Primary(Pending)`。
 - `ReconcilePrimary`：`Pending` 走 `ReconcilePending`；`Active` 时 `count == 0` 返回空，否则保持 `Primary(Active)`。
 - `ReconcileErase`：
-  - `Pending`：`eraserLocked`（`EraserCommitted`）为真返回 `Erase(Active, 当前 Source ?? Tool)`，否则走 `ReconcilePending`；
+  - `Pending`：走 `ReconcilePending`；
   - `Source == Palm`：`touchCount == 0` 返回空，否则保持 `Erase(Active, Palm)`；
   - 其他：`count == 0` 返回空，否则保持 `Erase(Active, Tool)`。
 - `ReconcileView`：`count == 0` 返回空；`count >= 3 && palm && simultaneous && (d2 <= l2 || tool.IsErase)` 返回 `Erase(Active, Palm)`；其余保持 `ViewActive`。
@@ -367,10 +365,9 @@ Preview 输入
 **`StartSession(session, target)`**：
 
 1. 写入 `Position`、按目标 `Kind` 建立 `Primary` / `Erase` / `View` 状态；
-2. 目标为 `Erase(Active)` 时 `EnterEraserCommit()`；
-3. `sessions.Add(session)`；
-4. `EnterSlots(null, target, false, ...)`；
-5. `SplitEraserGroups(session)`。
+2. `sessions.Add(session)`；
+3. `EnterSlots(null, target, false, ...)`；
+4. `GroupSessionErasers(session)`。
 
 **`Transition(session, to)`**：
 
@@ -389,9 +386,9 @@ Preview 输入
   5. 按目标 `Kind` 决定复用同行为状态或新建 `PrimaryState` / `EraseState` / `ViewTransformState`；
   6. 行为种类变化时 `ReleaseBehaviorState(session, from.Kind)`（离开 `Erase` 会 `ReleaseSessionEraser`）；
   7. 先写 `session.Position`、`sessions.UpdatePosition(session, from, target)`，再写 `session.Primary/Erase/View`；
-  8. 目标为 `Erase(Active)` 时 `EnterEraserCommit()`；目标为 `ViewTransform` 时 `EnterCollaboration(session)`；
+  8. 目标为 `ViewTransform` 时 `EnterCollaboration(session)`；
   9. `EnterSlots(from, target, multiEntry, ...)`；
-  10. `SplitEraserGroups(session)`；
+  10. 目标为 `Erase(Active)` 且原行为不是 `Erase` 时 `GroupSessionErasers(session)`；
   11. 旧会话覆盖编辑模式且当前未覆盖、无其他覆盖会话时 `ApplyIdleMode(..., cancelShapes: false)`。
 
 **`ExitSlots(from, to, multiEntry)` 顺序**：
@@ -432,15 +429,11 @@ Preview 输入
 - `FlushCurrent`：遍历会话快照：`Primary` 调 `FlushPrimary`（`CustomPipeline` 时 `EndMultiTouch`）；`Erase` 调 `EndEraserCycle`；`SelectionTransform` 调 `EndSelectionTouch`。
 - `FlushSession` 同样按 `Kind` 分发。
 
-### 5.5 多指橡皮拆分
+### 5.5 多橡皮分组
 
-`SplitEraserGroups(session)` 只在以下条件调用：`StartSession` 与 `Transition` 结束时；条件为 `Position.Kind == Erase && Phase == Active && Contacts.Count > 1`。
+`GroupSessionErasers(session)` 在进入 `Erase(Active)` 且会话带多个触点时按落下顺序逐个求候选圆：到已有组橡皮圆距离小于 `max(EraserJoinDistance, 候选半径)` 则并入该组，否则新建组。其余组从原会话分离后调用 `StartSession(newSession, Erase(Active, source))`。
 
-`BuildContactGroups(session, ids)` 以 `PalmMergeDistance` 为阈值对会话内触点做连通分量划分（广度优先）：
-
-- 首个分量留在原会话；
-- 其余分量逐个新建 `InputSession`，从原会话 `sessions.DetachPointer(session, id)` 后 `newSession.AddPointer(id, contact)`；
-- 新会话以同一 `Source` 调 `StartSession(newSession, Erase(Active, source))`，随后 `CaptureAll(newSession)`。
+落指后不按橡皮圆相交合并会话；新触点按圆规则并入已有会话或新建会话，同时落下的多指新橡皮可与已有橡皮重叠；会话归并只发生在掌擦组形成时。
 
 ## 6. 行为模块
 
@@ -470,7 +463,7 @@ Preview 输入
 **图章**：
 
 - `StampAction` 为 `Clone` 或 `Paste`；`Snapshot.IsStamp` 要求非只读且 `Stamp != None`；
-- `AdmitPointer` 先将 `PalmMergeDistance` 内的新触点并入最近的 `Erase` 会话；无邻近擦除会话时 `IsStampStart` 在无已武装图章会话且存在目标时启动新 `Primary` 会话；
+- `AdmitPointer` 先按面积擦橡皮圆规则将 `EraserJoinDistance` 内的新触点并入最近的 `Erase` 会话；无邻近擦除会话时 `IsStampStart` 在无已武装图章会话且存在目标时启动新 `Primary` 会话；
 - 图章会话在 `EnterSlots` 首次进入 `Primary(Pending)` 时置 `StampArmed = true`；
 - `CanvasPreviewTouchUp` 在 `Primary` 会话抬手时执行 `primary.StampArmed && TryStamp(position)`，位置取 `e.GetTouchPoint(InkHost).Position`；
 - 多指手势或迁入 `CustomPipeline` 时清 `StampArmed`（`JoinPrimaryPointer`、`EnterCustomPrimaryPipeline`、`ExitSlots`）；
@@ -485,19 +478,26 @@ Preview 输入
 
 ### 6.2 Erase（擦除）
 
+**面积擦分组**：
+
+- 每个面积擦会话在 `Eraser.Circle.cs` 中按触点求值得到视口坐标圆心与半径；准入、分组与 `UpdateAreaEraser` 使用同一求值规则；
+- 加入已有会话的判据为到圆距离小于 `max(EraserJoinDistance, 候选半径)`；落指形成掌擦组时只收集当前批次的 `Primary(Pending)` 与工具擦会话，`tool.IsErase` 保留间距豁免；
+- 移动与直径调整不重新分组，归属只在落指或抬指时改变。
+
 **工具擦除**：
 
 - `EraseStroke` 与 `EraseArea` 均在 `ToolSnapshot.IsErase` 为真时进入 `Erase` 会话；
 - `UsesEraserCycle` 对 `ToolErase` 要求当前模式不是 `EraseStroke`；`EraseStroke` 模式不进入自研 `Eraser` 周期；
 - `IsAreaErase` 面积擦通过每会话 `Eraser` 的增量命中测试器更新笔画：命中回调 `ReplaceErasedStroke(hitStroke, e.GetPointEraseResults())`。
 
-**单指笔画擦**：
+**线擦**：
 
-- 仅在 `Mode == EraseStroke`、`Erase` 位置来源为 `Tool`、全局仅有一个非手掌触点时启用；多指规则由 `SessionRules` 继续分派到 `ViewTransform` 或 `Erase(Active, Palm)` 面积擦；
-- `StrokeEraser` 按会话挂载在 `session.StrokeEraser`，以 `IncrementalStrokeHitTester` 沿触点轨迹命中整笔；命中后保存原 `DrawingAttributes`，把 `Color.A` 减半的副本写回笔画，笔画留在集合中；
-- 抬手提交时先恢复各笔原始属性，再经 `BeginEraseRecording`、`RemoveStrokes` 记入会话擦除批次并触发一次 `OperationCompleted(Erase)`；`StrokeErasing` 可取消单笔删除；
-- 离开单指资格、切换工具、`ResetTouchState`、失活或撤销重做前释放 `StrokeEraser` 并恢复原始属性；
-- 单指线擦资格成立期间在视口覆盖层显示 `LineEraserMark`（独立 `PenCursor` 实例，固定 20 DIP 圆环，按触点视口坐标平移），离开资格或越出控件边界时隐藏。
+- 资格为 `Mode == EraseStroke`、`Erase` 位置来源为 `Tool` 且会话只有一个手指；`AdmitPointer` 对 `EraseStroke` 非手掌触点直接 `StartTask`，每个手指持有独立会话，线擦会话不接纳新触点（含手掌），多个线擦会话可同时存在，不进入协作与视口变换；
+- `StrokeEraser` 按会话挂载在 `session.StrokeEraser`，以 `IncrementalStrokeHitTester` 沿触点轨迹命中整笔；命中后由共享标记表保存原始 `DrawingAttributes`，把 `Color.A` 减半的副本写回笔画，笔画留在集合中；
+- 抬手提交时在同一擦除记录窗口内恢复待删笔画原始属性、删除并封口会话批次，触发一次 `OperationCompleted(Erase)`；`StrokeErasing` 可取消单笔删除；
+- 离开线擦资格、切换工具、`ResetTouchState`、失活或撤销重做前释放 `StrokeEraser` 并由标记表恢复对应会话的属性；
+- 多个线擦共用 `LineEraseMarks` 标记表，同一笔只写入一次半透明属性，取消删除时为仍标记该笔的会话重新写入半透明属性；
+- 线擦光标由覆盖层 `lineEraserVisual` 按活动会话绘制 20 DIP 圆环，越出控件边界不绘制。
 
 **`Eraser` 对象**：
 
@@ -541,17 +541,17 @@ Preview 输入
 
 **手掌几何**：
 
-- `BuildPalmCluster`：取 `contacts.Values` 中最后一个手掌触点为种子，加入 `erase.PalmCluster`；反复把距簇内任一成员不超过 `PalmMergeDistance` 的手掌触点加入，直到没有变化；
+- `BuildPalmCluster`：取 `contacts.Values` 中最后一个手掌触点为种子，加入 `erase.PalmCluster`；反复把距簇内任一成员不超过 `PalmClusterDistance` 的手掌触点加入，直到没有变化；
 - `GetPalmBox(PalmCluster)`：横向按触点位置与宽度的一半、纵向只按触点位置计算轴平行并集包围盒，返回宽高，不使用触点高度；
 - `diagonal = sqrt(width² + height²)`；`PalmRatio(diagonal)` 分档：`< 300` 取 `1.5`，`< 720` 取 `2.2`，`< 1000` 取 `2.85`，其余取 `3.5`；屏幕宽度超过 `PalmLargeScreenWidth`（3000 物理像素）时档位乘 `PalmLargeScreenRatio`（0.8）；
 - `GetEnvelopeCircle(contacts)`：按触点顺序取最多 20 个触点，计算位置与尺寸；`Position` 取全部所选触点的位置平均为视口质心；可用尺寸（20 ~ 2000）取 `Width / 2` 为触点半径，不使用高度；不可用尺寸按半径 0；半径为质心到各触点 `Distance + 半径` 的最大值；
-- `GetPalmGeometry`：`PalmCluster` 为空返回默认；用 `GetPalmBox(PalmCluster)`、`GetEnvelopeCircle(contacts)`（全部会话触点）、`TranslatePoint(center, InkHost)` 算出内容质心；`area = PalmBaseDiameter * ratio`，`envelope = radius * 2 + PalmExtra`，`raw = Clamp(Max(area, envelope), PalmMinDiameter, DiameterMax)`；`ClusterSignature = GetContactSignature(contacts)`；
+- `GetPalmGeometry`：`PalmCluster` 为空返回默认；用 `GetPalmBox(PalmCluster)`、`GetEnvelopeCircle(contacts)`（全部会话触点）、`TranslatePoint(center, InkHost)` 算出内容质心；`area = PalmBaseDiameter * ratio`，`envelope = radius * 2 + PalmExtra`，`raw = Clamp(Max(area, envelope), Min(PalmMinDiameter, max), max)`（`max` 为视口高度一半）；`ClusterSignature = GetContactSignature(contacts)`；
 - `ResolvePalmDiameter(erase, geometry)`：从 `AreaCycleStart` 起经过时间不超过 `PalmSizeAdjustDuration` 时写 `erase.FrozenPalmDiameter = geometry.RawDiameter`，否则保持已冻结值；
 - `GetContactSignature(contacts)`：按 `contacts.Count`、各触点 id 与 `Kind` 计算哈希；`GetEnvelopeCircle` 与 `GetCanvasCenter` 都最多使用前 20 个触点。
 
 **`EndEraserCycle`**：记录 `active = session.Eraser?.Active ?? false`；`SealEraseBatch(session)`、`session.Eraser?.End()`、`session.Erase?.EndAreaEraseCycle()`；`active` 为真时 `RaiseOperationCompleted(InkCanvasOperation.Erase)`。该函数不移除 `session.Eraser`，移除由 `ReleaseSessionEraser` 完成。
 
-**橡皮拆分**：见 §5.5；`SplitEraserGroups` 只在进入 `Erase(Active)` 时按间距分组；`Erase` 会话（`Pending` 或 `Active`）阈值内的新触点按 `TryFindNearestEraserContact` 并入，`Active` 阈值外按当前工具另起或新建掌擦会话。工具擦除组合并要求各会话全部手指同时满足 `IsNearSimultaneous`，逐个落下的手指保持各自擦除会话。
+**多橡皮**：见 §5.5 与 §6.2；落指按橡皮圆距离加入已有面积擦会话，同时落下的多指在已有橡皮附近另起可重叠会话；进入 `Erase(Active)` 时按同一圆规则分组多触点；落指形成的掌擦组不吸收批次外的已有擦除会话；移动与直径调整不合并、不拆分。工具擦除的 p 指掌擦保留不看间距的规则。
 
 ### 6.3 ViewTransform（视口变换）
 
@@ -704,10 +704,11 @@ InkCanvasNext（UserControl）
 
 `UndoRedo.Erase.cs` 维护：
 
-- `Dictionary<InputSession, StrokeChanges> eraseBatches`：每个擦除会话的未封口批次；
+- `Dictionary<InputSession, StrokeChanges> eraseBatches`：每个擦除会话的累积批次；
 - `InputSession? erasingSession`：由 `Eraser.Update` / `Eraser.Rebase` 在命中测试窗口调用 `owner.BeginEraseRecording(Session)` 写入，`EndEraseRecording` 清空；
-- `TrackEraseChange(session, added, removed)` 通过 `GetEraseBatch(session)` 读取或新建批次；`OpenEraseBatch` 立即 `PushChange(batch)`；
-- `SealEraseBatch(session)` 只移除指定会话批次；无参 `SealEraseBatch()` 清空所有会话批次；
+- `TrackEraseChange(session, added, removed)` 通过 `GetEraseBatch(session)` 读取或新建批次；首次建批次时截断重做栈；
+- `SealEraseBatch(session)` 移除该会合并对有增删的批次调用 `PushChange`；无参 `SealEraseBatch()` 按在册会话顺序封口全部，外部笔画改动入栈前也先封口全部累积批次；
+- `MergeEraseBatch(target, other)` 在落指形成掌擦组归并会话时拼接未入栈批次；
 - `Undo` / `Redo` 入口先 `SealEraseBatch()`，再以 `applyingUndoRedo` 保护重放；`SwapHistory` 用于多页历史交换。
 
 `RaiseOperationCompleted`：`StrokeChanges` 新增且非擦除重放时发 `Stroke`；`EndEraserCycle` 中原 `Eraser.Active` 为真时发 `Erase`；擦除批次的笔画增删不单独触发 `OperationCompleted`。
@@ -738,7 +739,7 @@ InkCanvasNext（UserControl）
 4. **独占资源**：`ViewTransform` 激活时结束其余会话并独占输入与 `ViewOwner`，后续触点并拢并入该会话、否则忽略；`SelectionTransform` 占用 `SelectionOwner`；共享写 `Primary` / `Erase` 不占槽；
 5. **最后会话结算**：视图与选区会话期间不补画布余量、不刷新边缘提示；最后一个会话退出时统一 `ApplyIdleMode`、`ApplyPendingRebase`、`ApplyView` 与 `UpdateEdgeHints`；
 6. **捕获重入**：批量释放捕获期间 `releasingCaptures` 抑制 `LostTouchCapture` 重入；
-7. **多指橡皮**：`EraserCommitted` 在任意 `Erase(Active)` 进入时置位；全部触点抬起清协作状态；进入 Active 时同会话多触点按 `PalmMergeDistance` 拆分；任意 `Erase` 会话（`Pending` 或 `Active`）阈值内的新触点先并入最近会话，`Active` 阈值外的手指交给 `StartTask` 按当前工具新建会话，阈值外的手掌另起掌擦组；
+7. **多橡皮**：每个面积擦会话持有独立橡皮圆；落指按圆距离加入或新建，同时落下的多指在已有橡皮附近另起可重叠会话；进入 `Erase(Active)` 的多触点按同一圆规则分组；落指时形成的掌擦组不吸收批次外的已有擦除会话；移动与直径调整不合并、不拆分；
 8. **手掌**：手掌触点来自真实触摸尺寸与聚类；`UsesEraserCycle` 区分 Palm 与 Tool 擦除；手掌面积直径与包络直径取大者并限制到 `[PalmMinDiameter, EraserParameters.DiameterMax]`；直径在 `PalmSizeAdjustDuration` 内调整，之后冻结；手掌簇成员签名变化时在新中心 `Rebase`；
 9. **图章**：图章动作只在 `Primary` 会话抬手位置写入；`IsStampStart` 在存在目标时允许图章触点在其他会话存活时新建独立 `Primary`；多指手势、迁入 `CustomPipeline`、退出 `Primary` 时清 `StampArmed`；
 10. **自绘标志**：进入自绘主操作必须经 `EnterCustomPrimaryPipeline` 设置 `primary.CustomPipeline = true`；
@@ -756,5 +757,5 @@ InkCanvasNext（UserControl）
 - **包络上限**：`GetEnvelopeCircle` 与 `GetCanvasCenter` 只统计排序后的前 20 个触点；`GetPalmBox`、`BuildPalmCluster` 与 `GetContactSignature` 遍历全部会话触点；
 - **手掌簇与包络集合**：`GetPalmBox` 使用 `BuildPalmCluster` 选出的手掌簇，`GetEnvelopeCircle` 与 `GetContactSignature` 使用会话全部触点；
 - **选区状态位置**：`SelectionGesture`、`SelectionDriverId`、`selectionAbs`、`selectionTotal` 等仍为画布字段，不进入独立会话状态对象；
-- **历史**：每个 `InputSession` 独立持有擦除批次，`erasingSession` 为单字段并在命中测试窗口设置；
+- **历史**：每个 `InputSession` 独立累积擦除批次，封口时入栈；线擦标记由画布级共享表管理；
 - **调试快照**：`DebugSnapshot.Sessions` 包含全部会话，`SameAs` 比较会话、触点、工具、输入、视图与计数。

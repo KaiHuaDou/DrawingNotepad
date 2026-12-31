@@ -83,7 +83,7 @@ internal static class ShapeGeometry
         var dx = (end.X - start.X) / length;
         var dy = (end.Y - start.Y) / length;
         const double period = InkCanvasNext.ShapeDashLength + InkCanvasNext.ShapeDashGap;
-        var segments = new List<Point[]>();
+        var segments = new List<Point[]>( );
         for (var offset = 0.0; offset < length; offset += period)
         {
             var stop = Math.Min(offset + InkCanvasNext.ShapeDashLength, length);

@@ -58,8 +58,6 @@ internal sealed class EraseState
 
     internal double FrozenPalmDiameter { get; set; }
 
-    internal bool SingleGroup { get; set; }
-
     internal bool ToolMismatch { get; set; }
 
     internal void BeginAreaEraseCycle( )

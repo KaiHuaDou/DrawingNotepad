@@ -147,6 +147,8 @@ internal sealed partial class InputSession
 
     internal StrokeEraser? StrokeEraser { get; set; }
 
+    internal bool AllowEraserOverlap { get; set; }
+
     internal void AddPointer(int id, TouchContact contact)
     {
         Contacts[id] = contact;

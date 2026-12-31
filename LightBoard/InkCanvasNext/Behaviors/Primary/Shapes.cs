@@ -49,7 +49,7 @@ public partial class InkCanvasNext
         }
 
         primary.Shape = null;
-        HideShapePreviews();
+        HideShapePreviews( );
 
         if (Distance(shape.Start, shape.End) < ShapeCommitMinDistance)
         {
@@ -85,7 +85,7 @@ public partial class InkCanvasNext
             primary.Shape = null;
         }
 
-        HideShapePreviews();
+        HideShapePreviews( );
     }
 
     private void CancelShapes( )
@@ -98,7 +98,7 @@ public partial class InkCanvasNext
             }
         }
 
-        HideShapePreviews();
+        HideShapePreviews( );
     }
 
     private void HideShapePreviews( )

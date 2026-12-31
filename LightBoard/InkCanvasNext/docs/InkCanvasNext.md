@@ -394,7 +394,8 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `PalmEraseFingers` | `int` | 5 | 多指擦手指数阈值，取值 4 或 5 |
 | `PalmMinWidth` | `double` | 150 | 手掌触点长边阈值，单位为视口 DIP |
 | `PalmMinHeight` | `double` | 100 | 手掌触点短边阈值，单位为视口 DIP |
-| `PalmMergeDistance` | `double` | 120 | 触点聚类距离，用于手掌簇与橡皮组划分，单位为视口 DIP |
+| `PalmClusterDistance` | `double` | 120 | 手掌判定与手掌簇的触点聚类距离，单位为视口 DIP |
+| `EraserJoinDistance` | `double` | 120 | 面积擦新触点并入已有橡皮圆时，圆边缘外允许的距离，单位为视口 DIP |
 | `TouchDisplacementThreshold` | `double` | 20 | 单指起笔位移阈值，单位为视口 DIP |
 | `SimultaneousTouchWindow` | `int` | 100 | 多指近乎同时落下的时间窗口，毫秒；0 关闭同时落指判定 |
 | `SimultaneousTouchMoveTolerance` | `double` | 12 | 多指同时落指允许的触点位移，单位为视口 DIP |
@@ -423,7 +424,8 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `PalmEraseFingersMin` / `PalmEraseFingersMax` / `PalmEraseFingersDefault` | 4 / 5 / 5 | 多指擦手指数阈值范围与默认值 |
 | `PalmMinWidthMin` / `PalmMinWidthMax` / `PalmMinWidthDefault` | 100 / 400 / 150 | 手掌长边阈值范围与默认值，单位为视口 DIP |
 | `PalmMinHeightMin` / `PalmMinHeightMax` / `PalmMinHeightDefault` | 60 / 300 / 100 | 手掌短边阈值范围与默认值，单位为视口 DIP |
-| `PalmMergeDistanceMin` / `PalmMergeDistanceMax` / `PalmMergeDistanceDefault` | 60 / 200 / 120 | 聚类距离范围与默认值，单位为视口 DIP |
+| `PalmClusterDistanceMin` / `PalmClusterDistanceMax` / `PalmClusterDistanceDefault` | 60 / 200 / 120 | 手掌聚类距离范围与默认值，单位为视口 DIP |
+| `EraserJoinDistanceMin` / `EraserJoinDistanceMax` / `EraserJoinDistanceDefault` | 0 / 400 / 120 | 面积擦并入距离范围与默认值，单位为视口 DIP |
 | `TouchDisplacementThresholdDefault` | 20 | 单指起笔位移默认值 |
 | `SimultaneousTouchWindowDefault` / `SimultaneousTouchWindowMin` / `SimultaneousTouchWindowMax` | 100 / 0 / 500 | 多指同时落指时间窗口默认值与范围，毫秒 |
 | `SimultaneousTouchMoveToleranceDefault` / `SimultaneousTouchMoveToleranceMin` | 12 / 0 | 多指同时落指允许位移默认值与下限，视口 DIP |
@@ -698,11 +700,11 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 手掌触点由触点尺寸分类；由手掌触点激活的擦除为掌擦，由手指数量达到阈值激活的擦除为多指擦。两者共用擦除状态、参数与代码中的 `EraseSource.Palm`：
 
 - 触点尺寸两个方向都在 20 ~ 2000 视口 DIP 内才参与判断；长边大于 `PalmMinWidth` 且短边大于 `PalmMinHeight` 的触点记为手掌。
-- 离已有手掌触点不超过 `PalmMergeDistance` 的触点同样记为手掌；新触点与附近有效触点的面积和大于 `PalmMinWidth × PalmMinHeight` 时，这些候选触点一并记为手掌，附近没有候选触点时按普通触点处理。
+- 离已有手掌触点不超过 `PalmClusterDistance` 的触点同样记为手掌；新触点与附近有效触点的面积和大于 `PalmMinWidth × PalmMinHeight` 时，这些候选触点一并记为手掌，附近没有候选触点时按普通触点处理。
 - 手掌触点不计入手指数、指距与多指书写，只参与擦除几何；只读时不做手掌分类、掌擦与多指擦。
 - 手掌落下即按掌擦处理，选择工具下落在选区内时忽略；与在屏手指并拢而并入原会话时，等手指全部抬起后转掌擦。空闲与候选态立即接管，绘制、多指、平移与工具擦除要等会话内手指全部抬起；选区手势要求全部触点都在选区外。
 - 手指数达到 `PalmEraseFingers`（默认 5）、近乎同时落下且并拢（最大间距不超过触点间距阈值）时进入多指擦，擦除工具下达到该数量且近乎同时落下不限间距；擦除工具下多个擦除组的手指总数达到该数量、触点超距且各指近乎同时落下时，合并为单一多指擦会话。
-- 进入掌擦、多指擦或工具擦除的 Active 状态时，同会话触点按 `PalmMergeDistance` 拆为多个独立橡皮组，各组独立命中、撤销与完成通知；存在 `Pending` 或 `Active` 的擦除会话时，距其中触点不超过 `PalmMergeDistance` 的新触点无论手指还是手掌都并入最近的该会话；`Active` 擦除会话阈值外的手指新建独立会话并遵循当前工具设置（墨迹、形状、激光、荧光笔、选择、图章等，擦除工具下仍为擦除），阈值外的手掌另起掌擦会话。
+- 面积擦按到橡皮圆距离小于 `max(EraserJoinDistance, 候选半径)` 并入最近会话；进入擦除 Active 时的多触点按同一规则分组；同时落下的多指在已有橡皮附近另起可重叠会话；待定面积擦会话只接纳近乎同时落下的并拢手指以转入视口变换，其余新触点新建会话。
 - 掌擦直径取面积直径与包络直径的较大者：面积直径按手掌簇包围盒对角线分档放大 `PalmBaseDiameter`，包围盒横向按触点宽度的一半外扩、纵向只取触点位置；包络直径取同会话全部触点（最多前 20 个）的视口质心到最远接触区距离乘二加 `PalmExtra`，接触半径只取触点宽度的一半；结果限制在 `PalmMinDiameter` 与 `EraserParameters.DiameterMax` 之间。直径计算不考虑触点高度；直径在擦除开始后的 `PalmSizeAdjustDuration` 内随触点调整，此后固定；手掌簇成员变化时在新中心重建命中测试器并重开调整窗口。
 - 无手掌触点的多指擦直径：单指取 `EraserDiameter`；多指取 `EraserDiameter` 与包络直径加 `PalmExtra` 的较大者，限制在 `EraserParameters.DiameterMin` 与 `DiameterMax` 之间；包络接触半径只取触点宽度的一半，不考虑触点高度；组内含手掌触点时改用掌擦直径规则。手指触点签名变化时在新中心重建命中测试器。
 - 任一擦除组的逻辑直径变化超过 `RebuildThreshold` 时重建命中测试器。

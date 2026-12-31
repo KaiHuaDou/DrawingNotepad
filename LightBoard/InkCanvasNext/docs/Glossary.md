@@ -38,7 +38,6 @@
 | 独立态 / 协作态 | 每个触点各自开始任务 / 全部纳入触点共享一个手势（`CoordinationMode`） |
 | 协作组 | 协作态下共享的会话（`CoordinationGroup`） |
 | 近乎同时落指 | 手指按下时刻跨度不超过 `SimultaneousTouchWindow` 毫秒且最大位移不超过 `SimultaneousTouchMoveTolerance` 视口 DIP 的一组手指（`IsNearSimultaneous`） |
-| 橡皮提交 | 任一擦除会话进入 `Active` 后置位的标记（`EraserCommitted`），全部触点抬起或复位时清除 |
 | 迁移 | 会话在位置之间切换并执行进入与退出动作（`Transition`） |
 | 规则表 | 按触点数、间距、位移与工具状态求目标位置的纯函数（`SessionRules`） |
 | 基线 | 手势开始时记录的触点、视图或选区状态 |
@@ -60,13 +59,13 @@
 | 激光轨迹 | 由 `LaserPen` 管理的临时轨迹，按时间逐点退去，不进入墨迹集合 |
 | 掌擦 | 触点尺寸超过阈值、靠近已有手掌或面积和超过阈值而记为手掌的触点激活的擦除会话（`EraseSource.Palm`），使用手掌簇面积分档直径与包络直径 |
 | 多指擦 | 手指数量达到 `PalmEraseFingers`（默认 5）且近乎同时落下并满足并拢或擦除工具条件后激活的擦除；与掌擦共用 `EraseSource.Palm` 与参数，无手掌触点时按触点包络与 `EraserDiameter` 取直径 |
-| 手掌簇 | 掌擦中以最后落下的手掌为种子、按 `PalmMergeDistance` 连通的触点集合（`PalmCluster`） |
+| 手掌簇 | 掌擦中以最后落下的手掌为种子、按 `PalmClusterDistance` 连通的触点集合（`PalmCluster`） |
 | 包络圆 | 覆盖擦除组触点接触区的圆，由质心与最远接触距离构成，接触半径只取触点宽度的一半（`GetEnvelopeCircle`） |
 | 面积分档直径 | 掌擦圆按手掌簇包围盒对角线落入分档后乘 `PalmBaseDiameter` 的直径，包围盒只使用触点宽度 |
 | 面积擦 | 用圆形命中测试器按区域擦除（`Eraser`，模式 `EraseArea`） |
 | 笔画擦 | `EraseStroke` 模式下沿轨迹命中的笔画先透明度减半，抬手删除（`StrokeEraser`） |
 | 线擦圆环 | 笔画擦期间显示的 20 视口 DIP 圆环（`LineEraserMark`） |
-| 橡皮组 | 按 `PalmMergeDistance` 连通分量划分、各自持有橡皮与撤销批次的擦除会话 |
+| 橡皮组 | 按 `EraserJoinDistance` 圆距离规则划分、各自持有橡皮与撤销批次的擦除会话 |
 | 擦除周期 | 单个橡皮从首次推进命中测试到结束的区间，对应一步撤销 |
 | 擦除批次 | 一个会话在擦除周期内累计的笔画增删记录（`StrokeChanges`） |
 | 命中测试器 | WPF 增量命中测试器（`IncrementalStrokeHitTester`、`IncrementalLassoHitTester`） |

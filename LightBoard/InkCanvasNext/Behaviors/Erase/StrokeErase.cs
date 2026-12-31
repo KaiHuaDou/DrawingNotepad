@@ -9,10 +9,8 @@ public partial class InkCanvasNext
 {
     private bool UsesStrokeErase(InputSession session)
     {
-        return !IsReadOnly
-            && Snapshot.Mode == InkCanvasNextMode.EraseStroke
+        return Snapshot.IsEraseStroke
             && session.Position.IsToolErase
-            && touches.Count == 1
             && session.Contacts.CountTouches( ) == (Fingers: 1, Palms: 0);
     }
 
@@ -31,7 +29,7 @@ public partial class InkCanvasNext
 
         if (session.StrokeEraser is null)
         {
-            session.StrokeEraser = new StrokeEraser(this);
+            session.StrokeEraser = new StrokeEraser(this, session);
             session.StrokeEraser.Begin( );
             if (e is not null)
             {
@@ -54,21 +52,8 @@ public partial class InkCanvasNext
         }
     }
 
-    private void UpdateStrokeEraserCursor(InputSession session)
-    {
-        foreach (var contact in session.Contacts.Values)
-        {
-            ShowLineEraserCursor(contact.Position);
-            return;
-        }
-
-        HideLineEraserCursor( );
-    }
-
     private void ReleaseStrokeEraser(InputSession session)
     {
-        HideLineEraserCursor( );
-
         if (session.StrokeEraser is not { } eraser)
         {
             return;
@@ -76,6 +61,7 @@ public partial class InkCanvasNext
 
         eraser.Cancel( );
         session.StrokeEraser = null;
+        RenderLineEraserCursors( );
     }
 
     private void CancelStrokeErasers( )
@@ -94,20 +80,19 @@ public partial class InkCanvasNext
         }
 
         eraser.Append(e);
-        var strokes = eraser.RestoreMarked( );
-        session.StrokeEraser = null;
-        HideLineEraserCursor( );
-
-        if (strokes.Count == 0)
-        {
-            return;
-        }
-
         BeginEraseRecording(session);
-        int removed;
+        var removed = 0;
         try
         {
-            removed = RemoveStrokes(strokes);
+            var strokes = CommitLineEraseMarks(session);
+            session.StrokeEraser = null;
+            RenderLineEraserCursors( );
+            if (strokes.Count > 0)
+            {
+                removed = RemoveStrokes(strokes);
+            }
+
+            RefreshLineEraseMarks( );
         }
         finally
         {
