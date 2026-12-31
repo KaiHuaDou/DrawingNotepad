@@ -256,7 +256,7 @@ public partial class InkCanvasNext
             stroke.Transform(matrix, false);
         }
 
-        InnerCanvas.Strokes.Add(clone);
+        InkHost.Strokes.Add(clone);
         selection.SetStrokes(clone);
         RaiseViewOrSelectionChanged( );
     }

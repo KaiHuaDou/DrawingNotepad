@@ -7,7 +7,7 @@
 | 术语 | 说明 |
 | --- | --- |
 | 控件 | `InkCanvasNext` 整体，包含视口、内层画布、选区层与覆盖层 |
-| 内层画布 | `InnerCanvas`（`InkCanvas`），保存 `Strokes` 并显示干墨；两个编辑模式固定为 `None` |
+| 内层画布 | `InkHost`（`InkPresenter`），保存 `Strokes` 并显示干墨；子元素 `multiTouchCanvas` 自绘湿墨并提供空白区域命中面 |
 | 指针 | 一次按下序列的输入对象，以触点 ID 标识；触摸、鼠标与手写笔统一按指针处理 |
 | 触点 | 从按下到抬起的一个输入点，含设备、位置、尺寸与手指/手掌分类（`TouchContact`） |
 | 触点事实表 | 画布按按下顺序保存的全部在屏触点（`touches`） |

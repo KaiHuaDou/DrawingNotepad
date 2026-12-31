@@ -3,26 +3,11 @@ using System.Windows.Input;
 
 namespace InkCanvasNext.Tests;
 
-/// <summary>内层墨迹画布的可配置项</summary>
+/// <summary>新笔画的点集描述配置</summary>
 public class ExtensibilityTests
 {
     [Fact]
-    public void UseCustomCursor_DefaultTrue_ForwardsToInnerCanvas( )
-    {
-        StaTest.Run(( ) =>
-        {
-            using var host = new TouchHost( );
-
-            Assert.True(host.Canvas.UseCustomCursor);
-
-            host.Canvas.UseCustomCursor = false;
-
-            Assert.False(host.Canvas.InnerCanvas.UseCustomCursor);
-        });
-    }
-
-    [Fact]
-    public void DefaultStylusPointDescription_ForwardsToInnerCanvas( )
+    public void DefaultStylusPointDescription_StoresValue( )
     {
         StaTest.Run(( ) =>
         {
@@ -31,7 +16,7 @@ public class ExtensibilityTests
 
             host.Canvas.DefaultStylusPointDescription = description;
 
-            Assert.Same(description, host.Canvas.InnerCanvas.DefaultStylusPointDescription);
+            Assert.Same(description, host.Canvas.DefaultStylusPointDescription);
         });
     }
 

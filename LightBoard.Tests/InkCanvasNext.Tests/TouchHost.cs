@@ -7,7 +7,7 @@ namespace InkCanvasNext.Tests;
 
 /// <summary>
 /// 宿主：在不可见 HwndSource 中装配 InkCanvasNext 并完成布局
-/// 触摸事件处理目标为内部墨迹画布（InnerCanvasElement）
+/// 触摸事件处理目标为内部墨迹宿主（InkHost）
 /// </summary>
 internal sealed class TouchHost : IDisposable
 {
@@ -36,7 +36,7 @@ internal sealed class TouchHost : IDisposable
     }
 
     /// <summary>触摸事件处理目标（内部墨迹画布）</summary>
-    public UIElement Target => Canvas.InnerCanvas;
+    public UIElement Target => Canvas.InkHost;
 
     public TouchHost(double width = 1280, double height = 800, InkCanvasNextOptions? options = null)
     {

@@ -15,12 +15,12 @@ public class FitToCurveTests
             host.Window.Tools.FitToCurve = false;
 
             Assert.False(host.Canvas.DrawingAttributes.DrawingAttributes.FitToCurve);
-            Assert.False(host.Canvas.InnerCanvas.DefaultDrawingAttributes.FitToCurve);
+            Assert.False(host.Canvas.PenAttributes.FitToCurve);
 
             host.Window.Tools.FitToCurve = true;
 
             Assert.True(host.Canvas.DrawingAttributes.DrawingAttributes.FitToCurve);
-            Assert.True(host.Canvas.InnerCanvas.DefaultDrawingAttributes.FitToCurve);
+            Assert.True(host.Canvas.PenAttributes.FitToCurve);
         });
     }
 }

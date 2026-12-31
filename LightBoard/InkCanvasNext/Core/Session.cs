@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace InkCanvasNext;
@@ -286,7 +285,7 @@ internal sealed partial class InputSession
         View = null;
     }
 
-    internal void CaptureAll(InkCanvas canvas)
+    internal void CaptureAll(UIElement canvas)
     {
         foreach (var contact in Contacts.Values)
         {

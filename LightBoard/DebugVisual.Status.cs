@@ -31,7 +31,6 @@ internal sealed partial class DebugVisual
             new("Sessions", $"{status.Sessions.Length}"),
             new("Touches", $"{status.Touches.Length}"),
             new("IsGestureActive", YesNo(status.IsGestureActive)),
-            new("EditingMode", status.EditingMode.ToString( )),
             new("PenInverted", YesNo(status.PenInverted)),
             new("Arbiter", $"Touch {input.TouchCount} · Mouse {InputStateText(input.MouseDown, input.MouseAccepted)} · Pen {InputStateText(input.PenDown, input.PenAccepted)}"),
             new("StrokeKind", input.StrokeKind?.ToString( ) ?? Dash),

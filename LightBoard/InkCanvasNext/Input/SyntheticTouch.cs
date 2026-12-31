@@ -58,7 +58,7 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
         HasPressure = hasPressure;
         Position = rootPosition;
         IsDown = true;
-        Capture(owner.InnerCanvas);
+        Capture(owner.InkHost);
         ReportDown( );
     }
 
@@ -85,7 +85,7 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
     /// </summary>
     internal void MoveFrom(StylusEventArgs e)
     {
-        var points = e.GetStylusPoints(owner.InnerCanvas);
+        var points = e.GetStylusPoints(owner.InkHost);
         if (points.Count == 0)
         {
             Move(e.GetPosition(owner));
@@ -96,7 +96,7 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
         foreach (var point in points)
         {
             Move(
-                owner.InnerCanvas.TranslatePoint(new Point(point.X, point.Y), owner),
+                owner.InkHost.TranslatePoint(new Point(point.X, point.Y), owner),
                 usesDevicePressure ? owner.MapPenPressure(point.PressureFactor) : InkCanvasNext.DefaultPressure,
                 usesDevicePressure);
         }

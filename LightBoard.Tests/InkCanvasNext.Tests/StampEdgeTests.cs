@@ -21,10 +21,10 @@ public class StampEdgeTests
             LassoSelectAll(host);
             Assert.True(host.Canvas.HasSelection);
 
-            var width = host.Canvas.InnerCanvas.Width;
+            var width = host.Canvas.InkHost.Width;
             host.Canvas.StampCloneAt(new Point(width - 1, 100));
 
-            Assert.True(host.Canvas.InnerCanvas.Width > width);
+            Assert.True(host.Canvas.InkHost.Width > width);
         });
     }
 

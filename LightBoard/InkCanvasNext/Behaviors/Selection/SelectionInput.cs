@@ -57,7 +57,7 @@ public partial class InkCanvasNext
 
         if (!selection.HasSelection)
         {
-            var canvasPos = contacts.GetFirstCanvasPoint(InnerCanvas);
+            var canvasPos = contacts.GetFirstCanvasPoint(InkHost);
             selectionStartPoint = canvasPos;
             BeginSelectionDrag(canvasPos);
             return;
@@ -81,11 +81,11 @@ public partial class InkCanvasNext
         switch (selectionGesture)
         {
             case SelectionGesture.Lasso:
-                UpdateLassoTrack(SelectionContacts.GetFirstCanvasPoint(InnerCanvas));
+                UpdateLassoTrack(SelectionContacts.GetFirstCanvasPoint(InkHost));
                 break;
 
             case SelectionGesture.Rectangle:
-                UpdateRectangleTrack(SelectionContacts.GetFirstCanvasPoint(InnerCanvas));
+                UpdateRectangleTrack(SelectionContacts.GetFirstCanvasPoint(InkHost));
                 break;
 
             // 变换类手势按帧合并，事件率不参与每帧重建次数
@@ -242,7 +242,7 @@ public partial class InkCanvasNext
         }
 
         ResetSelectionGesture( );
-        InnerCanvas.ReleaseMouseCapture( );
+        InkHost.ReleaseMouseCapture( );
         selection.Invalidate( );
     }
 
@@ -263,7 +263,7 @@ public partial class InkCanvasNext
                     continue;
                 }
 
-                var point = contact.CanvasPoint(InnerCanvas);
+                var point = contact.CanvasPoint(InkHost);
                 if (HitTestSelection(point) != SelectionHitResult.None)
                 {
                     return (id, point);
@@ -275,12 +275,12 @@ public partial class InkCanvasNext
         {
             if (!contact.IsPalm)
             {
-                return (id, contact.CanvasPoint(InnerCanvas));
+                return (id, contact.CanvasPoint(InkHost));
             }
         }
 
         var first = contacts.First( );
-        return (first.Key, first.Value.CanvasPoint(InnerCanvas));
+        return (first.Key, first.Value.CanvasPoint(InkHost));
     }
 
     private Point GetDriverCanvasPoint( )
@@ -288,12 +288,12 @@ public partial class InkCanvasNext
         var contacts = SelectionContacts;
         if (SelectionDriverId is { } id && contacts.TryGetValue(id, out var touch))
         {
-            return touch.CanvasPoint(InnerCanvas);
+            return touch.CanvasPoint(InkHost);
         }
 
         if (contacts.Count > 0)
         {
-            return contacts.GetFirstCanvasPoint(InnerCanvas);
+            return contacts.GetFirstCanvasPoint(InkHost);
         }
 
         // 抬手后触点已移除：结算用起点，位移为零；回退到内容原点会让选区瞬间跳到左上角

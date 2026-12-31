@@ -15,7 +15,7 @@ public partial class InkCanvasNext : UserControl
     private readonly SelectionController selection;
     private readonly SelectionVisual selectionVisual;
 
-    internal InkCanvas InnerCanvas { get; private set; } = null!;
+    internal InkPresenter InkHost { get; private set; } = null!;
 
     internal LaserPen Laser { get; private set; }
 
@@ -41,12 +41,12 @@ public partial class InkCanvasNext : UserControl
         InitializeCommands( );
 
         this.options = options ?? new( );
-        CreateInnerCanvas( );
+        CreateInkHost( );
 
         history = new RingBuffer<IHistoryChange>(this.options.MaxHistoryCount);
 
-        InnerCanvas.Width = canvasSize.Width;
-        InnerCanvas.Height = canvasSize.Height;
+        InkHost.Width = canvasSize.Width;
+        InkHost.Height = canvasSize.Height;
         CanvasGrid.Width = canvasSize.Width;
         CanvasGrid.Height = canvasSize.Height;
 
@@ -65,18 +65,16 @@ public partial class InkCanvasNext : UserControl
         selection = new SelectionController(this, selectionVisual);
         Laser = new LaserPen(CanvasGrid, this.options.LaserLifetime);
 
-        DrawingAttributes = new DrawingAttributesNext { DrawingAttributes = InnerCanvas.DefaultDrawingAttributes };
+        DrawingAttributes = new DrawingAttributesNext { DrawingAttributes = PenAttributes };
 
-        InnerCanvas.Strokes.StrokesChanged += OnStrokesChanged;
+        InkHost.Strokes.StrokesChanged += OnStrokesChanged;
 
-        Strokes = InnerCanvas.Strokes;
+        Strokes = InkHost.Strokes;
 
         CurrentView = new View(1.0, initialOffset.X, initialOffset.Y);
 
         edgeScrollTimer.Interval = TimeSpan.FromMilliseconds(EdgeScrollTickMilliseconds);
         edgeScrollTimer.Tick += EdgeScrollTick;
-
-        InnerCanvas.Children.Add(multiTouchCanvas);
 
         Unloaded += InkCanvasNextUnloaded;
         Loaded += (_, _) => HookPenCursorWindow( );
@@ -90,40 +88,39 @@ public partial class InkCanvasNext : UserControl
         UnhookViewChangedFrame( );
     }
 
-    // InkCanvas 不写进 XAML：x:Class 与命名空间同名，XAML 编译器生成的元素类型引用在类内无法解析
-    private void CreateInnerCanvas( )
+    // 内层元素不写进 XAML：x:Class 与命名空间同名，XAML 编译器生成的元素类型引用在类内无法解析
+    private void CreateInkHost( )
     {
-        InnerCanvas = new InkCanvas
+        InkHost = new InkPresenter
         {
-            Background = Brushes.Transparent,
-            UseCustomCursor = true,
-            EditingMode = InkCanvasEditingMode.None,
-            EditingModeInverted = InkCanvasEditingMode.None
+            Child = multiTouchCanvas,
+            ClipToBounds = true
         };
 
-        Stylus.SetIsPressAndHoldEnabled(InnerCanvas, false);
-        Stylus.SetIsFlicksEnabled(InnerCanvas, false);
-        Panel.SetZIndex(InnerCanvas, 36); // 与 XAML 的 SelectionLayer(37)、ShapePreviewLayer(38) 衔接
-        InnerCanvas.DefaultDrawingAttributes = DrawingAttributesNext.CreateDefault( );
-        InnerCanvas.LostTouchCapture += CanvasLostTouchCapture;
-        InnerCanvas.PreviewMouseDown += CanvasPreviewMouseDown;
-        InnerCanvas.PreviewMouseMove += CanvasPreviewMouseMove;
-        InnerCanvas.PreviewMouseUp += CanvasPreviewMouseUp;
-        InnerCanvas.PreviewTouchDown += CanvasPreviewTouchDown;
-        InnerCanvas.PreviewTouchMove += CanvasPreviewTouchMove;
-        InnerCanvas.PreviewTouchUp += CanvasPreviewTouchUp;
-        InnerCanvas.TouchLeave += CanvasTouchLeave;
-        InnerCanvas.PreviewStylusDown += CanvasPreviewStylusDown;
-        InnerCanvas.PreviewStylusMove += CanvasPreviewStylusMove;
-        InnerCanvas.PreviewStylusUp += CanvasPreviewStylusUp;
-        InnerCanvas.PreviewStylusInRange += CanvasPreviewStylusInRange;
-        InnerCanvas.PreviewStylusOutOfRange += CanvasPreviewStylusOutOfRange;
-        InnerCanvas.PreviewStylusInAirMove += CanvasPreviewStylusInAirMove;
-        InnerCanvas.PreviewStylusButtonDown += CanvasPreviewStylusButtonDown;
-        InnerCanvas.PreviewStylusButtonUp += CanvasPreviewStylusButtonUp;
-        InnerCanvas.LostStylusCapture += CanvasLostStylusCapture;
-        InnerCanvas.LostMouseCapture += CanvasLostMouseCapture;
-        CanvasGrid.Children.Insert(1, InnerCanvas);
+        Stylus.SetIsPressAndHoldEnabled(InkHost, false);
+        Stylus.SetIsFlicksEnabled(InkHost, false);
+        Stylus.SetIsTapFeedbackEnabled(InkHost, false);
+        Stylus.SetIsTouchFeedbackEnabled(InkHost, false);
+        Panel.SetZIndex(InkHost, 36); // 与 XAML 的 SelectionLayer(37)、ShapePreviewLayer(38) 衔接
+        InkHost.LostTouchCapture += CanvasLostTouchCapture;
+        InkHost.PreviewMouseDown += CanvasPreviewMouseDown;
+        InkHost.PreviewMouseMove += CanvasPreviewMouseMove;
+        InkHost.PreviewMouseUp += CanvasPreviewMouseUp;
+        InkHost.PreviewTouchDown += CanvasPreviewTouchDown;
+        InkHost.PreviewTouchMove += CanvasPreviewTouchMove;
+        InkHost.PreviewTouchUp += CanvasPreviewTouchUp;
+        InkHost.TouchLeave += CanvasTouchLeave;
+        InkHost.PreviewStylusDown += CanvasPreviewStylusDown;
+        InkHost.PreviewStylusMove += CanvasPreviewStylusMove;
+        InkHost.PreviewStylusUp += CanvasPreviewStylusUp;
+        InkHost.PreviewStylusInRange += CanvasPreviewStylusInRange;
+        InkHost.PreviewStylusOutOfRange += CanvasPreviewStylusOutOfRange;
+        InkHost.PreviewStylusInAirMove += CanvasPreviewStylusInAirMove;
+        InkHost.PreviewStylusButtonDown += CanvasPreviewStylusButtonDown;
+        InkHost.PreviewStylusButtonUp += CanvasPreviewStylusButtonUp;
+        InkHost.LostStylusCapture += CanvasLostStylusCapture;
+        InkHost.LostMouseCapture += CanvasLostMouseCapture;
+        CanvasGrid.Children.Insert(1, InkHost);
     }
 
     /// <summary>
@@ -163,7 +160,7 @@ public partial class InkCanvasNext : UserControl
 
         try
         {
-            var transform = InnerCanvas.TransformToVisual(relativeTo);
+            var transform = InkHost.TransformToVisual(relativeTo);
             return new Rect(transform.Transform(bounds.TopLeft), transform.Transform(bounds.BottomRight));
         }
         catch (InvalidOperationException)
@@ -293,9 +290,9 @@ public partial class InkCanvasNext : UserControl
         ResetTouchState( );
         Laser.Clear( );
 
-        InnerCanvas.Strokes.StrokesChanged -= OnStrokesChanged;
-        InnerCanvas.Strokes = strokes;
-        InnerCanvas.Strokes.StrokesChanged += OnStrokesChanged;
+        InkHost.Strokes.StrokesChanged -= OnStrokesChanged;
+        InkHost.Strokes = strokes;
+        InkHost.Strokes.StrokesChanged += OnStrokesChanged;
 
         selection.SyncCanvasStrokes(strokes);
         selection.Clear( );

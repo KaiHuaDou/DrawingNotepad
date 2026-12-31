@@ -187,7 +187,7 @@ internal sealed class SelectionController(InkCanvasNext owner, SelectionVisual v
 
             fingers++;
 
-            if (bounds.Contains(contact.CanvasPoint(owner.InnerCanvas)))
+            if (bounds.Contains(contact.CanvasPoint(owner.InkHost)))
             {
                 inside++;
             }
@@ -209,7 +209,7 @@ internal sealed class SelectionController(InkCanvasNext owner, SelectionVisual v
         var bounds = Bounds;
         foreach (var contact in contacts.Values)
         {
-            if (bounds.Contains(contact.CanvasPoint(owner.InnerCanvas)))
+            if (bounds.Contains(contact.CanvasPoint(owner.InkHost)))
             {
                 return false;
             }
@@ -220,7 +220,7 @@ internal sealed class SelectionController(InkCanvasNext owner, SelectionVisual v
 
     internal void SelectAt(Point point, bool halo = true)
     {
-        var hit = owner.InnerCanvas.Strokes.HitTest(point);
+        var hit = owner.InkHost.Strokes.HitTest(point);
         if (hit.Count > 0)
         {
             SetStrokes(hit, halo);

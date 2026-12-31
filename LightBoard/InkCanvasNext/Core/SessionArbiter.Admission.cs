@@ -200,7 +200,7 @@ public partial class InkCanvasNext
         var session = new InputSession( );
         session.AddPointer(id, contact);
         StartSession(session, position);
-        session.CaptureAll(InnerCanvas);
+        session.CaptureAll(InkHost);
         return new(session, false);
     }
 
@@ -279,17 +279,17 @@ public partial class InkCanvasNext
             return handled;
         }
 
-        var canvasPos = e.GetTouchPoint(InnerCanvas).Position;
+        var canvasPos = e.GetTouchPoint(InkHost).Position;
 
         if (owner.Position.Kind == BehaviorKind.SelectionTransform)
         {
-            e.TouchDevice.Capture(InnerCanvas);
+            e.TouchDevice.Capture(InkHost);
             return true;
         }
 
         if (owner.Position.Kind == BehaviorKind.ViewTransform)
         {
-            e.TouchDevice.Capture(InnerCanvas);
+            e.TouchDevice.Capture(InkHost);
             return true;
         }
 
@@ -298,11 +298,11 @@ public partial class InkCanvasNext
             && owner.Position.Phase == SessionPhase.Active
             && owner.Primary is { } activePrimary)
         {
-            e.TouchDevice.Capture(InnerCanvas);
+            e.TouchDevice.Capture(InkHost);
 
             if (Snapshot.IsInk && !Snapshot.IsStamp)
             {
-                owner.AppendPrimarySamples(id, e, InnerCanvas);
+                owner.AppendPrimarySamples(id, e, InkHost);
             }
 
             JoinPrimaryPointer(
@@ -321,21 +321,21 @@ public partial class InkCanvasNext
             if (Snapshot.IsShape && pendingPrimary.Shape is null)
             {
                 StartShape(pendingPrimary, id, canvasPos);
-                e.TouchDevice.Capture(InnerCanvas);
+                e.TouchDevice.Capture(InkHost);
                 return true;
             }
 
             if (Snapshot.IsLaser)
             {
-                Laser.Start(id, InnerCanvas.DefaultDrawingAttributes, canvasPos);
-                e.TouchDevice.Capture(InnerCanvas);
+                Laser.Start(id, PenAttributes, canvasPos);
+                e.TouchDevice.Capture(InkHost);
                 return true;
             }
         }
 
         if (owner.Position is { Kind: BehaviorKind.Primary, Phase: SessionPhase.Pending } && Snapshot.IsInk)
         {
-            owner.AppendPrimarySamples(id, e, InnerCanvas);
+            owner.AppendPrimarySamples(id, e, InkHost);
         }
 
         return handled;

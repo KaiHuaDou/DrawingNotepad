@@ -11,7 +11,7 @@
 2. **协作与会话层**：`Coordination` 决定触点分组，`SessionManager` 保存会话与指针归属，`SessionArbiter` 驱动准入、迁移与行为规则。
 3. **行为与输出层**：`Primary`、`Erase`、`ViewTransform`、`SelectionTransform` 更新状态，输出到 `Strokes`、`VisualCanvas`、视口、选区覆盖层与历史记录。
 
-当前 `InnerCanvas` 为普通 `InkCanvas`，创建时两个编辑模式固定为 `InkCanvasEditingMode.None`；输入只经触摸事件流程处理，主操作笔画由 `StrokeVisual` 自绘并提交到 `InnerCanvas.Strokes`。
+当前 `InkHost` 为 `InkPresenter`，Child 为自绘湿墨层 `multiTouchCanvas`；输入只经触摸事件流程处理，主操作笔画由 `StrokeVisual` 自绘并提交到 `InkHost.Strokes` 显示干墨。
 
 ```text
 Preview 输入
@@ -37,7 +37,7 @@ Preview 输入
 
 | 文件 | 职责 |
 | --- | --- |
-| `InkCanvasNext.xaml` / `.xaml.cs` | 外层视觉树、`InnerCanvas` 创建与事件订阅、工具属性应用、文档背景页 |
+| `InkCanvasNext.xaml` / `.xaml.cs` | 外层视觉树、`InkHost` 创建与事件订阅、工具属性应用、文档背景页 |
 | `InkCanvasNext.Properties.cs` | 依赖属性、公开属性与公开事件声明 |
 | `Core/Session.cs` | `BehaviorKind`、`SessionPhase`、`EraseSource`、`ViewLockKind`、`ResourceClaim`、`SessionPosition`、`InputSession` 与各行为状态 |
 | `Core/SessionManager.cs` | 会话集合、指针归属 `owners`、`ViewOwner` / `SelectionOwner` 独占槽、`AttachPointer` / `DetachPointer`、`Snapshot` |
@@ -49,7 +49,7 @@ Preview 输入
 | `Core/Traits.cs` | `ToolSnapshot`、`SessionTraits`、`UsesEraserCycle`、`HandlesEvent` |
 | `Core/Touches.cs` | 触点集合纯函数：计数、首指、主触点、最大距离、捏合点、包络圆、画布质心 |
 | `Core/EditingMode.cs` | `PenInverted`、`ActiveEditingMode`、`ActiveEditingModeChanged` |
-| `Core/DrawingAttributesNext.cs` | 工具配置记录与归一化、默认绘制属性同步 |
+| `Core/DrawingAttributesNext.cs` | 工具配置记录与归一化、当前笔触属性 `PenAttributes` 同步 |
 | `Core/DebugSnapshot.cs` | 全部会话、触点归属、输入、工具、视图与状态的调试快照 |
 | `Core/Options*.cs` / `Parameters.cs` / `EraserParameters.cs` / `TaperParameters.cs` / `PenParameters.cs` | 构造期选项、阈值与参数 |
 | `Core/Modes.cs` | `InkCanvasNextMode`、`ShapeKind`、`StampAction`、`SelectionDragMode`、`MouseWheelAction` 公开枚举 |
@@ -88,7 +88,7 @@ Preview 输入
 | `Strokes.cs` | 笔画集合公开操作、剪贴板、图章写入、选区构建 |
 | `Operations.cs` | `InkCanvasOperation`、`InkCanvasOperationEventArgs`、`OperationCompleted` |
 | `Commands.cs` | 默认命令、键位、焦点与执行逻辑 |
-| `Automation.cs` / `Extensibility.cs` | 自动化 Peer 与内层画布扩展属性 |
+| `Automation.cs` / `Extensibility.cs` | 自动化 Peer 与新笔画点集描述 |
 | `DebugVisual`（宿主侧） | 读取 `DebugSnapshot` 显示调试浮层 |
 
 ## 3. 输入层
@@ -110,7 +110,7 @@ Preview 输入
 
 - 固定编号 `MouseId = int.MaxValue - 1`、`PenId = int.MaxValue - 2`；
 - `GetTouchPoint` 按控件布局变换把存储位置换算到目标元素，尺寸固定返回 `1 × 1`；
-- `Down` / `Move` 写入位置、压力与是否有设备压力，再上报对应触摸事件；`Down` 调用 `Capture(owner.InnerCanvas)`；
+- `Down` / `Move` 写入位置、压力与是否有设备压力，再上报对应触摸事件；`Down` 调用 `Capture(owner.InkHost)`；
 - `Up` 上报抬起，`Up` 后调用 `Release`；`Reset` 用于窗口失活或捕获丢失后的复位并清压力状态；
 - `1 × 1` 尺寸落在 `IsUsableContactSize` 范围之外，合成触点不会进入手掌分类。
 
@@ -172,7 +172,7 @@ Preview 输入
 **其他结束路径**：
 
 - `CanvasLostTouchCapture`：非 `releasingCaptures` 时移除设备、重置合成指针并刷新橡皮；
-- `CanvasTouchLeave`：未捕获到 `InnerCanvas` 时移除设备并刷新橡皮；
+- `CanvasTouchLeave`：未捕获到 `InkHost` 时移除设备并刷新橡皮；
 - `ResetTouchState`：清合并帧、释放全部设备捕获与订阅、重置各会话掌擦状态、依次把全部会话迁移到空、清空触点与会话表、重置协作、合成指针、笔光标、输入仲裁、笔捕获、选区手势、形状与边缘滚动。
 
 ### 3.5 鼠标与手写笔
@@ -180,7 +180,7 @@ Preview 输入
 **鼠标**（`Input/Mouse.cs`）：
 
 - `CanvasPreviewMouseDown`：复位边缘滚动与笔光标；`UseDefaultCommands` 为真时聚焦；由笔提升的鼠标事件跳过；其余调用 `BeginMouseContact`；
-- `BeginMouseContact`：仲裁拒绝时只记录按下；接受后取消低优先级输入、`arbiter.Begin(Mouse)`；只读直接返回；存在会话或在屏触点时拦截鼠标事件；否则 `MousePointer.Down(position)`；选择模式下调用 `InnerCanvas.CaptureMouse()`；
+- `BeginMouseContact`：仲裁拒绝时只记录按下；接受后取消低优先级输入、`arbiter.Begin(Mouse)`；只读直接返回；存在会话或在屏触点时拦截鼠标事件；否则 `MousePointer.Down(position)`；选择模式下调用 `InkHost.CaptureMouse()`；
 - `CanvasPreviewMouseMove` / `Up`：指针仍按下时转发 `MousePointer.Move`/`Up`，抬起后结束鼠标仲裁并释放鼠标捕获；
 - 滚轮：按 `WheelAction` 与修饰键换算为缩放、横向滚动或纵向滚动；
 - `HasStampTarget` / `TryStamp`：克隆要求有选区，粘贴要求剪贴板含墨迹；`TryStamp` 按 `Clone` 或 `Paste` 调用 `StampCloneAt` / `StampPasteAt`。
@@ -447,7 +447,7 @@ Preview 输入
 
 **自绘笔画**：
 
-- `StartPrimaryStroke(session, touchId, canvasPoint, usesDevicePressure)`：要求 `Snapshot.AllowsMultiDraw`、非形状、非图章、非激光；读取会话指针；用 `InnerCanvas.DefaultDrawingAttributes.Clone()` 创建 `StrokeVisual`；有按下阶段采样时按 `pointer.PrimarySamples` 顺序写入全部点（含压力），否则以当前点与 `DefaultPressure` 起笔；`usesDevicePressure || pointer.UsesDevicePressure` 为真时 `taper = null`，否则取 `Taper.Effective(options.Taper, attributes)`；写入 `pointer.Primary.Stroke` 并立即 `Redraw`。
+- `StartPrimaryStroke(session, touchId, canvasPoint, usesDevicePressure)`：要求 `Snapshot.AllowsMultiDraw`、非形状、非图章、非激光；读取会话指针；用 `PenAttributes.Clone()` 创建 `StrokeVisual`；有按下阶段采样时按 `pointer.PrimarySamples` 顺序写入全部点（含压力），否则以当前点与 `DefaultPressure` 起笔；`usesDevicePressure || pointer.UsesDevicePressure` 为真时 `taper = null`，否则取 `Taper.Effective(options.Taper, attributes)`；写入 `pointer.Primary.Stroke` 并立即 `Redraw`。
 - `StartPrimaryOutputs(session)`：
   - 形状、图章直接返回；
   - 激光：为会话内非手掌且没有当前轨迹的指针调用 `Laser.Start`；
@@ -455,7 +455,7 @@ Preview 输入
   - 其他：为每个非手掌且尚无笔画视觉的指针调用 `StartPrimaryStroke`。
 - `ContinueMultiTouchStroke(session, e)`：把 `AppendTouchPoints` 写入对应 `StrokeVisual` 后 `Redraw`。
 - `AppendTouchPoints(strokeVisual, e, upAtPreviousPosition)`：WPF 原生触摸（设备类型与 `TouchDevice` 同程序集）事件带报文点时只按顺序追加报文点；空报文追加当前点，空抬起且位置与上一事件相同时跳过当前点；其余设备按中间点、当前点顺序追加；当前点压力取 `PressureOf`；`StrokeVisual.Add` 丢弃与末点距离不超过 `0.01` 的连续重复坐标。
-- `EndPrimaryPointer(session, touchId)`：取 `StrokeVisual.BuildStroke()`，非空时写入 `InnerCanvas.Strokes`，随后 `Cleanup` 并清空 `pointer.Primary`。
+- `EndPrimaryPointer(session, touchId)`：取 `StrokeVisual.BuildStroke()`，非空时写入 `InkHost.Strokes`，随后 `Cleanup` 并清空 `pointer.Primary`。
 - `CancelPrimaryOutput(session, touchId)`：清理 `StrokeVisual` 并清 `pointer.Primary`；`CancelMultiTouchStroke(touchId)` 先查 `sessions.Owner(touchId)`。
 - `ClearMultiTouchVisuals`：遍历全部会话指针，清理活动笔画视觉并清空指针输出。
 
@@ -471,7 +471,7 @@ Preview 输入
 - `StampAction` 为 `Clone` 或 `Paste`；`Snapshot.IsStamp` 要求非只读且 `Stamp != None`；
 - `AdmitPointer` 先将 `PalmMergeDistance` 内的新触点并入最近的 `Erase` 会话；无邻近擦除会话时 `IsStampStart` 在无已武装图章会话且存在目标时启动新 `Primary` 会话；
 - 图章会话在 `EnterSlots` 首次进入 `Primary(Pending)` 时置 `StampArmed = true`；
-- `CanvasPreviewTouchUp` 在 `Primary` 会话抬手时执行 `primary.StampArmed && TryStamp(position)`，位置取 `e.GetTouchPoint(InnerCanvas).Position`；
+- `CanvasPreviewTouchUp` 在 `Primary` 会话抬手时执行 `primary.StampArmed && TryStamp(position)`，位置取 `e.GetTouchPoint(InkHost).Position`；
 - 多指手势或迁入 `CustomPipeline` 时清 `StampArmed`（`JoinPrimaryPointer`、`EnterCustomPrimaryPipeline`、`ExitSlots`）；
 - `TryStamp` 按 `Snapshot.Stamp` 调用 `StampCloneAt` / `StampPasteAt`；粘贴写入结果见 `Strokes.cs`；
 - 公开 API `StampCloneAt(Point)` 以选区副本包围盒中心定位；`StampPasteAt(Point)` 以剪贴板墨迹包围盒中心定位。
@@ -480,7 +480,7 @@ Preview 输入
 
 - `LaserPen` 保存 `strokes` 列表与 `current: id -> LaserStroke` 字典；
 - `Start` 创建轨迹、`Append` 追加点、`End` / `CancelActive` / `EndActive` 结束轨迹；`LaserStroke` 按存活时间 `LaserLifetime` 控制显示与过期；
-- `Laser` 不写入 `InkCanvas.Strokes`，不参与导出、缩略图、撤销与保存。
+- `Laser` 不写入 `InkHost.Strokes`，不参与导出、缩略图、撤销与保存。
 
 ### 6.2 Erase（擦除）
 
@@ -533,7 +533,7 @@ Preview 输入
 6. 纯手指分支：
    - `(screenCenter, radius) = GetEnvelopeCircle(contacts)`；
    - `diameter = fingerCount == 1 ? EraserDiameter : Math.Clamp(Math.Max(EraserDiameter, radius * 2 + options.Eraser.PalmExtra), DiameterMin, DiameterMax)`；
-   - `canvasCenter = GetCanvasCenter(contacts, InnerCanvas)`；
+   - `canvasCenter = GetCanvasCenter(contacts, InkHost)`；
    - 设置 `sessionEraser.Diameter`、`Show(screenCenter)`；
    - `erase` 非空且触点签名变化时写 `erase.FingerClusterSignature`，激活状态下 `Rebase(canvasCenter)`；
    - `sessionEraser.Update(canvasCenter)`。
@@ -544,7 +544,7 @@ Preview 输入
 - `GetPalmBox(PalmCluster)`：横向按触点位置与宽度的一半、纵向只按触点位置计算轴平行并集包围盒，返回宽高，不使用触点高度；
 - `diagonal = sqrt(width² + height²)`；`PalmRatio(diagonal)` 分档：`< 300` 取 `1.5`，`< 720` 取 `2.2`，`< 1000` 取 `2.85`，其余取 `3.5`；屏幕宽度超过 `PalmLargeScreenWidth`（3000 物理像素）时档位乘 `PalmLargeScreenRatio`（0.8）；
 - `GetEnvelopeCircle(contacts)`：按触点顺序取最多 20 个触点，计算位置与尺寸；`Position` 取全部所选触点的位置平均为视口质心；可用尺寸（20 ~ 2000）取 `Width / 2` 为触点半径，不使用高度；不可用尺寸按半径 0；半径为质心到各触点 `Distance + 半径` 的最大值；
-- `GetPalmGeometry`：`PalmCluster` 为空返回默认；用 `GetPalmBox(PalmCluster)`、`GetEnvelopeCircle(contacts)`（全部会话触点）、`TranslatePoint(center, InnerCanvas)` 算出内容质心；`area = PalmBaseDiameter * ratio`，`envelope = radius * 2 + PalmExtra`，`raw = Clamp(Max(area, envelope), PalmMinDiameter, DiameterMax)`；`ClusterSignature = GetContactSignature(contacts)`；
+- `GetPalmGeometry`：`PalmCluster` 为空返回默认；用 `GetPalmBox(PalmCluster)`、`GetEnvelopeCircle(contacts)`（全部会话触点）、`TranslatePoint(center, InkHost)` 算出内容质心；`area = PalmBaseDiameter * ratio`，`envelope = radius * 2 + PalmExtra`，`raw = Clamp(Max(area, envelope), PalmMinDiameter, DiameterMax)`；`ClusterSignature = GetContactSignature(contacts)`；
 - `ResolvePalmDiameter(erase, geometry)`：从 `AreaCycleStart` 起经过时间不超过 `PalmSizeAdjustDuration` 时写 `erase.FrozenPalmDiameter = geometry.RawDiameter`，否则保持已冻结值；
 - `GetContactSignature(contacts)`：按 `contacts.Count`、各触点 id 与 `Kind` 计算哈希；`GetEnvelopeCircle` 与 `GetCanvasCenter` 都最多使用前 20 个触点。
 
@@ -593,7 +593,7 @@ Preview 输入
 ### 7.1 坐标
 
 - **根可视坐标**：`TouchPoint.Position`、鼠标与笔 `GetPosition(this)`、`touches` 中的位置；
-- **内容坐标**：`InnerCanvas` 与 `CanvasGrid` 内的坐标，`Strokes`、选区包围盒、手势矩阵在此；
+- **内容坐标**：`InkHost` 与 `CanvasGrid` 内的坐标，`Strokes`、选区包围盒、手势矩阵在此；
 - **视口坐标**：以视口左上角为原点，`View` 与手势基线使用；
 - `View(Scale, OffsetX, OffsetY)` 提供 `ToViewport`、`ToContent`、`ContentRect`、`ZoomAt`、`Pan`、`Shifted`、`Clamp`；
 - 控件入口 `CurrentView`、`CurrentScale`、`OffsetX`、`OffsetY`、`CanvasSize`、`ViewportSize` 均落在 `View/View.cs` 与 `ViewState.cs`。
@@ -617,8 +617,8 @@ Preview 输入
   - 空或非有限包围盒返回；
   - 无会话（`CanRebase`）时直接 `ApplyGrowth`；
   - 手势中存在会话时，左/上越界累加到 `pendingShift`，右/下只改尺寸立即 `ApplyGrowth`；
-- `ApplyGrowth(growth)`：限制负数、更新 `InnerCanvas.Width/Height`、`CanvasGrid.Width/Height`、`selectionVisual.Resize`；`NeedsRebase`（左/上非零）时 `ShiftContent(shift)`；
-- `ShiftContent(shift)`：对 `InnerCanvas.Strokes` 整体 `Transform`、`DocumentHost.Margin` 同步平移、修正历史项 `Translate`、重新计算并刷新选区、触发 `ContentShifted`；
+- `ApplyGrowth(growth)`：限制负数、更新 `InkHost.Width/Height`、`CanvasGrid.Width/Height`、`selectionVisual.Resize`；`NeedsRebase`（左/上非零）时 `ShiftContent(shift)`；
+- `ShiftContent(shift)`：对 `InkHost.Strokes` 整体 `Transform`、`DocumentHost.Margin` 同步平移、修正历史项 `Translate`、重新计算并刷新选区、触发 `ContentShifted`；
 - 最后一个会话结束时 `Transition` 调用 `ApplyPendingRebase` 结算手势期间登记的 `pendingShift`。
 
 ### 7.4 边缘提示与边缘滚动
@@ -642,9 +642,9 @@ InkCanvasNext（UserControl）
      │  └─ TranslateHost（Grid，RenderTransform = CanvasTranslate）
      │     └─ CanvasGrid（Grid，LayoutTransform = CanvasScale）
      │        ├─ DocumentHost（Border，文档背景图像）
-     │        ├─ InnerCanvas（InkCanvas，Panel.ZIndex=36）
-     │        │  ├─ InkPresenter（`InnerCanvas.Strokes` 的干墨）
-     │        │  └─ multiTouchCanvas（VisualCanvas，自绘 StrokeVisual 层）
+     │        ├─ InkHost（InkPresenter，Panel.ZIndex=36，ClipToBounds）
+     │        │  ├─ multiTouchCanvas（VisualCanvas，Child，自绘 StrokeVisual 层与命中面）
+     │        │  └─ Renderer.RootVisual（`InkHost.Strokes` 的干墨）
      │        ├─ SelectionLayer（Canvas，Panel.ZIndex=37，内嵌 SelectionVisual 的 VisualCanvas）
      │        └─ ShapePreviewLayer（Canvas，Panel.ZIndex=38，ShapePreviewPolyline）
      ├─ eraserLayer（VisualCanvas，Panel.ZIndex=1）
@@ -653,12 +653,12 @@ InkCanvasNext（UserControl）
 
 ### 8.2 内层画布与输出路径
 
-- `InnerCanvas` 是普通 `InkCanvas`，`CreateInnerCanvas` 把 `EditingMode` 与 `EditingModeInverted` 设为 `None`；不安装原生实时渲染器与 Stylus 插件；
-- 主操作墨迹由 `StrokeVisual` 自绘在 `multiTouchCanvas` 上，收笔经 `InnerCanvas.Strokes` 收集，`InkPresenter` 显示干墨。
+- `InkHost` 是 `InkPresenter`，`CreateInkHost` 设置 `Child = multiTouchCanvas`、`ClipToBounds = true` 与四个 Stylus 反馈开关；不安装原生实时渲染器与 Stylus 插件；
+- 主操作墨迹由 `StrokeVisual` 自绘在 `multiTouchCanvas` 上，收笔经 `InkHost.Strokes` 收集，`InkPresenter` 显示干墨。
 
 ### 8.3 `StrokeVisual` 与 `VisualCanvas`
 
-- `VisualCanvas` 是 `FrameworkElement`，按添加顺序保存 `Visual`；`AddVisual`、`RemoveVisual`、`VisualCount`，不做布局、裁剪与命中测试；
+- `VisualCanvas` 是 `FrameworkElement`，按添加顺序保存 `Visual`；`AddVisual`、`RemoveVisual`、`VisualCount`，不做布局与裁剪；命中测试覆盖整个 `RenderSize`，作为 `InkHost.Child` 时提供空白区域的输入表面；
 - `StrokeVisual`：
   - 每笔一个 `ContainerVisual` 视觉根，`Opacity` 取颜色 A/255 或高亮笔 0.5；报文视觉以不透明颜色绘制，段间重叠不叠色；
   - `Stroke` 属性保存累积点集，首点描述来自传入的 `initialPoint.Description`；
@@ -682,7 +682,7 @@ InkCanvasNext（UserControl）
 
 ### 9.1 变化记录
 
-`UndoRedo.cs` 监听 `InnerCanvas.Strokes.StrokesChanged`：
+`UndoRedo.cs` 监听 `InkHost.Strokes.StrokesChanged`：
 
 - `added`、`removed` 各只复制一次数组，供历史项与 `StrokesChanged` 事件共用；
 - `selection.ApplyCanvasChanges(added, removed)` 同步选区控制器跟踪的笔画；
@@ -721,11 +721,11 @@ InkCanvasNext（UserControl）
 
 ## 10. 调试与扩展
 
-- `CaptureDebugSnapshot()` 读取：`touches` 快照（id、owner 索引、Kind、Position、Size、是否合成）、`IsGestureActive`、`Snapshot` 工具、`InnerCanvas.EditingMode`、`PenInverted`、输入仲裁状态（`TouchCount`、`MouseDown`、`MouseAccepted`、`PenDown`、`PenAccepted`、`StrokeKind`、`IsStylusCaptured`）、`View`、`CanvasSize`、`ViewportSize`、笔画数、`Undo` / `Redo` 位置、笔属性与全部会话快照；
+- `CaptureDebugSnapshot()` 读取：`touches` 快照（id、owner 索引、Kind、Position、Size、是否合成）、`IsGestureActive`、`Snapshot` 工具、`PenInverted`、输入仲裁状态（`TouchCount`、`MouseDown`、`MouseAccepted`、`PenDown`、`PenAccepted`、`StrokeKind`、`IsStylusCaptured`）、`View`、`CanvasSize`、`ViewportSize`、笔画数、`Undo` / `Redo` 位置、笔属性与全部会话快照；
 - 会话快照包含 `Position`、`Traits`、指针 ID 字符串、`Fingers` / `Palms`、`HasPrimaryVisual`、`Primary`、`Erase`（含 `PalmDebugSnapshot`）、`View`、`Selection`、`Eraser`；
 - `PalmErase.Debug.cs` 只读计算 `CapturePalmDebug`，生产输入路径不调用；
 - `DebugVisual` 宿主侧读取快照，按会话展示状态；
-- `Automation.cs` 提供 `InkCanvasNextAutomationPeer`；`Extensibility.cs` 暴露 `UseCustomCursor` 与 `DefaultStylusPointDescription`。
+- `Automation.cs` 提供 `InkCanvasNextAutomationPeer`；`Extensibility.cs` 暴露 `DefaultStylusPointDescription`。
 
 ## 11. 关键约束与当前边界
 
@@ -748,7 +748,7 @@ InkCanvasNext（UserControl）
 
 ### 11.2 当前边界
 
-- **内层画布停用原生编辑**：`InnerCanvas` 的 `EditingMode` 与 `EditingModeInverted` 固定为 `None`，笔杆按钮擦除未接入自绘擦除输出；输入只经触摸事件流程进入状态机，笔画由 `StrokeVisual` 手动收集并提交到 `InnerCanvas.Strokes`；
+- **内层宿主无原生编辑**：`InkHost` 为 `InkPresenter`，笔杆按钮擦除未接入自绘擦除输出；输入只经触摸事件流程进入状态机，笔画由 `StrokeVisual` 手动收集并提交到 `InkHost.Strokes`；
 - **手写笔压力**：`CanvasPreviewStylusDown` / `MoveFrom` 读取 `StylusEventArgs` 采样点压力，经 `DevicePressure.Map` 换算后写入 `SyntheticTouchDevice`；`PenPointer` 的合成触点把压力带入采样点；不支持压力或关闭 `UseDevicePressure` 时压力固定为 `0.5`；
 - **图章与多会话**：`IsStampStart` 以 `HasStampTarget` 为前提（克隆需选区、粘贴需剪贴板墨迹），目标缺失时仍按普通准入分支处理；图章仍依赖 `Primary` 会话的 `StampArmed`；
 - **手掌尺寸依赖设备**：`TouchPoint.Size` 为 0 或 1×1 的设备不会判为手掌触点，行为退化为按触点数量的擦除与平移；只读模式关闭手掌分类与掌擦接管；

@@ -16,18 +16,18 @@ public class DocumentPageTests
         {
             using var host = new TouchHost( );
             var canvas = host.Canvas;
-            var width = canvas.InnerCanvas.Width;
-            var height = canvas.InnerCanvas.Height;
+            var width = canvas.InkHost.Width;
+            var height = canvas.InkHost.Height;
             var page = new WriteableBitmap(10, 10, 96, 96, PixelFormats.Pbgra32, null);
             var box = new Rect(0, 0, width + 200, height + 200);
 
             canvas.SetDocumentPage(page, box);
             canvas.UpdateLayout( );
 
-            Assert.True(canvas.InnerCanvas.Width >= box.Right);
-            Assert.True(canvas.InnerCanvas.Height >= box.Bottom);
+            Assert.True(canvas.InkHost.Width >= box.Right);
+            Assert.True(canvas.InkHost.Height >= box.Bottom);
 
-            var origin = canvas.InnerCanvas.TransformToVisual(canvas.CanvasGrid).Transform(new Point(0, 0));
+            var origin = canvas.InkHost.TransformToVisual(canvas.CanvasGrid).Transform(new Point(0, 0));
             Assert.Equal(0, origin.X, 6);
             Assert.Equal(0, origin.Y, 6);
         });
@@ -64,11 +64,11 @@ public class DocumentPageTests
         {
             using var host = new TouchHost( );
             var canvas = host.Canvas;
-            var width = canvas.InnerCanvas.Width;
+            var width = canvas.InkHost.Width;
 
             canvas.SetDocumentPage(null, null);
 
-            Assert.Equal<double>(width, canvas.InnerCanvas.Width);
+            Assert.Equal<double>(width, canvas.InkHost.Width);
         });
     }
 }

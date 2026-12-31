@@ -152,7 +152,7 @@ public partial class InkCanvasNext
 
         // 质心是仿射不变量：视口质心做一次坐标变换即可得到内容质心，
         // 不必逐触点调用 GetTouchPoint
-        var canvasCenter = TranslatePoint(center, InnerCanvas);
+        var canvasCenter = TranslatePoint(center, InkHost);
         var area = options.Eraser.PalmBaseDiameter * ratio;
         var envelope = radius * 2 + options.Eraser.PalmExtra;
         var raw = Math.Clamp(

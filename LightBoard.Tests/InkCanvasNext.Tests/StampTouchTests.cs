@@ -22,7 +22,6 @@ public class StampTouchTests
         StaTest.Run(( ) =>
         {
             using var host = CreateStampHost( );
-            Assert.Equal(System.Windows.Controls.InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             var finger = host.Device( );
             finger.Down(host.Target, P1);

@@ -46,7 +46,7 @@ public partial class InkCanvasNext
             StartSession(
                 newSession,
                 SessionPosition.Erase(SessionPhase.Active, session.Position.Source ?? EraseSource.Tool));
-            newSession.CaptureAll(InnerCanvas);
+            newSession.CaptureAll(InkHost);
         }
     }
 }

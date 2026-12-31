@@ -94,7 +94,7 @@ public partial class InkCanvasNext
         // 选区沿用拖出窗口继续的既定行为
         if (Snapshot.IsSelect)
         {
-            InnerCanvas.CaptureMouse( );
+            InkHost.CaptureMouse( );
         }
     }
 
@@ -125,9 +125,9 @@ public partial class InkCanvasNext
         MousePointer.Up(e.GetPosition(this));
         arbiter.End(InputKind.Mouse);
 
-        if (InnerCanvas.IsMouseCaptured)
+        if (InkHost.IsMouseCaptured)
         {
-            InnerCanvas.ReleaseMouseCapture( );
+            InkHost.ReleaseMouseCapture( );
         }
 
         e.Handled = true;

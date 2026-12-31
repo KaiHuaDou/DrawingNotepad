@@ -20,7 +20,7 @@ public partial class InkCanvasNext
     /// <summary>
     /// 是否有输入序列在途：存在会话，或原生墨迹画布持有笔捕获
     /// </summary>
-    public bool IsGestureActive => sessions.Count > 0 || InnerCanvas.IsStylusCaptured;
+    public bool IsGestureActive => sessions.Count > 0 || InkHost.IsStylusCaptured;
 
     internal bool IsSelectionSession => sessions.SelectionOwner is not null;
 
@@ -323,7 +323,7 @@ public partial class InkCanvasNext
     {
         if (current.Primary is { CustomPipeline: true })
         {
-            current.EndPrimaryPointers(InnerCanvas.Strokes);
+            current.EndPrimaryPointers(InkHost.Strokes);
         }
     }
 
@@ -343,12 +343,12 @@ public partial class InkCanvasNext
                 {
                     if (Snapshot.IsInk)
                     {
-                        current.AppendPrimarySamples(e.TouchDevice.Id, e, InnerCanvas);
+                        current.AppendPrimarySamples(e.TouchDevice.Id, e, InkHost);
                     }
 
                     UpdateSession(current);
                 }
-                else if (current.ContinueStroke(e.TouchDevice.Id, e, InnerCanvas))
+                else if (current.ContinueStroke(e.TouchDevice.Id, e, InkHost))
                 {
                     e.Handled = true;
                 }

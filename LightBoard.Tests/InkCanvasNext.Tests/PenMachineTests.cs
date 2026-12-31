@@ -1,5 +1,4 @@
 ﻿using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -236,28 +235,6 @@ public class PenMachineTests
     }
 
     [Fact]
-    public void InvertedEditingMode_FollowsTool( )
-    {
-        StaTest.Run(( ) =>
-        {
-            using var host = new TouchHost( );
-
-            host.Mode = InkCanvasNextMode.Ink;
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
-
-            host.Mode = InkCanvasNextMode.EraseArea;
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
-
-            host.Canvas.IsReadOnly = true;
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
-
-            host.Canvas.IsReadOnly = false;
-            host.Mode = InkCanvasNextMode.Ink;
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
-        });
-    }
-
-    [Fact]
     public void ReadOnly_PenDoesNotUseStateMachine( )
     {
         StaTest.Run(( ) =>
@@ -288,7 +265,7 @@ public class PenMachineTests
     /// <summary>合成触点按布局换算坐标：把画布坐标反推为控件根坐标，供设备输入使用</summary>
     private static Point RootOf(TouchHost host, Point canvasPoint)
     {
-        return host.Canvas.InnerCanvas.TranslatePoint(canvasPoint, host.Canvas);
+        return host.Canvas.InkHost.TranslatePoint(canvasPoint, host.Canvas);
     }
 
     private static Stroke MakeStroke(params Point[] points)

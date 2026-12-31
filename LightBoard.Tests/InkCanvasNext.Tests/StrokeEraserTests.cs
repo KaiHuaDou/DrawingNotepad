@@ -296,8 +296,8 @@ public class StrokeEraserTests
             var start = new Point(100, 100);
             var end = new Point(180, 100);
             var stroke = MakeStroke(
-                host.Canvas.TranslatePoint(start, host.Canvas.InnerCanvas),
-                host.Canvas.TranslatePoint(end, host.Canvas.InnerCanvas));
+                host.Canvas.TranslatePoint(start, host.Canvas.InkHost),
+                host.Canvas.TranslatePoint(end, host.Canvas.InkHost));
             host.Canvas.Strokes.Add(stroke);
             var pointer = host.Canvas.MousePointer;
 

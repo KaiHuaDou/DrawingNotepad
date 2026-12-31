@@ -43,7 +43,7 @@ public partial class InkCanvasNext
         if (dragged)
         {
             var rect = new Rect(selectionStartPoint, rectangleCorner);
-            selection.SetStrokes(InnerCanvas.Strokes.HitTest(rect, LassoHitPercentage), halo: false);
+            selection.SetStrokes(InkHost.Strokes.HitTest(rect, LassoHitPercentage), halo: false);
         }
         else
         {

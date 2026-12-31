@@ -155,7 +155,7 @@ public partial class InkCanvasNext
     private void CollectEdgeBounds( )
     {
         edgeBounds.Clear( );
-        foreach (var stroke in InnerCanvas.Strokes)
+        foreach (var stroke in InkHost.Strokes)
         {
             edgeBounds.Add(stroke.GetBounds( ));
         }
@@ -173,33 +173,33 @@ public partial class InkCanvasNext
 
         if (side is EdgeScrollSide.Top or EdgeScrollSide.Bottom)
         {
-            var max = InnerCanvas.Height * scale - viewport.Height;
+            var max = InkHost.Height * scale - viewport.Height;
             if (target.OffsetY > max)
             {
                 ApplyGrowth(new CanvasGrowth(0, 0, 0, (target.OffsetY - max) / scale));
-                max = InnerCanvas.Height * scale - viewport.Height;
+                max = InkHost.Height * scale - viewport.Height;
             }
             else if (target.OffsetY < 0)
             {
                 shift = ApplyGrowth(new CanvasGrowth(-target.OffsetY / scale, 0, 0, 0));
                 target = target with { OffsetY = target.OffsetY + shift.Y * scale };
-                max = InnerCanvas.Height * scale - viewport.Height;
+                max = InkHost.Height * scale - viewport.Height;
             }
 
             return target with { OffsetY = Math.Clamp(target.OffsetY, 0, Math.Max(0, max)) };
         }
 
-        var maxX = InnerCanvas.Width * scale - viewport.Width;
+        var maxX = InkHost.Width * scale - viewport.Width;
         if (target.OffsetX > maxX)
         {
             ApplyGrowth(new CanvasGrowth(0, 0, (target.OffsetX - maxX) / scale, 0));
-            maxX = InnerCanvas.Width * scale - viewport.Width;
+            maxX = InkHost.Width * scale - viewport.Width;
         }
         else if (target.OffsetX < 0)
         {
             shift = ApplyGrowth(new CanvasGrowth(-target.OffsetX / scale, 0, 0, 0));
             target = target with { OffsetX = target.OffsetX + shift.X * scale };
-            maxX = InnerCanvas.Width * scale - viewport.Width;
+            maxX = InkHost.Width * scale - viewport.Width;
         }
 
         return target with { OffsetX = Math.Clamp(target.OffsetX, 0, Math.Max(0, maxX)) };

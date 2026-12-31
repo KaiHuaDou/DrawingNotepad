@@ -124,7 +124,7 @@ public partial class InkCanvasNext
         TrackTouchDown(id, e.TouchDevice, touchPoint.Position, touchPoint.Size, isPalm, Stopwatch.GetTimestamp( ));
         SubscribeDeactivated(e.TouchDevice);
 
-        var canvasPos = e.GetTouchPoint(InnerCanvas).Position;
+        var canvasPos = e.GetTouchPoint(InkHost).Position;
         var admission = AdmitPointer(id, canvasPos);
         UpdateSessions( );
 
@@ -186,7 +186,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        UpdateShape(session, shape.PointerId, e.GetTouchPoint(InnerCanvas).Position);
+        UpdateShape(session, shape.PointerId, e.GetTouchPoint(InkHost).Position);
         e.Handled = true;
     }
 
@@ -200,7 +200,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        if (Laser.Append(e.TouchDevice.Id, e.GetTouchPoint(InnerCanvas).Position))
+        if (Laser.Append(e.TouchDevice.Id, e.GetTouchPoint(InkHost).Position))
         {
             e.Handled = true;
         }
@@ -223,7 +223,7 @@ public partial class InkCanvasNext
             && owner.Position.Kind == BehaviorKind.Primary
             && owner.Primary is { } primary)
         {
-            var position = e.GetTouchPoint(InnerCanvas).Position;
+            var position = e.GetTouchPoint(InkHost).Position;
 
             if (primary.Shape is { } shape && shape.PointerId == id)
             {
@@ -255,14 +255,14 @@ public partial class InkCanvasNext
             {
                 var atPrevious = touches.TryGetValue(id, out var contact)
                     && e.GetTouchPoint(this).Position == contact.Position;
-                strokeVisual.AppendTouchPoints(e, InnerCanvas, atPrevious);
+                strokeVisual.AppendTouchPoints(e, InkHost, atPrevious);
             }
 
             if (owner.EndPrimaryPointer(id, out var stroke))
             {
                 if (stroke is not null)
                 {
-                    InnerCanvas.Strokes.Add(stroke);
+                    InkHost.Strokes.Add(stroke);
                 }
 
                 endedOutput = true;
@@ -282,7 +282,7 @@ public partial class InkCanvasNext
 
     private void CanvasTouchLeave(object? o, TouchEventArgs e)
     {
-        if (releasingCaptures || e.TouchDevice.Captured == InnerCanvas)
+        if (releasingCaptures || e.TouchDevice.Captured == InkHost)
         {
             return;
         }

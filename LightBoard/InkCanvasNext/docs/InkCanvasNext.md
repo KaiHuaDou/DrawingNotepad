@@ -1,6 +1,6 @@
 # `InkCanvasNext` 类
 
-封装 WPF `InkCanvas`，提供墨迹书写、擦除、选择、形状绘制、激光笔、撤销与重做、多指书写、手写笔输入及边缘滚动提示。
+基于 WPF `InkPresenter` 显示干墨的墨迹画布控件，提供墨迹书写、擦除、选择、形状绘制、激光笔、撤销与重做、多指书写、手写笔输入及边缘滚动提示。
 
 命名空间：`InkCanvasNext`  
 程序集：`LightBoard`
@@ -75,7 +75,6 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | `MoveEnabled` | `bool` | 获取或设置是否允许拖动选区；默认 `true` |
 | `ResizeEnabled` | `bool` | 获取或设置是否允许缩放选区；默认 `true` |
 | `RotateEnabled` | `bool` | 获取或设置是否允许旋转选区；默认 `true` |
-| `UseCustomCursor` | `bool` | 获取或设置是否由宿主管理鼠标光标；默认 `true` |
 | `DefaultStylusPointDescription` | `StylusPointDescription` | 获取或设置新笔画的点属性描述；默认只含 X/Y/压力，赋 `null` 抛异常 |
 | `DefaultPenColor` | `Color` | 获取普通画笔的默认颜色 `#E6E6E6`；静态属性 |
 
@@ -749,7 +748,7 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 - 元素子层：`Children`、`Top` / `Left` / `Right` / `Bottom` 附加属性、元素选择与元素变换
 - `ApplicationGesture` 识别与 `GestureOnly`、`InkAndGesture` 两种模式
 - 文本与 XAML 剪贴板格式；剪贴板只支持 `InkSerializedFormat`
-- `InkPresenter` 显示干墨，`StrokeVisual` 自绘湿墨；笔锋由 `TaperParameters` 配置；内层画布的两个编辑模式固定为 `None`，输入统一由触摸状态机处理
+- 干墨由内层 `InkPresenter` 显示，`StrokeVisual` 自绘湿墨；笔锋由 `TaperParameters` 配置；输入统一由触摸状态机处理
 - 从 `InkCanvasNext` 派生并覆写笔画收集、擦除或选区行为
 - 同名 `EditingMode` 属性；当前工具用 `DrawingAttributes.Mode`，反转笔用 `InvertedMode`
 - `HitTestSelection` 返回 `SelectionHitResult`，比 `InkCanvasSelectionHitResult` 多 `Rotate`

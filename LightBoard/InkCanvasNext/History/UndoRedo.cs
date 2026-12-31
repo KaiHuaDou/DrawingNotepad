@@ -246,7 +246,7 @@ public partial class InkCanvasNext
         try
         {
             Position--;
-            history[Position].Revert(InnerCanvas.Strokes);
+            history[Position].Revert(InkHost.Strokes);
         }
         finally
         {
@@ -272,7 +272,7 @@ public partial class InkCanvasNext
         {
             var change = history[Position];
             Position++;
-            change.Apply(InnerCanvas.Strokes);
+            change.Apply(InkHost.Strokes);
         }
         finally
         {

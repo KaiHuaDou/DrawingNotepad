@@ -56,7 +56,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        var attributes = InnerCanvas.DefaultDrawingAttributes.Clone( );
+        var attributes = PenAttributes.Clone( );
         attributes.FitToCurve = false;
         attributes.IsHighlighter = false;
 
@@ -75,7 +75,7 @@ public partial class InkCanvasNext
         }
 
         // 一次批量加入使 StrokesChanged 只触发一次，全部段合为一步撤销
-        InnerCanvas.Strokes.Add(strokes);
+        InkHost.Strokes.Add(strokes);
     }
 
     private void CancelShape(InputSession session)
@@ -112,7 +112,7 @@ public partial class InkCanvasNext
     private void ShowShapePreview(ShapeDraft shape)
     {
         var paths = ShapeOutlines(shape.Kind, shape.Start, shape.End);
-        var attributes = InnerCanvas.DefaultDrawingAttributes;
+        var attributes = PenAttributes;
         var thickness = Math.Max(attributes.Width, ShapeMinStrokeWidth);
         var brush = ShapeBrush(attributes.Color);
         var dash = shape.Kind == ShapeKind.DashedLine

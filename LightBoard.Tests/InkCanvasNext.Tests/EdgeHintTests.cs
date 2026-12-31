@@ -113,7 +113,7 @@ public class EdgeHintTests
             var canvas = host.Canvas;
             canvas.OffsetY = double.MaxValue;
             canvas.UpdateLayout( );
-            var heightBefore = canvas.InnerCanvas.Height;
+            var heightBefore = canvas.InkHost.Height;
 
             AddStroke(host, BandCenter(host, EdgeScrollSide.Bottom));
             Assert.True(canvas.IsEdgeHintVisible(EdgeScrollSide.Bottom));
@@ -121,7 +121,7 @@ public class EdgeHintTests
             canvas.ScrollEdgeClear(EdgeScrollSide.Bottom);
             PumpUntilIdle(canvas);
 
-            Assert.True(canvas.InnerCanvas.Height > heightBefore, $"画布应扩展：before={heightBefore} after={canvas.InnerCanvas.Height}");
+            Assert.True(canvas.InkHost.Height > heightBefore, $"画布应扩展：before={heightBefore} after={canvas.InkHost.Height}");
             Assert.False(HasBandInk(host, EdgeScrollSide.Bottom));
         });
     }

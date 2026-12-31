@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -95,7 +94,6 @@ public class OperationTests
             finger.Up(host.Target, target);
 
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 

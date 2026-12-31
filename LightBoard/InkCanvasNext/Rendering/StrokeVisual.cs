@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -10,8 +9,8 @@ namespace InkCanvasNext;
 
 // 主操作笔画与选区覆盖共用的自绘层：在 UI 线程增量追加视觉
 /// <summary>
-/// 自绘图层容器：按添加顺序承载 Visual，不做布局、裁剪与命中测试
-/// 主操作笔画与选区覆盖层共用
+/// 自绘图层容器：按添加顺序保存 Visual，不做布局与裁剪
+/// 命中测试覆盖整个 RenderSize，作为 InkPresenter 的 Child 时提供空白区域的输入表面
 /// </summary>
 internal sealed class VisualCanvas : FrameworkElement
 {
@@ -37,6 +36,13 @@ internal sealed class VisualCanvas : FrameworkElement
     }
 
     protected override int VisualChildrenCount => visuals.Count;
+
+    protected override HitTestResult? HitTestCore(PointHitTestParameters hitTestParameters)
+    {
+        return new Rect(RenderSize).Contains(hitTestParameters.HitPoint)
+            ? new PointHitTestResult(this, hitTestParameters.HitPoint)
+            : null;
+    }
 }
 
 internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, StylusPoint initialPoint, TaperParameters? taper)
@@ -99,7 +105,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     /// <summary>
     /// 按事件采样规则把本次触摸事件的采样点加入笔画，连续重复坐标只保留一个
     /// </summary>
-    internal void AppendTouchPoints(TouchEventArgs e, InkCanvas canvas, bool upAtPreviousPosition = false)
+    internal void AppendTouchPoints(TouchEventArgs e, UIElement canvas, bool upAtPreviousPosition = false)
     {
         incomingPoints.Clear( );
         TouchSamples.Append(incomingPoints, e, canvas, upAtPreviousPosition);

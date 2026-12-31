@@ -73,8 +73,8 @@ public partial class InkCanvasNext
 
         if (UsesPenTouch(inverted))
         {
-            InnerCanvas.CaptureStylus( );
-            penCaptured = InnerCanvas.IsStylusCaptured;
+            InkHost.CaptureStylus( );
+            penCaptured = InkHost.IsStylusCaptured;
             PenPointer.Down(position, pressure, usesDevicePressure);
             return true;
         }
@@ -89,7 +89,7 @@ public partial class InkCanvasNext
             return DefaultPressure;
         }
 
-        var points = e.GetStylusPoints(InnerCanvas);
+        var points = e.GetStylusPoints(InkHost);
         return points.Count > 0
             ? MapPenPressure(points[^1].PressureFactor)
             : DefaultPressure;
@@ -261,9 +261,9 @@ public partial class InkCanvasNext
 
         penCaptured = false;
 
-        if (InnerCanvas.IsStylusCaptured)
+        if (InkHost.IsStylusCaptured)
         {
-            InnerCanvas.ReleaseStylusCapture( );
+            InkHost.ReleaseStylusCapture( );
         }
     }
 

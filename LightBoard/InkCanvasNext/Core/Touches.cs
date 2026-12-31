@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace InkCanvasNext;
@@ -36,7 +35,7 @@ internal readonly record struct TouchContact(
     /// <summary>
     /// 触点坐标换算到指定画布的内容坐标
     /// </summary>
-    internal Point CanvasPoint(InkCanvas canvas)
+    internal Point CanvasPoint(UIElement canvas)
     {
         return Device.GetTouchPoint(canvas).Position;
     }
@@ -165,7 +164,7 @@ internal static class TouchContacts
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal static (Point C1, Point C2) GetPinchPoints(
         this OrderedDictionary<int, TouchContact> contacts,
-        InkCanvas innerCanvas)
+        UIElement innerCanvas)
     {
         var first = default(TouchContact);
         var second = default(TouchContact);
@@ -195,7 +194,7 @@ internal static class TouchContacts
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     internal static Point GetFirstCanvasPoint(
         this OrderedDictionary<int, TouchContact> contacts,
-        InkCanvas innerCanvas)
+        UIElement innerCanvas)
     {
         foreach (var contact in contacts.Values)
         {
@@ -266,7 +265,7 @@ internal static class TouchContacts
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     internal static Point GetCanvasCenter(
         this OrderedDictionary<int, TouchContact> contacts,
-        InkCanvas innerCanvas)
+        UIElement innerCanvas)
     {
         var capacity = Math.Min(contacts.Count, MaxEnvelopeContacts);
         double sumX = 0, sumY = 0;

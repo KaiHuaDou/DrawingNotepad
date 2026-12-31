@@ -277,7 +277,7 @@ internal sealed class Eraser(InkCanvasNext owner, VisualCanvas host, EraserParam
     {
         var diameter = LogicalDiameter;
         var shape = new EllipseStylusShape(diameter, diameter);
-        hitTester = owner.InnerCanvas.Strokes.GetIncrementalStrokeHitTester(shape);
+        hitTester = owner.InkHost.Strokes.GetIncrementalStrokeHitTester(shape);
         hitTester.StrokeHit += OnStrokeHit;
         hitTesterDiameter = diameter;
         hitTester.AddPoint(position);
@@ -287,7 +287,7 @@ internal sealed class Eraser(InkCanvasNext owner, VisualCanvas host, EraserParam
     {
         var hitStroke = e.HitStroke;
 
-        if (!owner.InnerCanvas.Strokes.Contains(hitStroke))
+        if (!owner.InkHost.Strokes.Contains(hitStroke))
         {
             return;
         }

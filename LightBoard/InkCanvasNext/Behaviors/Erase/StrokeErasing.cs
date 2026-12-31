@@ -41,7 +41,7 @@ public partial class InkCanvasNext
 
         if (remove.Count > 0)
         {
-            InnerCanvas.Strokes.Remove(remove);
+            InkHost.Strokes.Remove(remove);
         }
 
         return remove.Count;
@@ -57,7 +57,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        InnerCanvas.Strokes.Replace([stroke], replacement);
+        InkHost.Strokes.Replace([stroke], replacement);
     }
 
     private bool RaiseStrokeErasing(Stroke stroke)

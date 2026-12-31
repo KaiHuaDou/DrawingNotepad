@@ -81,7 +81,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        (var c1, var c2) = contacts.GetPinchPoints(InnerCanvas);
+        (var c1, var c2) = contacts.GetPinchPoints(InkHost);
         var center = MidPoint(c1, c2);
         var dist = Distance(c1, c2);
         var angle = AngleFrom(c1, c2);
@@ -96,7 +96,7 @@ public partial class InkCanvasNext
 
     private void RefreshPinchBaseline( )
     {
-        (var c1, var c2) = SelectionContacts.GetPinchPoints(InnerCanvas);
+        (var c1, var c2) = SelectionContacts.GetPinchPoints(InkHost);
         pinchStartCenter = MidPoint(c1, c2);
         pinchStartDist = Max(Distance(c1, c2), 1e-6);
         pinchStartAngle = AngleFrom(c1, c2);

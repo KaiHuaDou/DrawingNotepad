@@ -21,7 +21,7 @@ public partial class InkCanvasNext
         lassoSelected.Clear( );
         selectionGesture = SelectionGesture.Lasso;
         lassoPath.Add(p);
-        lassoTester = InnerCanvas.Strokes.GetIncrementalLassoHitTester(LassoHitPercentage);
+        lassoTester = InkHost.Strokes.GetIncrementalLassoHitTester(LassoHitPercentage);
         lassoTester.SelectionChanged += OnLassoSelectionChanged;
         lassoTester.AddPoints([ToStylusPoint(p)]);
     }

@@ -257,7 +257,7 @@ public partial class InkCanvasNext
                 Math.Max(EraserDiameter, radius * 2 + options.Eraser.PalmExtra),
                 EraserParameters.DiameterMin,
                 EraserParameters.DiameterMax);
-        var canvasCenter = contacts.GetCanvasCenter(InnerCanvas);
+        var canvasCenter = contacts.GetCanvasCenter(InkHost);
 
         sessionEraser.Diameter = diameter;
         sessionEraser.Show(screenCenter);

@@ -123,7 +123,7 @@ public partial class InkCanvasNext
     /// </summary>
     public void EnsureStrokesFit( )
     {
-        FitBounds(InnerCanvas.Strokes.GetBounds( ));
+        FitBounds(InkHost.Strokes.GetBounds( ));
     }
 
     private void FitBounds(Rect bounds)
@@ -192,11 +192,11 @@ public partial class InkCanvasNext
             return default;
         }
 
-        InnerCanvas.Width += growth.Left + growth.Right;
-        InnerCanvas.Height += growth.Top + growth.Bottom;
-        CanvasGrid.Width = InnerCanvas.Width;
-        CanvasGrid.Height = InnerCanvas.Height;
-        selectionVisual.Resize(new Size(InnerCanvas.Width, InnerCanvas.Height));
+        InkHost.Width += growth.Left + growth.Right;
+        InkHost.Height += growth.Top + growth.Bottom;
+        CanvasGrid.Width = InkHost.Width;
+        CanvasGrid.Height = InkHost.Height;
+        selectionVisual.Resize(new Size(InkHost.Width, InkHost.Height));
 
         if (!growth.NeedsRebase)
         {
@@ -215,7 +215,7 @@ public partial class InkCanvasNext
     private void ShiftContent(Vector shift)
     {
         var matrix = new Matrix(1, 0, 0, 1, shift.X, shift.Y);
-        InnerCanvas.Strokes.Transform(matrix, false);
+        InkHost.Strokes.Transform(matrix, false);
         Laser.Shift(shift);
 
         if (DocumentHost.Child is not null)
@@ -238,6 +238,6 @@ public partial class InkCanvasNext
             selection.Invalidate( );
         }
 
-        ContentShifted?.Invoke(this, new InkCanvasContentShiftedEventArgs(shift, InnerCanvas.Strokes));
+        ContentShifted?.Invoke(this, new InkCanvasContentShiftedEventArgs(shift, InkHost.Strokes));
     }
 }

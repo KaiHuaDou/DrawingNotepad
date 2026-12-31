@@ -177,16 +177,21 @@ public partial class InkCanvasNext
         DrawingAttributesChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// 当前笔触属性，创建新笔画与形状预览时读取
+    /// </summary>
+    internal DrawingAttributes PenAttributes { get; private set; } = DrawingAttributesNext.CreateDefault( );
+
     private void ApplyDrawingAttributes(DrawingAttributesNext value)
     {
         ApplyEditingMode(value.Mode);
 
         var attributes = value.DrawingAttributes;
-        if (DrawingAttributesNext.AttributesEqual(InnerCanvas.DefaultDrawingAttributes, attributes))
+        if (DrawingAttributesNext.AttributesEqual(PenAttributes, attributes))
         {
             return;
         }
 
-        InnerCanvas.DefaultDrawingAttributes = attributes;
+        PenAttributes = attributes;
     }
 }

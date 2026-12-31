@@ -180,7 +180,7 @@ public partial class InkCanvasNext
 
         if (from.Position.Kind == BehaviorKind.Primary && from.Primary is { CustomPipeline: true })
         {
-            from.EndPrimaryPointers(InnerCanvas.Strokes);
+            from.EndPrimaryPointers(InkHost.Strokes);
         }
 
         if (from.Position.Kind == BehaviorKind.SelectionTransform)
@@ -264,7 +264,7 @@ public partial class InkCanvasNext
             && to.Kind is BehaviorKind.Primary or BehaviorKind.Erase
             && Snapshot.WantsPreemptiveCapture)
         {
-            session.CaptureAll(InnerCanvas);
+            session.CaptureAll(InkHost);
         }
 
         var fromPosition = from.GetValueOrDefault( );
@@ -277,13 +277,13 @@ public partial class InkCanvasNext
                 && to.Kind == BehaviorKind.Erase && to.Phase == SessionPhase.Active && to.Source == EraseSource.Tool);
         if (activation && Snapshot.WantsPreemptiveCapture)
         {
-            session.CaptureAll(InnerCanvas);
+            session.CaptureAll(InkHost);
         }
 
         switch (to.Kind)
         {
             case BehaviorKind.SelectionTransform:
-                session.CaptureAll(InnerCanvas);
+                session.CaptureAll(InkHost);
                 BeginSelectionTouch( );
                 break;
 
@@ -291,7 +291,7 @@ public partial class InkCanvasNext
                 if (from is null || fromPosition.Kind != BehaviorKind.ViewTransform)
                 {
                     ReleaseAll(session);
-                    session.CaptureAll(InnerCanvas);
+                    session.CaptureAll(InkHost);
 
                     view?.PanDisplacement = default;
 
@@ -309,7 +309,7 @@ public partial class InkCanvasNext
             case BehaviorKind.Erase when to.Phase == SessionPhase.Active && to.Source == EraseSource.Palm:
                 session.BeginPalmEraseLifetime( );
                 ReleaseAll(session);
-                session.CaptureAll(InnerCanvas);
+                session.CaptureAll(InkHost);
                 break;
 
             case BehaviorKind.Primary when to.Phase == SessionPhase.Active && multiEntry && primary is not null:
@@ -348,7 +348,7 @@ public partial class InkCanvasNext
         {
             if (!Laser.HasCurrent(touchId))
             {
-                Laser.Start(touchId, InnerCanvas.DefaultDrawingAttributes, canvasPoint);
+                Laser.Start(touchId, PenAttributes, canvasPoint);
             }
 
             primary.CustomPipeline = true;

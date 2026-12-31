@@ -1,5 +1,5 @@
 using System.Linq;
-using System.Windows.Controls;
+using System.Windows;
 using System.Windows.Ink;
 using System.Windows.Input;
 
@@ -30,7 +30,7 @@ internal sealed partial class InputSession
         }
     }
 
-    internal void AppendPrimarySamples(int touchId, TouchEventArgs e, InkCanvas canvas)
+    internal void AppendPrimarySamples(int touchId, TouchEventArgs e, UIElement canvas)
     {
         if (!TryGetPointer(touchId, out var pointer))
         {
@@ -50,7 +50,7 @@ internal sealed partial class InputSession
         }
     }
 
-    internal bool ContinueStroke(int touchId, TouchEventArgs e, InkCanvas canvas)
+    internal bool ContinueStroke(int touchId, TouchEventArgs e, UIElement canvas)
     {
         if (!TryGetPointer(touchId, out var pointer) || pointer.Primary?.Stroke is not { } strokeVisual)
         {

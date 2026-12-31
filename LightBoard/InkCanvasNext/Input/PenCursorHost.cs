@@ -31,7 +31,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        penCursor.Show(position, InnerCanvas.DefaultDrawingAttributes.Width * CurrentScale);
+        penCursor.Show(position, PenAttributes.Width * CurrentScale);
     }
 
     private void HidePenCursor( )

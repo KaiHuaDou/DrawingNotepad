@@ -41,7 +41,7 @@ public partial class InkCanvasNext
 
             foreach (var contact in session.Contacts.Values)
             {
-                session.StrokeEraser.Append(contact.CanvasPoint(InnerCanvas));
+                session.StrokeEraser.Append(contact.CanvasPoint(InkHost));
                 break;
             }
 

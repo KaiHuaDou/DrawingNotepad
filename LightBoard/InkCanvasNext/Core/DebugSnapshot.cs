@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using System.Text;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Media;
 
@@ -15,7 +14,6 @@ internal readonly record struct DebugSnapshot(
     DebugTouchSnapshot[] Touches,
     bool IsGestureActive,
     ToolSnapshot Tool,
-    InkCanvasEditingMode EditingMode,
     bool PenInverted,
     DebugInputSnapshot Input,
     View View,
@@ -33,7 +31,6 @@ internal readonly record struct DebugSnapshot(
             || Sessions.Length != other.Sessions.Length
             || IsGestureActive != other.IsGestureActive
             || Tool != other.Tool
-            || EditingMode != other.EditingMode
             || PenInverted != other.PenInverted
             || Input != other.Input
             || View != other.View
@@ -221,7 +218,6 @@ public partial class InkCanvasNext
             CaptureDebugTouches( ),
             IsGestureActive,
             Snapshot,
-            InnerCanvas.EditingMode,
             PenInverted,
             new(
                 arbiter.TouchCount,
@@ -230,7 +226,7 @@ public partial class InkCanvasNext
                 arbiter.PenDown,
                 arbiter.PenAccepted,
                 arbiter.StrokeKind,
-                InnerCanvas.IsStylusCaptured),
+                InkHost.IsStylusCaptured),
             new View(CurrentScale, OffsetX, OffsetY),
             CanvasSize,
             ViewportSize,

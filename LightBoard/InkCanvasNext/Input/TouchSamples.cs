@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace InkCanvasNext;
@@ -24,7 +23,7 @@ internal static class TouchSamples
         return device is SyntheticTouchDevice { HasPressure: true };
     }
 
-    internal static void Append(List<StylusPoint> samples, TouchEventArgs e, InkCanvas canvas, bool upAtPreviousPosition = false)
+    internal static void Append(List<StylusPoint> samples, TouchEventArgs e, UIElement canvas, bool upAtPreviousPosition = false)
     {
         Append(
             samples,

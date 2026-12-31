@@ -1,6 +1,4 @@
-﻿using System.Windows.Controls;
-
-namespace InkCanvasNext.Tests;
+﻿namespace InkCanvasNext.Tests;
 
 /// <summary>生效模式查询与反转笔配置</summary>
 public class EditingModeTests
@@ -143,48 +141,6 @@ public class EditingModeTests
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { InvertedMode = null };
 
             Assert.Null(host.Canvas.DrawingAttributes.InvertedMode);
-        });
-    }
-
-    [Fact]
-    public void InvertedMode_Configured_UpdatesInnerEditingMode( )
-    {
-        StaTest.Run(( ) =>
-        {
-            using var host = new TouchHost( );
-            host.Mode = InkCanvasNextMode.Ink;
-
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with
-            {
-                InvertedMode = InkCanvasNextMode.Ink
-            };
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
-
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { InvertedMode = null };
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
-
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with
-            {
-                InvertedMode = InkCanvasNextMode.EraseStroke
-            };
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
-        });
-    }
-
-    [Fact]
-    public void InvertedMode_EraseAreaTool_KeepsInnerDisabled( )
-    {
-        StaTest.Run(( ) =>
-        {
-            using var host = new TouchHost( );
-            host.Mode = InkCanvasNextMode.EraseArea;
-
-            host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with
-            {
-                InvertedMode = InkCanvasNextMode.Ink
-            };
-
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingModeInverted);
         });
     }
 }

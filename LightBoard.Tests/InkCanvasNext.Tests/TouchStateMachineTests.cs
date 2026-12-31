@@ -1,5 +1,4 @@
 ﻿using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -12,7 +11,7 @@ namespace InkCanvasNext.Tests;
 /// </summary>
 public class TouchStateMachineTests
 {
-    // 坐标位于根可视（InkCanvasNext）坐标系。MockTouchDevice 预先捕获到 InnerCanvas，
+    // 坐标位于根可视（InkCanvasNext）坐标系。MockTouchDevice 预先捕获到 InkHost，
     // 命中测试被跳过，因此坐标无需落在视口内；间距/位移相关的坐标一律由 TestPoints 按运行时参数推导。
     private static readonly Point P1 = new(100, 100);
 
@@ -724,11 +723,11 @@ public class TouchStateMachineTests
         });
     }
 
-    // 编辑模式的覆盖与恢复（OverridesEditing 元数据）
+    // 迁移与复位
 
-    /// <summary>MultiDraw --> Draw：迁出覆盖编辑模式的接管态时，把编辑模式恢复为当前工具</summary>
+    /// <summary>MultiDraw --> Draw：释放一指后回到单指书写</summary>
     [Fact]
-    public void MultiDraw_ReleaseToOneFinger_KeepsEditingModeNone( )
+    public void MultiDraw_ReleaseToOneFinger_ReturnsToDraw( )
     {
         StaTest.Run(( ) =>
         {
@@ -740,21 +739,18 @@ public class TouchStateMachineTests
             a.Down(host.Target, P1);
             b.Down(host.Target, farPoint);
             Assert.True(SessionAssert.MultiDraw(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             b.Up(host.Target, farPoint);
             Assert.True(SessionAssert.Draw(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             a.Up(host.Target, P1);
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 
-    /// <summary>双指手势中切换工具：EditingMode 延迟到迁出路径统一应用为当前模式（取代 prevMode/RestoreMode）</summary>
+    /// <summary>双指手势中切换工具不打断手势，全部抬起后回到空闲</summary>
     [Fact]
-    public void PanZoom_ModeSwitchDuringGesture_AppliesNewModeOnExit( )
+    public void PanZoom_ModeSwitchDuringGesture_KeepsGestureUntilRelease( )
     {
         StaTest.Run(( ) =>
         {
@@ -766,21 +762,19 @@ public class TouchStateMachineTests
             a.Down(host.Target, P1);
             b.Down(host.Target, closePoint);
             Assert.True(SessionAssert.ViewTransform(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseStroke };
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
+            Assert.True(SessionAssert.ViewTransform(host.Canvas));
 
             a.Up(host.Target, P1);
             b.Up(host.Target, closePoint);
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 
-    /// <summary>单指按住未起笔时切换工具：迁出 EvalDraw 回 Idle 时应用新模式</summary>
+    /// <summary>单指按住未起笔时切换工具，抬起后回到空闲且不落笔</summary>
     [Fact]
-    public void EvalDraw_ModeSwitchDuringStroke_AppliesNewModeOnRelease( )
+    public void EvalDraw_ModeSwitchDuringStroke_EndsIdleWithoutStroke( )
     {
         StaTest.Run(( ) =>
         {
@@ -789,14 +783,11 @@ public class TouchStateMachineTests
             var finger = host.Device( );
             finger.Down(host.Target, P1);
             Assert.True(SessionAssert.Pending(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseStroke };
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             finger.Up(host.Target, P1);
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
             Assert.Empty(host.Canvas.Strokes);
         });
     }
@@ -804,7 +795,7 @@ public class TouchStateMachineTests
     // ResetTouchState（换页/窗口失活路径）
 
     [Fact]
-    public void PanZoom_ResetTouchState_RestoresEditingMode( )
+    public void PanZoom_ResetTouchState_EndsSession( )
     {
         StaTest.Run(( ) =>
         {
@@ -816,12 +807,10 @@ public class TouchStateMachineTests
             a.Down(host.Target, P1);
             b.Down(host.Target, closePoint);
             Assert.True(SessionAssert.ViewTransform(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             host.Canvas.ResetTouchState( );
 
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 
@@ -947,7 +936,7 @@ public class TouchStateMachineTests
     }
 
     [Fact]
-    public void Eraser_ResetTouchState_RestoresEditingMode( )
+    public void Eraser_ResetTouchState_EndsSession( )
     {
         StaTest.Run(( ) =>
         {
@@ -961,12 +950,10 @@ public class TouchStateMachineTests
             }
 
             Assert.True(SessionAssert.PalmErase(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
 
             host.Canvas.ResetTouchState( );
 
             Assert.True(SessionAssert.Idle(host.Canvas));
-            Assert.Equal(InkCanvasEditingMode.None, host.Canvas.InnerCanvas.EditingMode);
         });
     }
 }

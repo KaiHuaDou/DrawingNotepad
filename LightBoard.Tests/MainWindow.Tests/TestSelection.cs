@@ -69,6 +69,6 @@ internal static class TestSelection
 
     private static Point ToCanvas(InkCanvasNext.InkCanvasNext canvas, Point content)
     {
-        return canvas.InnerCanvas.TranslatePoint(content, canvas);
+        return canvas.InkHost.TranslatePoint(content, canvas);
     }
 }

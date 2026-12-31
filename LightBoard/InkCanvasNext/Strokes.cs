@@ -178,7 +178,7 @@ public partial class InkCanvasNext
         // 深拷贝必须保留：落章要对副本平移并加入画布，浅引用会拖动原选中笔画
         var clone = new StrokeCollection([.. selection.SelectedStrokes.Select(s => s.Clone( ))]);
         clone.CenterAt(point);
-        InnerCanvas.Strokes.Add(clone);
+        InkHost.Strokes.Add(clone);
     }
 
     /// <summary>
@@ -198,7 +198,7 @@ public partial class InkCanvasNext
         }
 
         strokes.MoveTopLeftTo(point);
-        InnerCanvas.Strokes.Add(strokes);
+        InkHost.Strokes.Add(strokes);
         return true;
     }
 
@@ -213,7 +213,7 @@ public partial class InkCanvasNext
         }
 
         strokes.CenterAt(point);
-        InnerCanvas.Strokes.Add(strokes);
+        InkHost.Strokes.Add(strokes);
         return true;
     }
 

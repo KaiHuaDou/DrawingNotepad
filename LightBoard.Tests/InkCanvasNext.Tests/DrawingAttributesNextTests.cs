@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -120,7 +119,6 @@ public class DrawingAttributesNextTests
             Assert.Equal(InkCanvasNextMode.Ink, canvas.DrawingAttributes.Mode);
             Assert.True(canvas.DrawingAttributes.DrawingAttributes.IsHighlighter);
             Assert.Equal(Colors.Yellow, canvas.DrawingAttributes.DrawingAttributes.Color);
-            Assert.Equal(InkCanvasEditingMode.None, canvas.InnerCanvas.EditingMode);
         });
     }
 
@@ -222,25 +220,6 @@ public class DrawingAttributesNextTests
     }
 
     [Fact]
-    public void Assignment_AppliesEditingMode( )
-    {
-        StaTest.Run(( ) =>
-        {
-            using var host = new TouchHost( );
-            var canvas = host.Canvas;
-
-            canvas.DrawingAttributes = canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Select };
-
-            Assert.Equal(InkCanvasNextMode.Select, canvas.DrawingAttributes.Mode);
-            Assert.Equal(InkCanvasEditingMode.None, canvas.InnerCanvas.EditingMode);
-
-            canvas.DrawingAttributes = canvas.DrawingAttributes with { Mode = InkCanvasNextMode.Ink };
-
-            Assert.Equal(InkCanvasEditingMode.None, canvas.InnerCanvas.EditingMode);
-        });
-    }
-
-    [Fact]
     public void Assignment_PreservesFitToCurve( )
     {
         StaTest.Run(( ) =>
@@ -253,7 +232,7 @@ public class DrawingAttributesNextTests
             attributes.FitToCurve = false;
             canvas.DrawingAttributes = canvas.DrawingAttributes with { DrawingAttributes = attributes };
 
-            Assert.False(canvas.InnerCanvas.DefaultDrawingAttributes.FitToCurve);
+            Assert.False(canvas.PenAttributes.FitToCurve);
         });
     }
 

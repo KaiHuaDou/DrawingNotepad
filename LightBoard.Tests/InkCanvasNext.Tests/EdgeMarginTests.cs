@@ -106,8 +106,8 @@ public class EdgeMarginTests
             host.Canvas.CurrentView = host.Canvas.CurrentView with { OffsetX = 0, OffsetY = 0 };
             host.Canvas.UpdateLayout( );
 
-            var width = host.Canvas.InnerCanvas.Width;
-            var height = host.Canvas.InnerCanvas.Height;
+            var width = host.Canvas.InkHost.Width;
+            var height = host.Canvas.InkHost.Height;
 
             var a = host.Device( );
             var b = host.Device( );
@@ -125,8 +125,8 @@ public class EdgeMarginTests
             c.Up(host.Target, cluster[2]);
             Assert.True(SessionAssert.Idle(host.Canvas));
 
-            Assert.Equal(width, host.Canvas.InnerCanvas.Width, 5);
-            Assert.Equal(height, host.Canvas.InnerCanvas.Height, 5);
+            Assert.Equal(width, host.Canvas.InkHost.Width, 5);
+            Assert.Equal(height, host.Canvas.InkHost.Height, 5);
         });
     }
 }

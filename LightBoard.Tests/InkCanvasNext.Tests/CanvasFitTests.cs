@@ -111,8 +111,8 @@ public class CanvasFitTests
                 StrokeAt(CanvasViewport.CanvasSize.Width + 500, 100, CanvasViewport.CanvasSize.Width + 800, 300),
             ];
 
-            Assert.True(host.Canvas.InnerCanvas.Width >= CanvasViewport.CanvasSize.Width + 800);
-            Assert.Equal(CanvasViewport.CanvasSize.Height, host.Canvas.InnerCanvas.Height, 5);
+            Assert.True(host.Canvas.InkHost.Width >= CanvasViewport.CanvasSize.Width + 800);
+            Assert.Equal(CanvasViewport.CanvasSize.Height, host.Canvas.InkHost.Height, 5);
         });
     }
 
@@ -131,8 +131,8 @@ public class CanvasFitTests
 
             Assert.True(host.Canvas.CanvasSize.Width >= size.Width + 600);
             Assert.True(host.Canvas.CanvasSize.Height >= size.Height + 500);
-            Assert.Equal(host.Canvas.InnerCanvas.Width, host.Canvas.CanvasSize.Width, 5);
-            Assert.Equal(host.Canvas.InnerCanvas.Height, host.Canvas.CanvasSize.Height, 5);
+            Assert.Equal(host.Canvas.InkHost.Width, host.Canvas.CanvasSize.Width, 5);
+            Assert.Equal(host.Canvas.InkHost.Height, host.Canvas.CanvasSize.Height, 5);
 
             // 向右/下只扩尺寸，不触发内容平移
             Assert.Equal(0, shifts);
@@ -185,8 +185,8 @@ public class CanvasFitTests
 
             host.Canvas.EnsureStrokesFit( );
 
-            Assert.Equal(CanvasViewport.CanvasSize.Width, host.Canvas.InnerCanvas.Width, 5);
-            Assert.Equal(CanvasViewport.CanvasSize.Height, host.Canvas.InnerCanvas.Height, 5);
+            Assert.Equal(CanvasViewport.CanvasSize.Width, host.Canvas.InkHost.Width, 5);
+            Assert.Equal(CanvasViewport.CanvasSize.Height, host.Canvas.InkHost.Height, 5);
         });
     }
 }

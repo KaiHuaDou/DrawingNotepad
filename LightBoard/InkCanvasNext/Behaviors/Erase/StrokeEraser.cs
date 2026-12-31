@@ -20,7 +20,7 @@ internal sealed class StrokeEraser(InkCanvasNext owner)
         var scale = Math.Max(owner.CurrentScale, 0.01);
         var diameter = HitViewportDiameter / scale;
         var shape = new EllipseStylusShape(diameter, diameter);
-        hitTester = owner.InnerCanvas.Strokes.GetIncrementalStrokeHitTester(shape);
+        hitTester = owner.InkHost.Strokes.GetIncrementalStrokeHitTester(shape);
         hitTester.StrokeHit += OnStrokeHit;
     }
 
@@ -31,7 +31,7 @@ internal sealed class StrokeEraser(InkCanvasNext owner)
             return;
         }
 
-        var canvas = owner.InnerCanvas;
+        var canvas = owner.InkHost;
         var points = e.GetIntermediateTouchPoints(canvas);
         foreach (var point in points)
         {
@@ -61,7 +61,7 @@ internal sealed class StrokeEraser(InkCanvasNext owner)
         foreach (var (stroke, original) in marked)
         {
             stroke.DrawingAttributes = original;
-            if (owner.InnerCanvas.Strokes.Contains(stroke))
+            if (owner.InkHost.Strokes.Contains(stroke))
             {
                 strokes.Add(stroke);
             }
@@ -87,7 +87,7 @@ internal sealed class StrokeEraser(InkCanvasNext owner)
     private void OnStrokeHit(object sender, StrokeHitEventArgs e)
     {
         var stroke = e.HitStroke;
-        if (marked.ContainsKey(stroke) || !owner.InnerCanvas.Strokes.Contains(stroke))
+        if (marked.ContainsKey(stroke) || !owner.InkHost.Strokes.Contains(stroke))
         {
             return;
         }

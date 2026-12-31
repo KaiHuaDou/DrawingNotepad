@@ -193,11 +193,11 @@ public partial class InkCanvasNext
     /// </summary>
     public Size CanvasSize
     {
-        get => new(InnerCanvas.Width, InnerCanvas.Height);
+        get => new(InkHost.Width, InkHost.Height);
         set
         {
-            InnerCanvas.Width = value.Width;
-            InnerCanvas.Height = value.Height;
+            InkHost.Width = value.Width;
+            InkHost.Height = value.Height;
             CanvasGrid.Width = value.Width;
             CanvasGrid.Height = value.Height;
             selectionVisual.Resize(value);

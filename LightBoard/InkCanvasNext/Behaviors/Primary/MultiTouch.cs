@@ -26,7 +26,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        var attributes = InnerCanvas.DefaultDrawingAttributes.Clone( );
+        var attributes = PenAttributes.Clone( );
         var samples = pointer.PrimarySamples;
         pointer.PrimarySamples = null;
         var usesPressure = usesDevicePressure || pointer.UsesDevicePressure;
@@ -71,7 +71,7 @@ public partial class InkCanvasNext
                     continue;
                 }
 
-                Laser.Start(id, InnerCanvas.DefaultDrawingAttributes, contact.CanvasPoint(InnerCanvas));
+                Laser.Start(id, PenAttributes, contact.CanvasPoint(InkHost));
             }
 
             return;
@@ -94,7 +94,7 @@ public partial class InkCanvasNext
                 continue;
             }
 
-            StartPrimaryStroke(session, id, contact.CanvasPoint(InnerCanvas));
+            StartPrimaryStroke(session, id, contact.CanvasPoint(InkHost));
         }
     }
 
@@ -104,7 +104,7 @@ public partial class InkCanvasNext
     private void EnterCustomPrimaryPipeline(InputSession session, PrimaryState primary)
     {
         ReleaseAll(session);
-        session.CaptureAll(InnerCanvas);
+        session.CaptureAll(InkHost);
         StartPrimaryOutputs(session);
         primary.CustomPipeline = true;
 
