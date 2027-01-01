@@ -10,7 +10,8 @@ using InkCanvasNext;
 namespace LightBoard;
 
 // 调试模式浮层：左上总览与逐会话状态，标题下方工具快照与笔触，右上画布信息，右中计数，右下运行时指标，
-// 底部参数面板提供 1:1 半径圆与距离线，边缘自动滚动热区以红色虚线标出，活动触点按所属会话着色绘制
+// 底部参数面板提供 1:1 半径圆与距离线，边缘自动滚动热区以红色虚线标出，
+// 活动触点按所属会话着色绘制，线擦光标画 1:1 圆环
 internal sealed partial class DebugVisual : FrameworkElement
 {
     private const double PanelWidth = 900;
@@ -64,7 +65,6 @@ internal sealed partial class DebugVisual : FrameworkElement
     private readonly InkCanvasNext.InkCanvasNext canvas;
     private readonly DispatcherTimer countTimer;
     private readonly FrameRateMeter frameMeter = new( );
-    private double lastScale;
     private DebugSnapshot lastStatus;
     private DrawingGroup? contentDrawing;
     private DebugTouchSnapshot[] lastTouches = [];
@@ -74,18 +74,8 @@ internal sealed partial class DebugVisual : FrameworkElement
     internal DebugVisual(InkCanvasNext.InkCanvasNext canvas)
     {
         this.canvas = canvas;
-        lastScale = canvas.CurrentScale;
         lastStatus = canvas.CaptureDebugSnapshot( );
         lastTouchSampleTimestamp = Stopwatch.GetTimestamp( );
-
-        canvas.ViewOrSelectionChanged += (_, _) =>
-        {
-            if (Math.Abs(canvas.CurrentScale - lastScale) > 1e-9)
-            {
-                lastScale = canvas.CurrentScale;
-                RenderContent( );
-            }
-        };
 
         // 文本与运行时指标按固定节拍采样；仅在数值变化时重绘
         countTimer = new DispatcherTimer(
@@ -95,8 +85,8 @@ internal sealed partial class DebugVisual : FrameworkElement
             Dispatcher.CurrentDispatcher
         );
 
-        // 视口尺寸变化时热区线与面板位置变化，重新生成内容绘制
-        SizeChanged += (_, _) => RenderContent( );
+        // 视口尺寸变化时热区线与面板位置变化，立即抓取新快照重建内容
+        SizeChanged += (_, _) => Refresh(force: true);
 
         IsVisibleChanged += (_, _) =>
         {
@@ -219,7 +209,8 @@ internal sealed partial class DebugVisual : FrameworkElement
 
     private void SyncTouchMarkers(bool force)
     {
-        if (canvas.ActiveTouchCount == 0)
+        var touches = canvas.CaptureDebugTouches( );
+        if (touches.Length == 0)
         {
             if (force || lastTouches.Length > 0)
             {
@@ -230,7 +221,6 @@ internal sealed partial class DebugVisual : FrameworkElement
             return;
         }
 
-        var touches = canvas.CaptureDebugTouches( );
         if (!force && TouchMarkersEqual(touches, lastTouches))
         {
             return;

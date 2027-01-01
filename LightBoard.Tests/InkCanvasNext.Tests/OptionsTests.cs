@@ -73,4 +73,23 @@ public class OptionsTests
     {
         Assert.Equal(3, new InkCanvasNextOptions( ).LaserLifetime);
     }
+
+    [Fact]
+    public void SimultaneousTouchGroupDistance_Invalid_DerivesFromWorkArea( )
+    {
+        var options = new InkCanvasNextOptions { SimultaneousTouchGroupDistance = -1 };
+
+        Assert.Equal(new InkCanvasNextOptions( ).SimultaneousTouchGroupDistance, options.SimultaneousTouchGroupDistance, 6);
+    }
+
+    [Fact]
+    public void SimultaneousTouchGroupIgnorePositionMaxFingers_OutOfRange_Clamps( )
+    {
+        Assert.Equal(
+            InkCanvasNextOptions.SimultaneousTouchGroupIgnorePositionMaxFingersMin,
+            new InkCanvasNextOptions { SimultaneousTouchGroupIgnorePositionMaxFingers = 0 }.SimultaneousTouchGroupIgnorePositionMaxFingers);
+        Assert.Equal(
+            InkCanvasNextOptions.SimultaneousTouchGroupIgnorePositionMaxFingersMax,
+            new InkCanvasNextOptions { SimultaneousTouchGroupIgnorePositionMaxFingers = 4 }.SimultaneousTouchGroupIgnorePositionMaxFingers);
+    }
 }

@@ -84,6 +84,37 @@ public sealed partial record InkCanvasNextOptions
     } = SimultaneousTouchMoveToleranceDefault * SimultaneousTouchMoveToleranceDefault;
 
     /// <summary>
+    /// 多指近乎同时落下时的位置分组距离，视口 DIP；赋非正值或非有限值时按主屏工作区宽度派生
+    /// </summary>
+    public double SimultaneousTouchGroupDistance
+    {
+        get;
+        init
+        {
+            field = double.IsFinite(value) && value > 0 ? value : DefaultSpacing;
+            SimultaneousTouchGroupDistance2 = field * field;
+        }
+    } = DefaultSpacing;
+
+    /// <summary>
+    /// <see cref="SimultaneousTouchGroupDistance"/> 的平方，逐事件判定的热点路径预计算
+    /// </summary>
+    internal double SimultaneousTouchGroupDistance2
+    {
+        get;
+        private init;
+    } = DefaultSpacing * DefaultSpacing;
+
+    /// <summary>
+    /// 落指批次内忽略位置的前若干指上限；取值 1 到 3，1 表示不按位置合并
+    /// </summary>
+    public int SimultaneousTouchGroupIgnorePositionMaxFingers
+    {
+        get;
+        init => field = Math.Clamp(value, SimultaneousTouchGroupIgnorePositionMaxFingersMin, SimultaneousTouchGroupIgnorePositionMaxFingersMax);
+    } = SimultaneousTouchGroupIgnorePositionMaxFingersDefault;
+
+    /// <summary>
     /// 多指同时落指时间窗口默认值，毫秒
     /// </summary>
     public const int SimultaneousTouchWindowDefault = 100;
@@ -107,6 +138,21 @@ public sealed partial record InkCanvasNextOptions
     /// 多指同时落指容许位移下限，视口 DIP
     /// </summary>
     public const double SimultaneousTouchMoveToleranceMin = 0;
+
+    /// <summary>
+    /// 落指批次忽略位置的手指数上限默认值
+    /// </summary>
+    public const int SimultaneousTouchGroupIgnorePositionMaxFingersDefault = 3;
+
+    /// <summary>
+    /// 落指批次忽略位置的手指数上限下限
+    /// </summary>
+    public const int SimultaneousTouchGroupIgnorePositionMaxFingersMin = 1;
+
+    /// <summary>
+    /// 落指批次忽略位置的手指数上限上限
+    /// </summary>
+    public const int SimultaneousTouchGroupIgnorePositionMaxFingersMax = 3;
 
     /// <summary>
     /// 双指捏合锁定间距，视口 DIP

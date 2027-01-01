@@ -24,7 +24,7 @@ public class SessionTransitionTests
         foreach (var def in EdgeTable.All)
         {
             if (def.Id is EdgeId.ContactExit or EdgeId.ExclusiveExit
-                or EdgeId.ResetExit or EdgeId.MergeSource or EdgeId.ToolChanged)
+                or EdgeId.ResetExit or EdgeId.ToolChanged)
             {
                 Assert.Equal(SessionState.None, def.To);
             }

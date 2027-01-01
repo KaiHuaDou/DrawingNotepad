@@ -399,6 +399,8 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `TouchDisplacementThreshold` | `double` | 20 | 单指起笔位移阈值，单位为视口 DIP |
 | `SimultaneousTouchWindow` | `int` | 100 | 多指近乎同时落下的时间窗口，毫秒；0 关闭同时落指判定 |
 | `SimultaneousTouchMoveTolerance` | `double` | 12 | 多指同时落指允许的触点位移，单位为视口 DIP |
+| `SimultaneousTouchGroupDistance` | `double` | 按主屏工作区派生 | 多指近乎同时落下时的位置分组距离，单位为视口 DIP；赋非正值或非有限值时同样取派生值 |
+| `SimultaneousTouchGroupIgnorePositionMaxFingers` | `int` | 3 | 落指批次内忽略位置的前若干指上限，取值 1 ~ 3；1 表示不按位置合并 |
 | `PanZoomDisplaceThreshold` | `double` | 36 | 双指平移锁定阈值，单位为视口 DIP |
 | `PinchLockDistance` | `double` | 16 | 双指捏合锁定间距，单位为视口 DIP |
 | `SmoothZoom` | `bool` | `true` | 双指缩放经指距滤波与软死区映射跟随；`false` 时按指距比例缩放 |
@@ -429,6 +431,7 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `TouchDisplacementThresholdDefault` | 20 | 单指起笔位移默认值 |
 | `SimultaneousTouchWindowDefault` / `SimultaneousTouchWindowMin` / `SimultaneousTouchWindowMax` | 100 / 0 / 500 | 多指同时落指时间窗口默认值与范围，毫秒 |
 | `SimultaneousTouchMoveToleranceDefault` / `SimultaneousTouchMoveToleranceMin` | 12 / 0 | 多指同时落指允许位移默认值与下限，视口 DIP |
+| `SimultaneousTouchGroupIgnorePositionMaxFingersDefault` / `SimultaneousTouchGroupIgnorePositionMaxFingersMin` / `SimultaneousTouchGroupIgnorePositionMaxFingersMax` | 3 / 1 / 3 | 落指批次忽略位置的手指数上限默认值与范围 |
 | `PanZoomDisplaceThresholdDefault` | 36 | 双指平移锁定阈值默认值 |
 | `PinchLockDistanceDefault` | 16 | 双指捏合锁定间距默认值 |
 | `SmoothZoomDefault` | `true` | 双指缩放指距滤波与软死区映射默认开关 |
@@ -683,7 +686,7 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 
 ### 工具设置
 
-荧光笔是笔触属性，不是编辑模式。`DrawingAttributes` 的子项在写入与读取时都克隆，外部持有或修改实例不影响画布。切换编辑模式并清除印章时须显式设置 `Mode` 与 `Stamp`；`Stamp` 只在 `Ink` 与 `Select` 下保留。手势中更改 `DrawingAttributes` 会放弃在途形状并按新工具刷新橡皮反馈；离开选择模式后选区清空。激光笔轨迹由画布自绘，不进入 `Strokes`，不参与导出、缩略图、撤销与保存。
+荧光笔是笔触属性，不是编辑模式。`DrawingAttributes` 的子项在写入与读取时都克隆，外部持有或修改实例不影响画布。切换编辑模式并清除印章时须显式设置 `Mode` 与 `Stamp`；`Stamp` 只在 `Ink` 与 `Select` 下保留。工具在会话创建时冻结，已有会话按冻结工具完成；手势中更改 `DrawingAttributes` 会放弃在途形状，切到非擦除工具时工具擦会话结束并结算橡皮，清空图章动作时清除全部待落章资格；离开选择模式后选区清空。激光笔轨迹由画布自绘，不进入 `Strokes`，不参与导出、缩略图、撤销与保存。
 
 ### 手写笔
 
@@ -704,7 +707,7 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 - 手掌触点不计入手指数、指距与多指书写，只参与擦除几何；只读时不做手掌分类、掌擦与多指擦。
 - 手掌落下即按掌擦处理，选择工具下落在选区内时忽略；与在屏手指并拢而并入原会话时，等手指全部抬起后转掌擦。空闲与候选态立即接管，绘制、多指、平移与工具擦除要等会话内手指全部抬起；选区手势要求全部触点都在选区外。
 - 手指数达到 `PalmEraseFingers`（默认 5）、近乎同时落下且并拢（最大间距不超过触点间距阈值）时进入多指擦，擦除工具下达到该数量且近乎同时落下不限间距；擦除工具下多个擦除组的手指总数达到该数量、触点超距且各指近乎同时落下时，合并为单一多指擦会话。
-- 面积擦按到橡皮圆距离小于 `max(EraserJoinDistance, 候选半径)` 并入最近会话；进入擦除 Active 时的多触点按同一规则分组；同时落下的多指在已有橡皮附近另起可重叠会话；待定面积擦会话只接纳近乎同时落下的并拢手指以转入视口变换，其余新触点新建会话。
+- 面积擦按到橡皮圆距离小于 `max(EraserJoinDistance, 候选半径)` 并入最近会话；进入擦除 Active 时的多触点按同一规则分组；同时落下的多指在已有橡皮附近另起可重叠会话；落指批次位置分组对面积擦同样生效。
 - 掌擦直径取面积直径与包络直径的较大者：面积直径按手掌簇包围盒对角线分档放大 `PalmBaseDiameter`，包围盒横向按触点宽度的一半外扩、纵向只取触点位置；包络直径取同会话全部触点（最多前 20 个）的视口质心到最远接触区距离乘二加 `PalmExtra`，接触半径只取触点宽度的一半；结果限制在 `PalmMinDiameter` 与 `EraserParameters.DiameterMax` 之间。直径计算不考虑触点高度；直径在擦除开始后的 `PalmSizeAdjustDuration` 内随触点调整，此后固定；手掌簇成员变化时在新中心重建命中测试器并重开调整窗口。
 - 无手掌触点的多指擦直径：单指取 `EraserDiameter`；多指取 `EraserDiameter` 与包络直径加 `PalmExtra` 的较大者，限制在 `EraserParameters.DiameterMin` 与 `DiameterMax` 之间；包络接触半径只取触点宽度的一半，不考虑触点高度；组内含手掌触点时改用掌擦直径规则。手指触点签名变化时在新中心重建命中测试器。
 - 任一擦除组的逻辑直径变化超过 `RebuildThreshold` 时重建命中测试器。
@@ -732,10 +735,12 @@ XAML 路径使用默认构造期选项；需要自定义选项时仍在代码中
 - 手势阈值、四侧热区、历史容量与滚轮行为只在构造时读取；`PalmEraseFingers`、手掌阈值与橡皮参数同理。改动需重建画布。
 - `Strokes` 赋值是替换集合：清空选区、盖章状态、激光轨迹与撤销历史，结束在途手势，并把画布扩展到容纳全部笔画；赋 `null` 时为空集合；替换后发 `StrokesReplaced`。
 - `OffsetX` / `OffsetY` 的写入立即反映到屏幕与读取值，只把视口放到画布内、不留余量；一次设置整幅视图并补足余量用 `CurrentView`。
-- 视口变换会话激活后独占输入：其余会话结束，后续触点在并拢时并入该会话，其余触点忽略。
+- 视口变换会话激活后独占输入：其余非掌擦会话结束，掌擦会话保持；后续触点在并拢时并入该会话，其余触点忽略。
 - 视口变换与多指擦在相关手指近乎同时落下时激活：按下时刻跨度不超过 `SimultaneousTouchWindow` 毫秒，且各手指相对按下位置的最大位移不超过 `SimultaneousTouchMoveTolerance` 视口 DIP；逐个落下的手指按当前 `DrawingAttributesNext` 工具处理。
+- 多指近乎同时落下且未达到 `PalmEraseFingers`、开启视口变换、当前工具非图章非选区、触点非手掌、线擦与形状除外时，按位置分组归属会话：前 `SimultaneousTouchGroupIgnorePositionMaxFingers` 指忽略位置并入第 1 指所在组，其余指与阈值 `SimultaneousTouchGroupDistance` 内最近触点同组或新建组；不合并、不拆分已有组。只读时不分组；达到 `PalmEraseFingers` 的批次由掌擦批次路径处理。
 - `WheelAction` 为 `Scroll` 时普通滚轮纵向滚动，一格为 `ScrollStep` 乘当前缩放；`Ctrl` + 滚轮缩放，`Alt` + 滚轮横滚。`Zoom` 时普通滚轮缩放，`None` 时忽略全部滚轮（含修饰键）。
-- `IsReadOnly` 只挡输入：单指不落笔、不选框、不盖章，手指数量达到多指擦阈值时按平移处理；鼠标与手写笔不建立合成触点；`Undo` 等公共方法仍可调用。
+- `IsReadOnly` 只挡输入：触摸不进入形状、图章、选择、橡皮与擦除分支，只建立只读导航会话；单指与手掌保持待定，并拢多指进入视口变换平移缩放；鼠标与手写笔不建立合成触点；`Undo` 等公共方法仍可调用。
+- 形状工具每根手指独立绘制一条形状，多指并拢不转视口变换；图章工具多指轻击不移动时每根手指各落一章，多指位移超过 `SimultaneousTouchMoveTolerance` 后清除全部图章资格，并拢且按下时刻在窗口内时转视口变换。
 - 选区手势：选框始终是轴平行矩形，旋转不会让框本身转动；平移与分轴缩放用段起始包围盒推算，旋转时按笔画重新计算。手柄取最近命中，拖过锚点即镜像翻转，锚点两侧 `FlipHysteresis` 内保持方向；缩放起手吃掉 `SelectionMoveThreshold` 的抖动，拖动同样要越过该位移；旋转在手柄入口按 `RotateSnapStep` 吸附，`RotateSnapTolerance` 内生效。
 - `UseDefaultCommands` 只决定控件是否接管键盘；命令的可用性由画布状态决定，与它无关。宿主在窗口上注册 `InputBindings` 并把 `CommandTarget` 指向画布时，键盘不依赖画布焦点。
 - 擦除手势按会话批次记撤销：一个橡皮组的一次手势记一步，不同橡皮组各自成项；手势中的清空、粘贴等画布改动各自成为独立撤销项，次序与调用先后一致。

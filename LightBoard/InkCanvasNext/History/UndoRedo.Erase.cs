@@ -90,14 +90,4 @@ public partial class InkCanvasNext
 
         return existing;
     }
-
-    private void MergeEraseBatch(InputSession target, InputSession other)
-    {
-        if (!eraseBatches.Remove(other, out var batch) || batch.IsEmpty)
-        {
-            return;
-        }
-
-        GetEraseBatch(target).MergeFrom(batch);
-    }
 }

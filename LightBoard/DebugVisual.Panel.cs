@@ -46,7 +46,7 @@ internal sealed partial class DebugVisual
     // 边缘热区：在视口上下左右各阈值距离处画红色虚线
     private void DrawEdgeScrollZones(DrawingContext dc)
     {
-        var viewport = canvas.ViewportSize;
+        var viewport = lastStatus.ViewportSize;
         if (viewport.Width <= 0 || viewport.Height <= 0)
         {
             return;

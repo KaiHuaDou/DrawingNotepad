@@ -154,7 +154,7 @@ public class MultiEraserTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { SimultaneousTouchGroupIgnorePositionMaxFingers = 1 });
             host.Mode = InkCanvasNextMode.EraseArea;
             var far = TestPoints.FarFrom(host, P1);
             var leftStroke = AddShortStroke(host, P1);
@@ -178,7 +178,7 @@ public class MultiEraserTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { SimultaneousTouchGroupIgnorePositionMaxFingers = 1 });
             host.Mode = InkCanvasNextMode.EraseArea;
             var merge = host.Canvas.options.EraserJoinDistance;
             var first = host.Device( );
@@ -215,7 +215,7 @@ public class MultiEraserTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { SimultaneousTouchGroupIgnorePositionMaxFingers = 1 });
             host.Mode = InkCanvasNextMode.EraseArea;
             var merge = host.Canvas.options.EraserJoinDistance;
             var far = TestPoints.FarFrom(host, P1);
@@ -314,7 +314,7 @@ public class MultiEraserTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { SimultaneousTouchGroupIgnorePositionMaxFingers = 1 });
             host.Mode = InkCanvasNextMode.EraseArea;
             var far = TestPoints.FarFrom(host, P1);
             var leftStroke = AddShortStroke(host, P1);
@@ -411,7 +411,7 @@ public class MultiEraserTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { SimultaneousTouchGroupIgnorePositionMaxFingers = 1 });
             host.Mode = InkCanvasNextMode.EraseArea;
             var merge = host.Canvas.options.EraserJoinDistance;
             var far = TestPoints.FarFrom(host, P1);

@@ -1,22 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Windows;
 
 namespace InkCanvasNext;
 
-// 面积擦分组：多触点拆分、掌擦组形成与会话归并
+// 同时落指批次分配：够数的手指按距离划分擦除组，全部散开时整批转视口平移
 public partial class InkCanvasNext
 {
-    private static bool IsPalmGroupCandidate(InputSession session)
-    {
-        if (session.Contacts.Count == 0 || session.Erase is { AllowOverlap: true })
-        {
-            return false;
-        }
-
-        return session.Position.State == SessionState.PrimaryPending || session.Position.IsToolErase;
-    }
-
     private void FormPalmEraseGroups( )
     {
         var fingerTarget = options.PalmEraseFingers;
@@ -25,74 +16,55 @@ public partial class InkCanvasNext
             return;
         }
 
-        var candidates = new List<InputSession>( );
-        foreach (var session in sessions.All)
-        {
-            if (IsPalmGroupCandidate(session) && CanJoinPalmBatch(session))
-            {
-                candidates.Add(session);
-            }
-        }
-
-        if (candidates.Count == 0)
+        var batch = CollectLandingBatch( );
+        if (batch.Count < fingerTarget || BatchOwnedBySelection(batch))
         {
             return;
         }
 
-        var clusters = BuildSessionClusters(candidates);
-        var remaining = new List<InputSession>( );
-        foreach (var cluster in clusters)
+        var groups = touches.BuildContactGroups(batch, options.TouchSpacingThreshold2);
+
+        // 全部分散：整批转视口平移，批次已入擦除会话时并入一个掌擦会话
+        if (groups.Count == batch.Count)
         {
-            if (FingerCount(cluster) >= fingerTarget && AreSessionsNearSimultaneous(cluster))
+            AllocateBatchView(batch);
+            return;
+        }
+
+        if (IsReadOnly)
+        {
+            return;
+        }
+
+        // 成组手指划为掌擦；落单手指（含批次前已按下的手指）保持现状。
+        // 擦除类会话中的手指组整组合并；绘制与视口会话中的组按橡皮圆拆分
+        foreach (var group in groups)
+        {
+            if (group.Count < 2)
             {
-                SchedulePalmMerge(cluster);
                 continue;
             }
 
-            remaining.AddRange(cluster);
-        }
-
-        if (remaining.Count > 0
-            && remaining[0].Tool.IsErase
-            && FingerCount(remaining) >= fingerTarget
-            && AreSessionsNearSimultaneous(remaining))
-        {
-            SchedulePalmMerge(remaining);
-        }
-
-        if (plan.Steps.Count > 0)
-        {
-            CommitPlan( );
+            if (MergeGroupWhole(group))
+            {
+                EnsurePalmGroup(group);
+            }
+            else
+            {
+                foreach (var circleGroup in SplitCircleGroups(touches, group))
+                {
+                    EnsurePalmGroup(circleGroup);
+                }
+            }
         }
     }
 
-    private void SchedulePalmMerge(List<InputSession> cluster)
+    private bool MergeGroupWhole(List<int> ids)
     {
-        var target = cluster[0];
-        foreach (var session in cluster)
+        foreach (var id in ids)
         {
-            if (sessions.IndexOf(session) < sessions.IndexOf(target))
-            {
-                target = session;
-            }
-        }
-
-        foreach (var other in cluster)
-        {
-            if (!ReferenceEquals(other, target) && sessions.Contains(other))
-            {
-                plan.Add(other, EdgeId.MergeSource, target: target);
-            }
-        }
-
-        plan.Add(target, EdgeId.MergeToPalm);
-    }
-
-    private bool CanJoinPalmBatch(InputSession session)
-    {
-        foreach (var contact in session.Contacts.Values)
-        {
-            if (contact.IsPalm || contact.MaxMove2 > options.SimultaneousTouchMoveTolerance2)
+            if (sessions.Owner(id) is { } owner
+                && owner.Kind is BehaviorKind.Primary or BehaviorKind.ViewTransform)
             {
                 return false;
             }
@@ -101,126 +73,33 @@ public partial class InkCanvasNext
         return true;
     }
 
-    private static int FingerCount(IReadOnlyList<InputSession> sessions)
+    private bool BatchOwnedBySelection(List<int> batch)
     {
-        var count = 0;
-        foreach (var session in sessions)
+        foreach (var id in batch)
         {
-            count += session.Contacts.Count;
-        }
-
-        return count;
-    }
-
-    private bool AreSessionsNearSimultaneous(IReadOnlyList<InputSession> cluster)
-    {
-        var window = options.SimultaneousTouchWindow;
-        var firstTick = long.MaxValue;
-        var lastTick = long.MinValue;
-        var fingers = 0;
-
-        foreach (var session in cluster)
-        {
-            foreach (var contact in session.Contacts.Values)
+            if (sessions.Owner(id) is { } owner && owner.Kind == BehaviorKind.SelectionTransform)
             {
-                if (contact.IsPalm)
-                {
-                    continue;
-                }
-
-                fingers++;
-                if (contact.MaxMove2 > options.SimultaneousTouchMoveTolerance2)
-                {
-                    return false;
-                }
-
-                firstTick = Math.Min(firstTick, contact.DownTick);
-                lastTick = Math.Max(lastTick, contact.DownTick);
-            }
-        }
-
-        return fingers > 0
-            && Stopwatch.GetElapsedTime(firstTick, lastTick).TotalMilliseconds <= window;
-    }
-
-    private List<List<InputSession>> BuildSessionClusters(List<InputSession> candidates)
-    {
-        var limit2 = options.TouchSpacingThreshold2;
-        var visited = new bool[candidates.Count];
-        var clusters = new List<List<InputSession>>( );
-
-        for (var i = 0; i < candidates.Count; i++)
-        {
-            if (visited[i])
-            {
-                continue;
-            }
-
-            var cluster = new List<InputSession>( );
-            var queue = new Queue<int>( );
-            visited[i] = true;
-            queue.Enqueue(i);
-
-            while (queue.Count > 0)
-            {
-                var index = queue.Dequeue( );
-                var session = candidates[index];
-                cluster.Add(session);
-
-                for (var j = 0; j < candidates.Count; j++)
-                {
-                    if (visited[j] || !SessionsWithinSpacing(session, candidates[j], limit2))
-                    {
-                        continue;
-                    }
-
-                    visited[j] = true;
-                    queue.Enqueue(j);
-                }
-            }
-
-            clusters.Add(cluster);
-        }
-
-        return clusters;
-    }
-
-    private static bool SessionsWithinSpacing(InputSession a, InputSession b, double limit2)
-    {
-        foreach (var first in a.Contacts.Values)
-        {
-            foreach (var second in b.Contacts.Values)
-            {
-                if (Geometry2D.Distance2(first.Position, second.Position) <= limit2)
-                {
-                    return true;
-                }
+                return true;
             }
         }
 
         return false;
     }
 
-    // 进入 Erase 时的多触点分组：按落下顺序逐个并入已有组或新建组
-    private void GroupSessionErasers(InputSession session)
+    // 按橡皮圆把触点划分为擦除组：圆边缘外超过并入距离即另起一组
+    private List<List<int>> SplitCircleGroups(OrderedDictionary<int, TouchContact> contacts, List<int> ids)
     {
-        if (session.Position.Kind != BehaviorKind.Erase
-            || session.Position.Phase != SessionPhase.Active
-            || session.Contacts.Count <= 1)
+        var groups = new List<(List<int> Ids, OrderedDictionary<int, TouchContact> Members)>( );
+        foreach (var id in ids)
         {
-            return;
-        }
-
-        var groups = new List<(List<int> Ids, OrderedDictionary<int, TouchContact> Contacts)>( );
-        foreach (var (id, contact) in session.Contacts)
-        {
+            var contact = contacts[id];
             var candidate = ResolveCandidateCircle(contact);
             var threshold = Math.Max(options.EraserJoinDistance, candidate.Radius);
             var best = -1;
             var bestDistance = double.MaxValue;
             for (var i = 0; i < groups.Count; i++)
             {
-                var circle = ResolveEraserCircle(groups[i].Contacts, null);
+                var circle = ResolveEraserCircle(groups[i].Members, null);
                 if (!circle.Within(contact.Position, threshold))
                 {
                     continue;
@@ -236,19 +115,192 @@ public partial class InkCanvasNext
 
             if (best < 0)
             {
-                var contacts = new OrderedDictionary<int, TouchContact>
+                var members = new OrderedDictionary<int, TouchContact>
                 {
                     [id] = contact
                 };
-                groups.Add(([id], contacts));
+                groups.Add(([id], members));
             }
             else
             {
                 groups[best].Ids.Add(id);
-                groups[best].Contacts[id] = contact;
+                groups[best].Members[id] = contact;
             }
         }
 
+        var result = new List<List<int>>(groups.Count);
+        foreach (var (Ids, Members) in groups)
+        {
+            result.Add(Ids);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// 近乎同时落下的手指：按下时刻跨度在窗口内且位移未超容差
+    /// </summary>
+    private List<int> CollectLandingBatch( )
+    {
+        var tolerance2 = options.SimultaneousTouchMoveTolerance2;
+        var maxTick = long.MinValue;
+        foreach (var (_, contact) in touches)
+        {
+            if (!contact.IsPalm && contact.MaxMove2 <= tolerance2 && contact.DownTick > maxTick)
+            {
+                maxTick = contact.DownTick;
+            }
+        }
+
+        var batch = new List<int>( );
+        if (maxTick == long.MinValue)
+        {
+            return batch;
+        }
+
+        foreach (var (id, contact) in touches)
+        {
+            if (contact.IsPalm || contact.MaxMove2 > tolerance2)
+            {
+                continue;
+            }
+
+            if (Stopwatch.GetElapsedTime(contact.DownTick, maxTick).TotalMilliseconds <= options.SimultaneousTouchWindow)
+            {
+                batch.Add(id);
+            }
+        }
+
+        return batch;
+    }
+
+    /// <summary>
+    /// 整批散开：并入一个视口会话；批次已进入擦除会话时并入一个掌擦会话
+    /// </summary>
+    private void AllocateBatchView(List<int> batch)
+    {
+        foreach (var id in batch)
+        {
+            if (sessions.Owner(id) is { } owner && owner.Kind == BehaviorKind.Erase)
+            {
+                if (!IsReadOnly)
+                {
+                    EnsurePalmGroup(batch);
+                }
+
+                return;
+            }
+        }
+
+        if (!options.ViewTransformEnabled)
+        {
+            return;
+        }
+
+        foreach (var id in batch)
+        {
+            if (sessions.Owner(id) is { } owner && owner.Primary is { CustomPipeline: true })
+            {
+                owner.CancelPrimaryOutput(id);
+            }
+        }
+
+        var session = new InputSession { ReadOnly = IsReadOnly };
+        foreach (var id in batch)
+        {
+            session.AddPointer(id, touches[id]);
+        }
+
+        CreateSession(session, EdgeId.CreateView, Snapshot);
+        EnterCollaboration(session);
+        EndOtherSessions(session);
+    }
+
+    /// <summary>
+    /// 一组手指保证恰好有一个掌擦会话；已有掌擦时把组内其余手指并入
+    /// </summary>
+    private void EnsurePalmGroup(List<int> ids)
+    {
+        var target = FindPalmSession(ids);
+        if (target is null)
+        {
+            var tool = sessions.Owner(ids[0])?.Tool ?? Snapshot;
+            var session = new InputSession( );
+            foreach (var id in ids)
+            {
+                if (sessions.Owner(id) is { } owner)
+                {
+                    owner.CancelPrimaryOutput(id);
+                    sessions.DetachPointer(owner, id);
+                    if (owner.Contacts.Count == 0)
+                    {
+                        // 先结束橡皮周期再退出：否则每个被并的擦除会话各自补发一次 Erase 操作
+                        ReleaseSessionEraser(owner);
+                        ApplyEdge(owner, EdgeId.ContactExit);
+                    }
+                }
+
+                session.AddPointer(id, touches[id]);
+            }
+
+            CreateSession(session, EdgeId.SplitEraserGroup, tool, SessionState.ErasePalmActive, allowOverlap: true);
+            return;
+        }
+
+        foreach (var id in ids)
+        {
+            if (sessions.Owner(id) is { } owner)
+            {
+                if (owner.Position.IsPalmErase)
+                {
+                    continue;
+                }
+
+                owner.CancelPrimaryOutput(id);
+                sessions.DetachPointer(owner, id);
+                if (owner.Contacts.Count == 0)
+                {
+                    ReleaseSessionEraser(owner);
+                    ApplyEdge(owner, EdgeId.ContactExit);
+                }
+
+                sessions.AttachPointer(target, id, touches[id]);
+            }
+            else
+            {
+                sessions.AttachPointer(target, id, touches[id]);
+            }
+        }
+
+        target.CaptureAll(InkHost);
+    }
+
+    private InputSession? FindPalmSession(List<int> ids)
+    {
+        foreach (var id in ids)
+        {
+            if (sessions.Owner(id) is { } owner && owner.Position.IsPalmErase)
+            {
+                return owner;
+            }
+        }
+
+        return null;
+    }
+
+    // 进入擦除会话时的橡皮圆分组：按落下顺序逐个并入已有组或新建组
+    private void GroupSessionErasers(InputSession session)
+    {
+        if (session.Position.Kind != BehaviorKind.Erase
+            || session.Position.Phase != SessionPhase.Active
+            || session.Contacts.Count <= 1)
+        {
+            return;
+        }
+
+        var ids = new List<int>(session.Contacts.Keys);
+
+        var groups = SplitCircleGroups(session.Contacts, ids);
         if (groups.Count <= 1)
         {
             return;
@@ -258,9 +310,9 @@ public partial class InkCanvasNext
         for (var i = 1; i < groups.Count; i++)
         {
             var newSession = new InputSession( );
-            foreach (var id in groups[i].Ids)
+            foreach (var id in groups[i])
             {
-                var contact = groups[i].Contacts[id];
+                var contact = session.Contacts[id];
                 sessions.DetachPointer(session, id);
                 newSession.AddPointer(id, contact);
             }

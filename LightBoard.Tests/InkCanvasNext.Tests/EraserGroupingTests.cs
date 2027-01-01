@@ -403,6 +403,110 @@ public class EraserGroupingTests
         });
     }
 
+    /// <summary>五指张开近乎同时落下：整批并入一个视口平移会话，不留点状笔画</summary>
+    [Fact]
+    public void SimultaneousBatch_SpreadFingers_FormSingleViewSession( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var step = TestPoints.Spacing(host) + 1;
+            var devices = new MockTouchDevice[5];
+            for (var i = 0; i < 5; i++)
+            {
+                devices[i] = host.Device( );
+                devices[i].Down(host.Target, new Point(P1.X + i * step, P1.Y));
+            }
+
+            var sessions = host.Canvas.CaptureDebugSnapshot( ).Sessions;
+            var view = Assert.Single(sessions);
+            Assert.Equal(BehaviorKind.ViewTransform, view.Position.Kind);
+            Assert.Equal(5, view.Fingers);
+            Assert.Empty(host.Canvas.Strokes);
+
+            for (var i = 0; i < 5; i++)
+            {
+                devices[i].Up(host.Target, new Point(P1.X + i * step, P1.Y));
+            }
+
+            Assert.True(SessionAssert.Idle(host.Canvas));
+        });
+    }
+
+    /// <summary>两簇手指（3 + 2）近乎同时落下：按橡皮圆分成两个掌擦会话</summary>
+    [Fact]
+    public void SimultaneousBatch_TwoFingerClusters_FormTwoPalmErasers( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var merge = host.Canvas.options.EraserJoinDistance;
+            var far = TestPoints.FarFrom(host, P1);
+            var devices = new MockTouchDevice[5];
+            for (var i = 0; i < 3; i++)
+            {
+                devices[i] = host.Device( );
+                devices[i].Down(host.Target, new Point(P1.X + i * merge * 0.5, P1.Y));
+            }
+
+            for (var i = 0; i < 2; i++)
+            {
+                devices[3 + i] = host.Device( );
+                devices[3 + i].Down(host.Target, new Point(far.X + i * merge * 0.5, far.Y));
+            }
+
+            var sessions = host.Canvas.CaptureDebugSnapshot( ).Sessions;
+            Assert.Equal(2, sessions.Length);
+            Assert.All(sessions, session => Assert.True(session.Position.IsPalmErase));
+            Assert.Contains(sessions, session => session.Fingers == 3);
+            Assert.Contains(sessions, session => session.Fingers == 2);
+
+            for (var i = 0; i < 3; i++)
+            {
+                devices[i].Up(host.Target, new Point(P1.X + i * merge * 0.5, P1.Y));
+            }
+
+            for (var i = 0; i < 2; i++)
+            {
+                devices[3 + i].Up(host.Target, new Point(far.X + i * merge * 0.5, far.Y));
+            }
+        });
+    }
+
+    /// <summary>并拢四指与落单手指同时落下：成组转掌擦，落单手指保持无会话</summary>
+    [Fact]
+    public void SimultaneousBatch_ClusterWithStrayFinger_StrayKeepsOwnTask( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var merge = host.Canvas.options.EraserJoinDistance;
+            var far = TestPoints.FarFrom(host, P1);
+            var devices = new MockTouchDevice[5];
+            for (var i = 0; i < 4; i++)
+            {
+                devices[i] = host.Device( );
+                devices[i].Down(host.Target, new Point(P1.X + i * merge * 0.5, P1.Y));
+            }
+
+            devices[4] = host.Device( );
+            devices[4].Down(host.Target, far);
+
+            var snapshot = host.Canvas.CaptureDebugSnapshot( );
+            var palm = Assert.Single(snapshot.Sessions, session => session.Position.IsPalmErase);
+            Assert.Equal(4, palm.Fingers);
+            var stray = Assert.Single(snapshot.Touches, touch => touch.Position == far);
+            Assert.Equal(-1, stray.Owner);
+
+            for (var i = 0; i < 4; i++)
+            {
+                devices[i].Up(host.Target, new Point(P1.X + i * merge * 0.5, P1.Y));
+            }
+
+            devices[4].Up(host.Target, far);
+        });
+    }
+
     private static Stroke AddShortStroke(TouchHost host, Point point)
     {
         var stroke = new Stroke(

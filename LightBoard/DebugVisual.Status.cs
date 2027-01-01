@@ -48,6 +48,7 @@ internal sealed partial class DebugVisual
             : $"{session.PointerIds} · {session.Fingers}F/{session.Palms}P";
         var rows = new List<StatusRow>
         {
+            new("Tool", $"{session.Tool.Mode} · {session.Tool.ShapeKind} · {session.Tool.Stamp}"),
             new("Claim", position.Claim.ToString( )),
             new("Pointers", pointers),
             new("BlocksNativeInput", YesNo(session.Traits.BlocksNativeInput)),

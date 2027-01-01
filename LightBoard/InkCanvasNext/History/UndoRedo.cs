@@ -47,22 +47,6 @@ internal sealed class StrokeChanges(IReadOnlyList<Stroke> added, IReadOnlyList<S
 
     internal bool IsEmpty => added.Count == 0 && removed.Count == 0;
 
-    internal void MergeFrom(StrokeChanges other)
-    {
-        foreach (var stroke in other.removed)
-        {
-            TrackRemoved(stroke);
-        }
-
-        foreach (var stroke in other.added)
-        {
-            TrackAdded(stroke);
-        }
-
-        other.added.Clear( );
-        other.removed.Clear( );
-    }
-
     void IHistoryChange.Apply(StrokeCollection canvas)
     {
         RemovePresent(canvas, removed);

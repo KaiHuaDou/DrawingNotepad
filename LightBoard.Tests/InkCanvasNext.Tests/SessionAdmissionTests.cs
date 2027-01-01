@@ -37,7 +37,7 @@ public class SessionAdmissionTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new( ) { SimultaneousTouchWindow = 0 });
             host.Mode = InkCanvasNextMode.EraseArea;
             var first = host.Device( );
             var second = host.Device( );
@@ -83,6 +83,70 @@ public class SessionAdmissionTests
             extra.Up(host.Target, extraPoint);
             shape.Up(host.Target, moved);
             older.Up(host.Target, P1);
+        });
+    }
+
+    [Fact]
+    public void LandingGroup_IgnoreMaxFingersOne_TwoFarFingers_CreateTwoSessions( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(options: new( ) { SimultaneousTouchGroupIgnorePositionMaxFingers = 1 });
+            var first = host.Device( );
+            var second = host.Device( );
+            var far = TestPoints.FarFrom(host, P1);
+            first.Down(host.Target, P1);
+            second.Down(host.Target, far);
+
+            var sessions = host.Canvas.CaptureDebugSnapshot( ).Sessions;
+            Assert.Equal(2, sessions.Length);
+            Assert.All(sessions, session =>
+            {
+                Assert.Equal(SessionState.PrimaryPending, session.Position.State);
+                Assert.Equal(1, session.Fingers);
+            });
+            first.Up(host.Target, P1);
+            second.Up(host.Target, far);
+        });
+    }
+
+    [Fact]
+    public void LandingGroup_IgnoreMaxFingersOne_TwoCloseFingers_ShareSession( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost(options: new( ) { SimultaneousTouchGroupIgnorePositionMaxFingers = 1 });
+            var first = host.Device( );
+            var second = host.Device( );
+            var close = TestPoints.CloseTo(host, P1);
+            first.Down(host.Target, P1);
+            second.Down(host.Target, close);
+
+            var session = Assert.Single(host.Canvas.CaptureDebugSnapshot( ).Sessions);
+            Assert.Equal(SessionState.View, session.Position.State);
+            Assert.Equal(2, session.Fingers);
+            first.Up(host.Target, P1);
+            second.Up(host.Target, close);
+        });
+    }
+
+    [Fact]
+    public void LandingGroup_IgnoreMaxFingersThree_TwoFarFingers_ShareSession( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            var first = host.Device( );
+            var second = host.Device( );
+            var far = TestPoints.FarFrom(host, P1);
+            first.Down(host.Target, P1);
+            second.Down(host.Target, far);
+
+            var session = Assert.Single(host.Canvas.CaptureDebugSnapshot( ).Sessions);
+            Assert.Equal(SessionState.View, session.Position.State);
+            Assert.Equal(2, session.Fingers);
+            first.Up(host.Target, P1);
+            second.Up(host.Target, far);
         });
     }
 }

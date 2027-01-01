@@ -60,6 +60,11 @@ public partial class InkCanvasNext
             return StartTask(id, contact, canvasPos, tool);
         }
 
+        if (TryAdmitLandingGroup(id, contact, canvasPos, tool, out var groupAdmission))
+        {
+            return groupAdmission;
+        }
+
         if (Coordination == CoordinationMode.Independent)
         {
             if (sessions.Count == 1

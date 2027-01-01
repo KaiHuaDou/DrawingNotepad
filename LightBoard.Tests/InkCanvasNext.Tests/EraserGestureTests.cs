@@ -114,13 +114,18 @@ public class EraserGestureTests
             host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Mode = InkCanvasNextMode.EraseArea };
 
             var farPoint = TestPoints.FarFrom(host, P1);
-            host.Device( ).Down(host.Target, P1);
-            host.Device( ).Down(host.Target, farPoint);
-            Assert.Equal(2, host.Canvas.CaptureDebugSnapshot( ).Sessions.Count(s => s.Position.IsToolErase));
+            var first = host.Device( );
+            var second = host.Device( );
+            first.Down(host.Target, P1);
+            second.Down(host.Target, farPoint);
+            var session = Assert.Single(host.Canvas.CaptureDebugSnapshot( ).Sessions);
+            Assert.True(session.Position.IsToolErase);
+            Assert.Equal(2, session.Fingers);
+            Assert.Equal(SessionPhase.Pending, session.Position.Phase);
             Assert.Empty(host.Canvas.Strokes);
 
-            host.Device( ).Up(host.Target, farPoint);
-            Assert.Equal(2, host.Canvas.CaptureDebugSnapshot( ).Sessions.Count(s => s.Position.IsToolErase));
+            second.Up(host.Target, farPoint);
+            Assert.Equal(1, Assert.Single(host.Canvas.CaptureDebugSnapshot( ).Sessions).Fingers);
         });
     }
 

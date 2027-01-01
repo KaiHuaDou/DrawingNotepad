@@ -48,7 +48,9 @@ public record LightBoardSettings(
     bool? HideInkInSlideShowPassthrough = null,
     bool? ScreenAnnotationDisableViewTransform = null,
     bool? SlideShowAnnotationDisableViewTransform = null,
-    bool? CameraHighestFpsOnly = null
+    bool? CameraHighestFpsOnly = null,
+    double? SimultaneousTouchGroupDistance = null,
+    int? SimultaneousTouchGroupIgnorePositionMaxFingers = null
 )
 {
     public const double ToolbarScaleDefault = SettingsLimits.ToolbarScaleDefault;
@@ -66,6 +68,8 @@ public record LightBoardSettings(
             PinchLockDistance = EffectivePinchLockDistance,
             SmoothZoom = EffectiveSmoothZoom,
             MultiDrawFromDrawOnly = EffectiveMultiDrawFromDrawOnly,
+            SimultaneousTouchGroupDistance = EffectiveSimultaneousTouchGroupDistance,
+            SimultaneousTouchGroupIgnorePositionMaxFingers = EffectiveSimultaneousTouchGroupIgnorePositionMaxFingers,
             ShapeDrawFocus = EffectiveShapeDrawFocus,
             LaserLifetime = EffectiveLaserLifetime,
             Taper = new( ) { Enabled = EffectiveTaper, Points = EffectiveTaperPoints },
@@ -123,6 +127,18 @@ public record LightBoardSettings(
     internal bool EffectiveSmoothZoom => SmoothZoom ?? InkCanvasNextOptions.SmoothZoomDefault;
 
     internal bool EffectiveMultiDrawFromDrawOnly => MultiDrawFromDrawOnly ?? InkCanvasNextOptions.MultiDrawFromDrawOnlyDefault;
+
+    internal double EffectiveSimultaneousTouchGroupDistance
+        => SimultaneousTouchGroupDistance is { } distance && double.IsFinite(distance) && distance > 0
+            ? distance
+            : new InkCanvasNextOptions( ).SimultaneousTouchGroupDistance;
+
+    internal int EffectiveSimultaneousTouchGroupIgnorePositionMaxFingers
+        => Math.Clamp(
+            SimultaneousTouchGroupIgnorePositionMaxFingers
+                ?? InkCanvasNextOptions.SimultaneousTouchGroupIgnorePositionMaxFingersDefault,
+            InkCanvasNextOptions.SimultaneousTouchGroupIgnorePositionMaxFingersMin,
+            InkCanvasNextOptions.SimultaneousTouchGroupIgnorePositionMaxFingersMax);
 
     internal bool EffectiveFitToCurve => FitToCurve ?? SettingsLimits.FitToCurveDefault;
 

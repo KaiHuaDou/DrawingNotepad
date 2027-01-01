@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -28,6 +29,9 @@ internal sealed class HelpVisual : FrameworkElement
     private const double NotePaddingY = 14;
     private const double RowGap = 6;
     private const double SampleIntervalMs = 100;
+    private const double AnimIntervalMs = 33;
+    private const double CardRowTop = 0.14;
+    private const double NoteGap = 20;
 
     private static readonly Pen ArrowPen = MakePen("#B3E6E6E6", 1.5);
     private static readonly Typeface Font = new("Segoe UI");
@@ -37,15 +41,19 @@ internal sealed class HelpVisual : FrameworkElement
     private static readonly Brush NoteBrush = MakeBrush("#CC1A1F2A");
     private static readonly Brush TextBrush = MakeBrush("#FFE6E6E6");
     private readonly HelpNote[][] clusters;
+    private readonly HelpCardRow cards;
     private readonly string[] noteLines;
     private readonly FrameworkElement root;
+    private readonly Stopwatch clock = new( );
     private readonly DispatcherTimer sampleTimer;
+    private readonly DispatcherTimer animTimer;
     private Rect[] lastTargets = [];
 
-    internal HelpVisual(FrameworkElement root, HelpNote[][] clusters, string[] noteLines)
+    internal HelpVisual(FrameworkElement root, HelpNote[][] clusters, HelpCardRow cards, string[] noteLines)
     {
         this.root = root;
         this.clusters = clusters;
+        this.cards = cards;
         this.noteLines = noteLines;
 
         // 箭头的落点是工具栏上的按钮，标注层要盖在工具栏之上；压暗层另在 HelpLayer 里，留在工具栏之下
@@ -61,16 +69,27 @@ internal sealed class HelpVisual : FrameworkElement
             Dispatcher.CurrentDispatcher
         );
 
+        // 演示卡按帧重绘；打开帮助时时钟归零，动画从头循环
+        animTimer = new DispatcherTimer(
+            TimeSpan.FromMilliseconds(AnimIntervalMs),
+            DispatcherPriority.Render,
+            (_, _) => InvalidateVisual( ),
+            Dispatcher.CurrentDispatcher
+        );
+
         IsVisibleChanged += (_, _) =>
         {
             if (IsVisible)
             {
+                clock.Restart( );
                 Refresh( );
                 sampleTimer.Start( );
+                animTimer.Start( );
             }
             else
             {
                 sampleTimer.Stop( );
+                animTimer.Stop( );
             }
         };
     }
@@ -79,7 +98,8 @@ internal sealed class HelpVisual : FrameworkElement
     {
         var dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
-        DrawNote(dc, dip);
+        var cardsBottom = HelpGesture.DrawRow(dc, RenderSize.Width / 2, RenderSize.Height * CardRowTop, cards, clock.Elapsed.TotalMilliseconds, dip);
+        DrawNote(dc, dip, cardsBottom + NoteGap);
 
         foreach (var cluster in clusters)
         {
@@ -101,14 +121,14 @@ internal sealed class HelpVisual : FrameworkElement
         dc.DrawLine(ArrowPen, tip, new Point(tip.X - ArrowHead * Math.Cos(angle), tip.Y - ArrowHead * Math.Sin(angle)));
     }
 
-    private static SolidColorBrush MakeBrush(string hex)
+    internal static SolidColorBrush MakeBrush(string hex)
     {
         var brush = new SolidColorBrush((Color) ColorConverter.ConvertFromString(hex));
         brush.Freeze( );
         return brush;
     }
 
-    private static Pen MakePen(string hex, double thickness)
+    internal static Pen MakePen(string hex, double thickness)
     {
         var pen = new Pen(MakeBrush(hex), thickness);
         pen.Freeze( );
@@ -182,7 +202,7 @@ internal sealed class HelpVisual : FrameworkElement
         }
     }
 
-    private void DrawNote(DrawingContext dc, double dip)
+    private void DrawNote(DrawingContext dc, double dip, double top)
     {
         if (noteLines.Length == 0)
         {
@@ -192,7 +212,7 @@ internal sealed class HelpVisual : FrameworkElement
         var texts = noteLines.Select(line => Text(line, NoteFontSize, dip)).ToArray( );
         var width = texts.Max(text => text.Width) + NotePaddingX * 2;
         var height = texts.Length * NoteLineHeight + NotePaddingY * 2;
-        var box = new Rect((RenderSize.Width - width) / 2, RenderSize.Height * 0.3, width, height);
+        var box = new Rect((RenderSize.Width - width) / 2, top, width, height);
         dc.DrawRoundedRectangle(NoteBrush, LabelPen, box, 12, 12);
 
         var y = box.Top + NotePaddingY;
@@ -235,115 +255,5 @@ internal sealed class HelpVisual : FrameworkElement
         var origin = TransformToAncestor(root).Transform(new Point(0, 0));
         rect.Offset(-origin.X, -origin.Y);
         return rect;
-    }
-}
-
-public partial class MainWindow
-{
-    private bool moreExpandedByHelp;
-    private HelpVisual? helpVisual;
-
-    private HelpVisual CreateHelpVisual( )
-    {
-        // 掌擦触点数在设置中二选一：并拢平移的可用指位与掌擦起点随之变化
-        var (panText, eraseText) = SettingsStore.Current.EffectivePalmEraseFingers == InkCanvasNext.InkCanvasNextOptions.PalmEraseFingersMin
-            ? ("三指", "四指")
-            : ("三/四指", "五指");
-
-        // 色块没有文字标签，只在当前画笔的色块上标注；帮助打开时按钮标签已强制显示，
-        // 文字与标签重复的按钮不再逐条标注
-        var penNotes = ColorRow.Children
-            .OfType<RadioButton>( )
-            .Where(radio => radio.GroupName == ToolValue.ColorGroup && radio.IsChecked == true)
-            .Select(radio => new HelpNote(radio, "画笔"))
-            .ToArray( );
-
-        return new HelpVisual(
-            MainGrid,
-            [
-                [
-                    new(MoreButton, "文件"),
-                    new(SwitchOutButton, "切换窗口"),
-                ],
-                [
-                    // 主工具栏两行同组：标签都排在工具栏上方，下排按钮的箭头跨过上排
-                    new(ThicknessSlider, "粗细"),
-                    new(ShapeBar.MoreShapesToggle, "更多形状"),
-                    .. penNotes,
-                    new(HighlighterToggle, "荧光笔（仅黄色）"),
-                    new(LaserPenToggle, "激光笔（仅红色）"),
-                    new(MoreToggle, "展开 / 收起"),
-                ],
-                [
-                    new(CollapseExpandButton, "收起 / 展开工具栏"),
-                    new(AllPageToggle, "页码（点击预览）"),
-                ],
-                [
-                    new(CloneButton, "克隆（点击后在目标位置图章）"),
-                    new(SelectionStyleToggle, "颜色与粗细"),
-                    new(SelectionColorBar, "颜色"),
-                    new(SelectionThicknessSlider, "粗细"),
-                ],
-                [
-                    // 视频展台工具栏只在展台页显示，其余页目标不可见、自动跳过
-                    new(CameraDeviceBox, "选择摄像头"),
-                    new(CameraFormatBox, "分辨率与帧率"),
-                    new(CameraBrightnessSlider, "亮度"),
-                    new(CameraRotateButton, "旋转 90°"),
-                    new(CameraMirrorButton, "镜像"),
-                    new(CameraFreezeButton, "冻结画面"),
-                    new(CameraPhotoButton, "拍照"),
-                    new(CameraSettingsButton, "摄像头设置"),
-                    new(CameraCloseButton, "关闭展台"),
-                ],
-            ],
-            [
-                $"单指绘图，两指平移缩放，{panText}平移",
-                $"{eraseText}及以上或手掌大面积接触可擦除；手指间最大距离超过阈值时转多指书写",
-                "已选中的按钮再次点击可取消",
-                "双击形状按钮保持选择",
-            ]
-        );
-    }
-
-    private void HelpClick(object o, RoutedEventArgs e)
-    {
-        var isChecked = HelpMenu.IsChecked;
-
-        // 帮助模式强制显示按钮标签：标签足以说明功能的按钮不再重复标注，关闭帮助后还原用户设置
-        ForceToolLabels(isChecked);
-
-        // 标注覆盖主工具栏两行，展开后才有上排按钮；关闭帮助时还原打开前的展开状态
-        if (isChecked)
-        {
-            moreExpandedByHelp = MoreToggle.IsChecked != true;
-            if (moreExpandedByHelp)
-            {
-                ApplyMoreToggle(true);
-            }
-        }
-        else if (moreExpandedByHelp)
-        {
-            moreExpandedByHelp = false;
-            if (MoreToggle.IsChecked == true)
-            {
-                ApplyMoreToggle(false);
-            }
-        }
-
-        // 色块标注跟随当前画笔，每次打开帮助时按最新状态重建
-        if (helpVisual is not null)
-        {
-            HelpLayer.Children.Remove(helpVisual);
-            helpVisual = null;
-        }
-
-        if (isChecked)
-        {
-            helpVisual = CreateHelpVisual( );
-            HelpLayer.Children.Add(helpVisual);
-        }
-
-        HelpLayer.Visibility = isChecked ? Visibility.Visible : Visibility.Collapsed;
     }
 }

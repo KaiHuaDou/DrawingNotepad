@@ -271,13 +271,13 @@ public class TouchStateMachineTests
         });
     }
 
-    /// <summary>掌擦触点数为四：四指张开仍按间距判为多指书写</summary>
+    /// <summary>掌擦触点数为四：四指张开近乎同时落下转入视口平移</summary>
     [Fact]
-    public void Idle_FourSpreadFingers_PalmFingersFour_EntersMultiDraw( )
+    public void Idle_FourSpreadFingers_PalmFingersFour_EntersViewPan( )
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost(options: new( ) { PalmEraseFingers = 4, MultiDrawFromDrawOnly = false });
+            using var host = new TouchHost(options: new( ) { PalmEraseFingers = 4 });
             var step = TestPoints.Spacing(host) + 1;
 
             for (var i = 0; i < 4; i++)
@@ -285,7 +285,15 @@ public class TouchStateMachineTests
                 host.Device( ).Down(host.Target, new Point(P1.X + i * step, P1.Y));
             }
 
-            Assert.True(SessionAssert.MultiDraw(host.Canvas));
+            var sessions = host.Canvas.CaptureDebugSnapshot( ).Sessions;
+            var view = Assert.Single(sessions);
+            Assert.Equal(BehaviorKind.ViewTransform, view.Position.Kind);
+            Assert.Equal(4, view.Fingers);
+
+            for (var i = 0; i < 4; i++)
+            {
+                host.Device( ).Up(host.Target, new Point(P1.X + i * step, P1.Y));
+            }
         });
     }
 

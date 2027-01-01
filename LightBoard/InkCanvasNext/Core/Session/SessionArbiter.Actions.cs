@@ -122,11 +122,6 @@ public partial class InkCanvasNext
                 break;
 
             case SessionState.ErasePalmActive:
-                if (edge == EdgeId.MergeToPalm && session.Erase is { } mergedErase)
-                {
-                    mergedErase.AllowOverlap = true;
-                }
-
                 session.BeginPalmEraseLifetime( );
                 ReleaseAll(session);
                 session.CaptureAll(InkHost);
@@ -145,24 +140,6 @@ public partial class InkCanvasNext
 
                 break;
         }
-    }
-
-    private void MergeSourceInto(InputSession target, InputSession source)
-    {
-        foreach (var (id, contact) in source.Contacts.ToArray( ))
-        {
-            sessions.DetachPointer(source, id);
-            sessions.AttachPointer(target, id, contact);
-        }
-
-        MergeEraseBatch(target, source);
-        if (source.Erase is { AreaEraseUsed: true } && target.Erase is { } targetErase)
-        {
-            targetErase.AreaEraseUsed = true;
-        }
-
-        ReleaseStrokeEraser(source);
-        ReleaseSessionEraser(source);
     }
 
     private void EnterViewSlot(SessionPosition? from, InputSession session)

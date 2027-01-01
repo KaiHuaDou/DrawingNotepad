@@ -26,23 +26,19 @@ public partial class InkCanvasNext
             var step = plan.Steps[i];
             if (step.Session.Position.State == SessionState.None || sessions.Contains(step.Session))
             {
-                ApplyEdge(
-                    step.Session,
-                    EdgeTable.Find(step.Edge, step.Session.Position.State, step.To),
-                    step.Target);
+                ApplyEdge(step.Session, EdgeTable.Find(step.Edge, step.Session.Position.State, step.To));
             }
         }
 
         plan.Clear( );
     }
 
-    private void ApplyEdge(InputSession session, EdgeId edge, InputSession? mergeTarget = null)
+    private void ApplyEdge(InputSession session, EdgeId edge)
     {
-        var def = EdgeTable.Find(edge, session.Position.State);
-        ApplyEdge(session, def, mergeTarget);
+        ApplyEdge(session, EdgeTable.Find(edge, session.Position.State));
     }
 
-    private void ApplyEdge(InputSession session, EdgeDef def, InputSession? mergeTarget = null)
+    private void ApplyEdge(InputSession session, EdgeDef def)
     {
         var fromState = session.Position.State;
         var to = new SessionPosition(def.To);
@@ -61,7 +57,7 @@ public partial class InkCanvasNext
 
         if (def.To == SessionState.None)
         {
-            ExitSession(session, def, from, mergeTarget);
+            ExitSession(session, def, from);
             return;
         }
 
@@ -84,18 +80,17 @@ public partial class InkCanvasNext
             EnterCollaboration(session);
         }
 
-        GroupSessionErasers(session);
+        // 落指批次拆出的会话已按触点间距分组，不再按橡皮圆重拆
+        if (def.Id != EdgeId.SplitEraserGroup)
+        {
+            GroupSessionErasers(session);
+        }
     }
 
-    private void ExitSession(InputSession session, EdgeDef def, SessionPosition from, InputSession? mergeTarget)
+    private void ExitSession(InputSession session, EdgeDef def, SessionPosition from)
     {
         var lastSession = sessions.Count == 1;
         var hadOverride = session.OverridesEditing;
-
-        if (mergeTarget is not null && def.Id == EdgeId.MergeSource)
-        {
-            MergeSourceInto(mergeTarget, session);
-        }
 
         ExitSlots(session, def, from, null);
         ReleaseSessionResources(session);
@@ -177,13 +172,15 @@ public partial class InkCanvasNext
     }
 
     /// <summary>
-    /// 视口变换激活前结束其余会话，保证该会话独占输入
+    /// 视口变换激活前结束其余会话，掌擦会话例外，不与视口变换互斥
     /// </summary>
     private void EndOtherSessions(InputSession keep)
     {
         foreach (var other in sessions.Snapshot( ))
         {
-            if (!ReferenceEquals(other, keep) && sessions.Contains(other))
+            if (!ReferenceEquals(other, keep)
+                && sessions.Contains(other)
+                && !other.Position.IsPalmErase)
             {
                 ApplyEdge(other, EdgeId.ExclusiveExit);
             }

@@ -28,18 +28,26 @@
 | 术语 | 说明 |
 | --- | --- |
 | 会话 | 拥有一组触点与行为状态的一次输入（`InputSession`） |
-| 位置 | 会话当前的行为类型、阶段与擦除来源（`SessionPosition`） |
+| 位置 | 会话当前的名义状态（`SessionState`）及其行为、阶段与擦除来源投影（`SessionPosition`） |
+| 名义状态 | `SessionState`：`PrimaryPending`、`PrimaryActive`、`LineErasePending`、`LineEraseActive`、`AreaErasePending`、`AreaEraseActive`、`ErasePalmActive`、`View`、`Selection` |
 | 行为 | 会话执行的模块：主操作 `Primary`、擦除 `Erase`、视口变换 `ViewTransform`、选区变换 `SelectionTransform` |
-| 阶段 | 行为进展：`Pending`（候选）与 `Active`（激活） |
-| 擦除来源 | `EraseSource`：`Tool` 表示擦除工具，`Palm` 表示掌擦与多指擦（两者共用该来源） |
+| 阶段 | 行为进展：`Pending`（候选）与 `Active`（激活）；由名义状态投影 |
+| 擦除来源 | `EraseSource` 投影：线擦与面积擦为 `Tool`，掌擦为 `Palm` |
+| 重叠许可 | `EraseState.AllowOverlap`：可重叠橡皮组标记，落指批次与掌擦归并判断使用 |
 | 资源声明 | 位置需要的共享资源（`ResourceClaim`）：`View`、`Selection`、`InkWrite` |
-| 独占槽 | `ViewOwner` 与 `SelectionOwner`，同一时刻最多一个会话占用视口或选区行为；`ViewTransform` 激活时结束其余会话并独占输入 |
-| 准入 | 按下时为新触点确定归属会话的动作（`AdmitPointer`） |
+| 独占槽 | `ViewOwner` 与 `SelectionOwner`，同一时刻最多一个会话占用视口或选区行为；`ViewTransform` 激活时结束其余非掌擦会话并独占输入 |
+| 准入 | 按下时为新触点确定归属会话的动作（`AdmitPointer`）；只读触摸走 `AdmitReadOnly` |
+| 落指批次 | 触点上的 `InLandingBatch` 标志，表示属于同时落指序列 |
+| 落指位置分组 | 落指批次内按 `SimultaneousTouchGroupDistance` 划分的若干组，每组一个 `InputSession`；前 `SimultaneousTouchGroupIgnorePositionMaxFingers` 指忽略位置进入同一组（`TouchGrouping`） |
+| 工具快照 | 纯工具记录 `ToolSnapshot`（`Mode`、`ShapeKind`、`Stamp` 及派生谓词）；会话创建时冻结在 `InputSession.Tool` |
+| 只读会话 | 只读触摸建立的 `InputSession`，`ReadOnly` 为真，只能进入视口变换 |
 | 独立态 / 协作态 | 每个触点各自开始任务 / 全部纳入触点共享一个手势（`CoordinationMode`） |
 | 协作组 | 协作态下共享的会话（`CoordinationGroup`） |
 | 近乎同时落指 | 手指按下时刻跨度不超过 `SimultaneousTouchWindow` 毫秒且最大位移不超过 `SimultaneousTouchMoveTolerance` 视口 DIP 的一组手指（`IsNearSimultaneous`） |
-| 迁移 | 会话在位置之间切换并执行进入与退出动作（`Transition`） |
-| 规则表 | 按触点数、间距、位移与工具状态求目标位置的纯函数（`SessionRules`） |
+| 边 | 带 Id 的迁移定义（`EdgeId` / `EdgeDef`），含起点、终点与事件类别 |
+| 计划 | 一次事件内收集的迁移步骤（`TransitionPlan`），由 `CommitPlan` 依序执行 `ApplyEdge` |
+| 迁移 | 会话在名义状态之间切换并执行进入与退出动作（`ApplyEdge`） |
+| 规则表 | 按触点事实与工具状态返回边 Id 的纯函数（`SessionRules.ResolveTick`） |
 | 基线 | 手势开始时记录的触点、视图或选区状态 |
 | 手势 | 一组触点从按下到全部抬起的过程 |
 | 复位 | `ResetTouchState`：结束全部会话、清空触点并结束在途输出 |
@@ -54,8 +62,8 @@
 | 湿墨 / 干墨 | 书写中的在途笔画（`StrokeVisual`）/ 提交到 `Strokes` 后的笔画 |
 | 设备压力 | 手写笔采样点上报的压力；经 `DevicePressure.Map` 换算为 WPF 压力后写入采样点 |
 | 笔锋 | 笔画末端按二次曲线收细的效果（`Taper`） |
-| 形状草稿 | 形状绘制中的起点、终点与种类（`ShapeDraft`） |
-| 图章 | 在抬手位置克隆选区或粘贴剪贴板的叠加动作（`StampAction`）；`StampArmed` 表示待落章 |
+| 形状草稿 | 形状绘制中的起点、终点与种类（`ShapeDraft`）；每根手指独立草稿与预览 |
+| 图章 | 在抬手位置克隆选区或粘贴剪贴板的叠加动作（`StampAction`）；`SessionPointer.StampArmed` 表示该指针待落章 |
 | 激光轨迹 | 由 `LaserPen` 管理的临时轨迹，按时间逐点退去，不进入墨迹集合 |
 | 掌擦 | 触点尺寸超过阈值、靠近已有手掌或面积和超过阈值而记为手掌的触点激活的擦除会话（`EraseSource.Palm`），使用手掌簇面积分档直径与包络直径 |
 | 多指擦 | 手指数量达到 `PalmEraseFingers`（默认 5）且近乎同时落下并满足并拢或擦除工具条件后激活的擦除；与掌擦共用 `EraseSource.Palm` 与参数，无手掌触点时按触点包络与 `EraserDiameter` 取直径 |
