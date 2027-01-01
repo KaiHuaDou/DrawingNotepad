@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using System.Windows;
 
 namespace InkCanvasNext.Tests;

@@ -7,6 +7,7 @@ DeleteObject
 DwmIsCompositionEnabled
 EnumWindows
 GetClassName
+GetCursorPos
 GetMonitorInfo
 GetRunningObjectTable
 GetWindowLong
@@ -34,6 +35,7 @@ MFEnumDeviceSources
 MFShutdown
 MFStartup
 MFVideoFormat_MJPG
+MonitorFromPoint
 MonitorFromWindow
 MONITORINFO
 SetForegroundWindow

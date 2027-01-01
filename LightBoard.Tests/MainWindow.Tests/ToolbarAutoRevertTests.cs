@@ -1,6 +1,4 @@
 // 对应：LightBoard/ToolSession.Revert.cs。
-using System.Windows.Ink;
-
 using InkCanvasNext;
 
 namespace LightBoard.Tests.Toolbar;

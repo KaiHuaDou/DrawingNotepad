@@ -230,6 +230,15 @@ internal static class SettingsSchema
                     (s, v) => s with { SlideShowAnnotationDisableViewTransform = v }),
             ]),
 
+            new("侧边面板",
+            [
+                new SettingsOptions("启动时显示", nameof(LightBoardSettings.StartupSurface),
+                    ["白板", "屏幕批注", "仅侧边栏"],
+                    s => (int) s.EffectiveStartupSurface,
+                    s => s.StartupSurface is { } surface && Enum.IsDefined(surface) ? (int) surface : null,
+                    (s, index) => s with { StartupSurface = index is null ? null : (StartupSurface) index.Value }),
+            ]),
+
             new("视频展台",
             [
                 new SettingsToggle("每个分辨率仅显示最高帧率", nameof(LightBoardSettings.CameraHighestFpsOnly),

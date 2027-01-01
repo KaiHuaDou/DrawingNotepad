@@ -50,7 +50,8 @@ public record LightBoardSettings(
     bool? SlideShowAnnotationDisableViewTransform = null,
     bool? CameraHighestFpsOnly = null,
     double? SimultaneousTouchGroupDistance = null,
-    int? SimultaneousTouchGroupIgnorePositionMaxFingers = null
+    int? SimultaneousTouchGroupIgnorePositionMaxFingers = null,
+    StartupSurface? StartupSurface = null
 )
 {
     public const double ToolbarScaleDefault = SettingsLimits.ToolbarScaleDefault;
@@ -218,6 +219,9 @@ public record LightBoardSettings(
 
     internal bool EffectiveCameraHighestFpsOnly
         => CameraHighestFpsOnly ?? SettingsLimits.CameraHighestFpsOnlyDefault;
+
+    internal StartupSurface EffectiveStartupSurface
+        => StartupSurface is { } surface && Enum.IsDefined(surface) ? surface : SettingsLimits.StartupSurfaceDefault;
 }
 
 /// <summary>
@@ -246,6 +250,7 @@ internal static class SettingsLimits
     public const bool PassthroughHideInkDefault = true;
     public const bool AnnotationDisableViewTransformDefault = false;
     public const bool CameraHighestFpsOnlyDefault = false;
+    public const StartupSurface StartupSurfaceDefault = StartupSurface.Board;
 #if DEBUG
     public const string SwitchOutProcessDefault = "thorium";
 #else

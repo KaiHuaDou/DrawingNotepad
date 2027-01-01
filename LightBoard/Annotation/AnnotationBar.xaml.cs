@@ -120,7 +120,7 @@ public sealed partial class AnnotationBar : Window
     }
 
     /// <summary>
-    /// 打开批注栏；已有批注栏时先关掉它。旧栏的 Closed 负责还原主窗口与保存批注
+    /// 打开批注栏；已有批注栏时先关掉它。旧栏的 Closed 负责保存批注并通知宿主
     /// </summary>
     public static AnnotationBar Open(AnnotationBarMode mode)
     {
@@ -176,7 +176,7 @@ public sealed partial class AnnotationBar : Window
         var show = NativeMethods.FindSlideShowWindow( );
         if (NativeMethods.TryGetWindowBounds(show, out var bounds))
         {
-            NativeMethods.PinTopmost(new WindowInteropHelper(this).Handle, bounds);
+            NativeMethods.PinTopmost(new WindowInteropHelper(this).Handle, bounds, Workspace.TopmostAnchor);
             FollowInkOverlay( );
         }
     }
@@ -189,7 +189,7 @@ public sealed partial class AnnotationBar : Window
     {
         if (NativeMethods.TryGetMonitorBounds(reference, out var bounds))
         {
-            NativeMethods.PinTopmost(new WindowInteropHelper(this).Handle, bounds);
+            NativeMethods.PinTopmost(new WindowInteropHelper(this).Handle, bounds, Workspace.TopmostAnchor);
         }
     }
 

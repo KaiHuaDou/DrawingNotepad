@@ -39,40 +39,31 @@ public partial class MainWindow
 
     private void PresentationAnnotationClick(object o, RoutedEventArgs e)
     {
-        PresentationAnnotation.SetEnabled(PresentationAnnotationMenuItem.IsChecked);
+        Workspace.PresentationEnabled = !Workspace.PresentationEnabled;
     }
 
     private void ScreenAnnotationClick(object o, RoutedEventArgs e)
     {
-        if (!ScreenAnnotationMenuItem.IsChecked)
-        {
-            ScreenAnnotation.Exit( );
-            return;
-        }
-
-        // 放映批注占着批注栏时进不去，勾选退回
-        if (!ScreenAnnotation.Enter(this))
-        {
-            ScreenAnnotationMenuItem.IsChecked = false;
-        }
+        Workspace.ScreenEnabled = !Workspace.ScreenEnabled;
     }
 
     private void SettingsClick(object o, RoutedEventArgs e)
     {
-        if (settingsWindow?.IsLoaded == true)
-        {
-            settingsWindow.Activate( );
-            return;
-        }
+        Workspace.OpenSettings( );
+    }
 
-        settingsWindow = new SettingsWindow { Owner = this };
-        settingsWindow.Closed += (_, _) =>
-        {
-            Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
-            ApplyToolLabelVisibility( );
-            ApplyEraseStrokeButtonVisibility( );
-        };
-        settingsWindow.Show( );
+    private void RenderWorkspace( )
+    {
+        ScreenAnnotationMenuItem.IsChecked = Workspace.ScreenEnabled;
+        ScreenAnnotationMenuItem.IsEnabled = !Workspace.PresentationShowing;
+        PresentationAnnotationMenuItem.IsChecked = Workspace.PresentationEnabled;
+    }
+
+    internal void ApplySettings( )
+    {
+        Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
+        ApplyToolLabelVisibility( );
+        ApplyEraseStrokeButtonVisibility( );
     }
 
     private void TimerMenuClick(object o, RoutedEventArgs e)

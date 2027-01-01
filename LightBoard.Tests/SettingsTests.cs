@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Text.Json;
 
 namespace LightBoard.Tests;
@@ -229,6 +228,14 @@ public class SettingsTests
 
         Assert.Null(settings!.SelectionDragMode);
         Assert.Equal(InkCanvasNext.SelectionDragMode.Lasso, settings.EffectiveSelectionDragMode);
+    }
+
+    [Fact]
+    public void StartupSurface_InvalidValue_FallsBackToBoard( )
+    {
+        Assert.Equal(StartupSurface.Board, new LightBoardSettings( ).EffectiveStartupSurface);
+        Assert.Equal(StartupSurface.Board, new LightBoardSettings { StartupSurface = (StartupSurface) 99 }.EffectiveStartupSurface);
+        Assert.Equal(StartupSurface.Panel, new LightBoardSettings { StartupSurface = StartupSurface.Panel }.EffectiveStartupSurface);
     }
 
     [Fact]

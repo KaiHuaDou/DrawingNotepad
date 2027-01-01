@@ -1,5 +1,3 @@
-using System.Linq;
-
 namespace LightBoard.Tests;
 
 // 对应：LightBoard/Settings/SettingsText.cs

@@ -1,5 +1,3 @@
-using System;
-
 namespace LightBoard.Tests;
 
 // 对应：LightBoard/Settings/SettingsOptions.cs

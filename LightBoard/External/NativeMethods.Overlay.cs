@@ -30,6 +30,22 @@ internal static partial class NativeMethods
     }
 
     /// <summary>
+    /// 点击与拖动不激活窗口，并把窗口排除在任务栏与 Alt+Tab 之外
+    /// </summary>
+    public static void DisableActivation(IntPtr hWnd)
+    {
+        if (hWnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var style = (long) PInvoke.GetWindowLong((HWND) hWnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+        var target = style | ExtendedToolWindow | ExtendedNoActivate;
+
+        _ = PInvoke.SetWindowLong((HWND) hWnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE, (int) target);
+    }
+
+    /// <summary>
     /// 按物理像素把窗口放到锚点窗口正下方并置顶，不激活
     /// </summary>
     public static void PlaceBelow(IntPtr hWnd, IntPtr anchor, (int Left, int Top, int Width, int Height) bounds)

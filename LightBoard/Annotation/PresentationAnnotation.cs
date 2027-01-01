@@ -18,7 +18,7 @@ internal static class PresentationAnnotation
     private static SlideSession? session;
 
     // 批注栏只有一个，屏幕批注在场时不归这里管
-    private static bool InBar => AnnotationBar.Current is { Mode: AnnotationBarMode.SlideShow };
+    private static bool InBar => Workspace.PresentationShowing;
 
     /// <summary>
     /// 开始或停止监听放映；停止时结束当前会话并保存批注
@@ -34,7 +34,7 @@ internal static class PresentationAnnotation
                 Log.Debug("放映批注：停止监听放映");
             }
 
-            CloseBar( );
+            Workspace.EndPresentation( );
             link?.Dispose( );
             link = null;
             return;
@@ -98,7 +98,7 @@ internal static class PresentationAnnotation
             var created = new SlideShowLink( );
             created.Started += (_, start) => Post(ui, ( ) => Begin(start));
             created.SlideChanged += (_, slide) => Post(ui, ( ) => SwitchTo(slide));
-            created.Ended += (_, _) => Post(ui, CloseBar);
+            created.Ended += (_, _) => Post(ui, Workspace.EndPresentation);
             link = created;
         }
 
@@ -119,7 +119,7 @@ internal static class PresentationAnnotation
             if (InBar && NativeMethods.FindSlideShowWindow( ) == IntPtr.Zero)
             {
                 Log.Debug("放映批注：放映窗口已消失，关闭批注栏");
-                CloseBar( );
+                Workspace.EndPresentation( );
                 link.Dispose( );
                 link = null;
             }
@@ -139,7 +139,7 @@ internal static class PresentationAnnotation
     private static void Begin(SlideShowStart start)
     {
         // 先关旧栏再建会话：旧栏在 Closed 里写盘，新会话读盘要拿到刚写完的文件
-        CloseBar( );
+        Workspace.ClosePresentationBar( );
 
         Log.Debug($"放映批注：进入放映：{start.FilePath}（共 {start.Count} 页）");
 
@@ -147,8 +147,8 @@ internal static class PresentationAnnotation
         current.MoveTo(start.Slide - 1);
         session = current;
 
-        // 开新栏会先关掉屏幕批注，它的 Closed 负责还原主窗口
-        var window = AnnotationBar.Open(AnnotationBarMode.SlideShow);
+        // 开新栏会先关掉屏幕批注，它在 Workspace 里挂起，放映结束后恢复
+        var window = Workspace.OpenPresentationBar( );
         window.PrevRequested += (_, _) => link?.Previous( );
         window.NextRequested += (_, _) => link?.Next( );
         window.PageRequested += (_, _) => link?.ShowSlideNavigation( );
@@ -178,15 +178,6 @@ internal static class PresentationAnnotation
 
         // 窗口化放映或换屏后矩形会变，翻页时顺带重新定位
         bar.Follow( );
-    }
-
-    // 只关放映批注栏；屏幕批注不归这里管
-    private static void CloseBar( )
-    {
-        if (AnnotationBar.Current is { Mode: AnnotationBarMode.SlideShow } bar)
-        {
-            bar.Close( );
-        }
     }
 
     // 批注栏关闭是会话的唯一出口：窗口先在自己的 Closing 里换算墨迹坐标。

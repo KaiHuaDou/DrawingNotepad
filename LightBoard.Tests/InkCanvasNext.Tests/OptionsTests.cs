@@ -1,5 +1,3 @@
-using System.Windows;
-
 namespace InkCanvasNext.Tests;
 
 /// <summary>构造期选项的收拢与派生</summary>

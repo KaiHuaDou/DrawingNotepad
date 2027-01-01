@@ -1,7 +1,5 @@
 using System.Windows;
 
-using LightBoard;
-
 namespace InkCanvasNext.Tests;
 
 /// <summary>

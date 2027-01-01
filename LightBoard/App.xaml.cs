@@ -42,16 +42,7 @@ public partial class App : Application
 
         private static void OnNewInstance(object? o, SingleInstanceEventArgs e)
         {
-            Current.Dispatcher.BeginInvoke(( ) =>
-            {
-                var window = Current.MainWindow as MainWindow;
-                window?.Show( );
-                window?.Activate( );
-                if (e.Arguments.Length > 0 && !string.IsNullOrWhiteSpace(e.Arguments[0]))
-                {
-                    window?.RequestOpenFile(e.Arguments[0]);
-                }
-            });
+            Current.Dispatcher.BeginInvoke(( ) => Workspace.Activate(e.Arguments));
         }
     }
 
@@ -77,7 +68,7 @@ public partial class App : Application
     {
         try
         {
-            ScreenAnnotation.Save( );
+            Workspace.SaveScreenInk( );
         }
         catch (Exception ex)
         {
@@ -110,5 +101,6 @@ public partial class App : Application
     {
         SettingsStore.Load( );
         BoardRecovery.Start( );
+        Workspace.Start( );
     }
 }

@@ -20,7 +20,6 @@ public partial class MainWindow : Window
 
     private TimerWindow? timerWindow;
     private LotteryWindow? lotteryWindow;
-    private SettingsWindow? settingsWindow;
     private string? switchOutIconPath;
 
     public MainWindow( )
@@ -38,9 +37,8 @@ public partial class MainWindow : Window
         // 图标提取要枚举进程并调 Shell，放到窗口显示后再取
         Loaded += (_, _) => Dispatcher.InvokeAsync(RefreshSwitchOutIcon, DispatcherPriority.Background);
 
-        // 覆盖层要等主窗口成为 Application.MainWindow 之后再建
-        Loaded += (_, _) => PresentationAnnotation.SetEnabled(true);
-        Closed += (_, _) => PresentationAnnotation.SetEnabled(false);
+        Workspace.Changed += WorkspaceChanged;
+        Closed += (_, _) => Workspace.Changed -= WorkspaceChanged;
 
         if (Resources["MajorGridBrush"] is DrawingBrush gridBrush)
         {
@@ -86,6 +84,7 @@ public partial class MainWindow : Window
         ApplyAppearance( );
 
         RenderTools( );
+        RenderWorkspace( );
 
         CanvasNext.ViewOrSelectionChanged += (_, _) =>
         {
@@ -125,6 +124,11 @@ public partial class MainWindow : Window
     private double EdgeHintBottomMargin( )
     {
         return EdgeHintGap(CenterBorder.ActualHeight, CenterBorder.Margin.Bottom, toolbarScale);
+    }
+
+    private void WorkspaceChanged(object? o, EventArgs e)
+    {
+        RenderWorkspace( );
     }
 
     private void CanvasNextSelectionChanged(object? o, EventArgs e)

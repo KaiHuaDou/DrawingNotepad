@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Ink;
 
 using static InkCanvasNext.Tests.SelectionTestHelpers;
 

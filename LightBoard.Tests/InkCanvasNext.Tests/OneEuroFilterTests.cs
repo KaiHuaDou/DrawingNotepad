@@ -1,5 +1,3 @@
-using System;
-
 namespace InkCanvasNext.Tests;
 
 /// <summary>One Euro 指距滤波的数值行为</summary>

@@ -1,5 +1,3 @@
-using System.Linq;
-
 using InkCanvasNext;
 
 namespace LightBoard.Tests;

@@ -1,4 +1,3 @@
-using System;
 using System.Windows.Ink;
 
 using InkCanvasNext;

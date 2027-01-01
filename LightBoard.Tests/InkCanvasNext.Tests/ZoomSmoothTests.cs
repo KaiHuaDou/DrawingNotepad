@@ -1,5 +1,3 @@
-﻿using System;
-
 // 对应：LightBoard/InkCanvasNext/Gestures.cs
 namespace InkCanvasNext.Tests;
 
