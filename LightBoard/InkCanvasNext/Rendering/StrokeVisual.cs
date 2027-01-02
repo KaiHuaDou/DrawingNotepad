@@ -68,8 +68,9 @@ internal sealed partial class StrokeVisual(
 
     private readonly List<StylusPoint> incomingPoints = [];
     private readonly StrokeCurveInterpolator? interpolator = curveSmoothing ? new StrokeCurveInterpolator( ) : null;
-    private readonly List<StylusPoint> smoothedPoints = [];
+    private readonly List<CurvePoint> smoothedPoints = [];
     private readonly List<StylusPoint> tailPoints = [];
+    private readonly List<int> inputIndexes = [0];
 
     private bool interpolatorSeeded;
     private DrawingVisual? tailVisual;
@@ -143,9 +144,19 @@ internal sealed partial class StrokeVisual(
         }
 
         interpolator.AddBatch(samples, timestampMs, smoothedPoints);
-        foreach (var point in smoothedPoints)
+        AppendCurve(smoothedPoints);
+    }
+
+    private void AppendCurve(List<CurvePoint> curve)
+    {
+        foreach (var item in curve)
         {
-            Add(point);
+            var count = Stroke.StylusPoints.Count;
+            Add(item.Point);
+            if (item.FromInput && Stroke.StylusPoints.Count > count)
+            {
+                inputIndexes.Add(count);
+            }
         }
     }
 
@@ -192,10 +203,7 @@ internal sealed partial class StrokeVisual(
         {
             smoothedPoints.Clear( );
             interpolator.Finish(smoothedPoints);
-            foreach (var point in smoothedPoints)
-            {
-                Add(point);
-            }
+            AppendCurve(smoothedPoints);
         }
 
         if (Stroke.StylusPoints.Count == 0)
@@ -205,7 +213,26 @@ internal sealed partial class StrokeVisual(
 
         Taper.Apply(Stroke, dryTaper);
 
+        if (interpolator is not null
+            && drawingAttributes.FitToCurve
+            && inputIndexes.Count < Stroke.StylusPoints.Count)
+        {
+            Stroke.StylusPoints = PickInputPoints( );
+        }
+
         return Stroke;
+    }
+
+    private StylusPointCollection PickInputPoints( )
+    {
+        var points = Stroke.StylusPoints;
+        var picked = new StylusPointCollection(points[0].Description, inputIndexes.Count);
+        foreach (var index in inputIndexes)
+        {
+            picked.Add(points[index]);
+        }
+
+        return picked;
     }
 
     internal void Cleanup( )
@@ -281,7 +308,11 @@ internal sealed partial class StrokeVisual(
         }
 
         interpolator.GetPreview(smoothedPoints);
-        tailPoints.AddRange(smoothedPoints);
+        foreach (var point in smoothedPoints)
+        {
+            tailPoints.Add(point.Point);
+        }
+
         return tailPoints.Count == 0
             ? null
             : ApplySegment(Taper.CopyRange(tailPoints, 0, tailPoints.Count, wetTaper));

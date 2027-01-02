@@ -1,8 +1,6 @@
 using System;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 using InkCanvasNext;
 
@@ -17,34 +15,13 @@ public partial class MainWindow
     {
         HighlighterToggle.IsChecked = Tools.IsHighlighter;
         LaserPenToggle.IsChecked = Tools.Laser;
-        CloneButton.IsChecked = Tools.Stamp == StampAction.Clone;
         PasteButton.IsChecked = Tools.Stamp == StampAction.Paste;
         EraseAreaRadio.IsChecked = Tools.Mode == InkCanvasNextMode.EraseArea;
         EraseStrokeRadio.IsChecked = Tools.Mode == InkCanvasNextMode.EraseStroke;
         SelectRadio.IsChecked = Tools.Mode == InkCanvasNextMode.Select;
 
-        foreach (var radio in ColorRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
-        {
-            radio.IsChecked = Tools.IsPen && ToolValue.Matches(radio, Tools.Color);
-        }
-
         ThicknessSlider.Value = Tools.Thickness;
         ThicknessSlider.Selected = Tools.IsPen;
-
-        RenderSelectionStyle( );
-    }
-
-    // 粗细由滑动条标出；颜色由 SelectionColorBar 自行渲染
-    private void RenderSelectionStyle( )
-    {
-        var thickness = Tools.SelectedThickness;
-
-        if (thickness is { } width)
-        {
-            SelectionThicknessSlider.Value = width;
-        }
-
-        SelectionThicknessSlider.Selected = thickness is not null;
     }
 
     private void HighlighterBoxClicked(object o, RoutedEventArgs e)
@@ -55,19 +32,6 @@ public partial class MainWindow
     private void LaserPenClick(object o, RoutedEventArgs e)
     {
         Tools.Laser = LaserPenToggle.IsChecked == true;
-    }
-
-    private void CloneClick(object o, RoutedEventArgs e)
-    {
-        Tools.SetStamp(StampAction.Clone, CloneButton.IsChecked == true);
-    }
-
-    private void ColorRadioChecked(object o, RoutedEventArgs e)
-    {
-        if (o is RadioButton { Background: SolidColorBrush brush })
-        {
-            Tools.SetColor(brush.Color);
-        }
     }
 
     private void EraseAll(object o, RoutedEventArgs e)
@@ -93,22 +57,5 @@ public partial class MainWindow
     private void ThicknessValueChanged(object o, EventArgs e)
     {
         Tools.SetThickness(ThicknessSlider.Value);
-    }
-
-    private void SelectionStyleToggleClick(object o, RoutedEventArgs e)
-    {
-        var expanded = SelectionStyleToggle.IsChecked == true;
-        SelectionStyleToggle.Tag = expanded ? "\uF2A4" : "\uF2B7";
-        SelectionStyleRow.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-
-        // 尺寸参与定位：显隐后按新尺寸重新测量并贴合选区
-        selectionBorderSize = null;
-        RenderSelectionStyle( );
-        UpdateSelectionBorderPosition( );
-    }
-
-    private void SelectionThicknessValueChanged(object o, EventArgs e)
-    {
-        Tools.SetSelectedThickness(SelectionThicknessSlider.Value);
     }
 }

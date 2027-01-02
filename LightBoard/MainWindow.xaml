@@ -243,35 +243,9 @@
                                          local:ToolValue.Mode="Select" Click="ModeRadioChecked" Content="选择"
                                          GroupName="EditGroup" Tag="&#xE444;" />
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
-                            <StackPanel Name="ColorRow" Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal">
                                 <Border Width="12" />
-                                <RadioButton x:Name="BlackColorRadio"
-                                             Style="{StaticResource ColorRadioStyle}"
-                                             Background="#1E1E1E"
-                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
-                                <RadioButton x:Name="DefaultColorRadio"
-                                             IsChecked="True"
-                                             Style="{StaticResource ColorRadioStyle}"
-                                             Background="#E6E6E6" Foreground="#DD111111"
-                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
-                                <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                             Background="#FF4345"
-                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
-                                <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                             Background="#F99739"
-                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
-                                <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                             Background="#ECD201" Foreground="#DD111111"
-                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
-                                <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                             Background="#9184EE"
-                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
-                                <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                             Background="#2E7AE6"
-                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
-                                <RadioButton Style="{StaticResource ColorRadioStyle}"
-                                             Background="#4EC9B0"
-                                             Click="ColorRadioChecked" GroupName="ColorGroup" />
+                                <local:ColorBar x:Name="PenColorBar" />
                                 <Border Width="12" />
                             </StackPanel>
                             <Border Style="{StaticResource ToolSeparatorStyle}" />
@@ -573,66 +547,7 @@
                              Maximum="100" Minimum="0" />
             </StackPanel>
         </Border>
-        <Border x:Name="SelectionBorder"
-                HorizontalAlignment="Left" VerticalAlignment="Top" Panel.ZIndex="4"
-                Visibility="Collapsed"
-                Style="{StaticResource ContainerStyle}"
-                d:Visibility="Visible">
-            <StackPanel Orientation="Vertical">
-                <StackPanel Orientation="Horizontal">
-                    <Button x:Name="CopyButton"
-                            Style="{StaticResource ButtonStyle}"
-                            Content="复制" Tag="&#xF32C;" />
-                    <Button x:Name="CutButton"
-                            Style="{StaticResource ButtonStyle}"
-                            Content="剪切" Tag="&#xF33B;" />
-                    <Button x:Name="DeleteButton"
-                            Style="{StaticResource ButtonStyle}"
-                            Content="删除" Tag="&#xF34D;" />
-                    <ToggleButton x:Name="CloneButton"
-                                  Style="{StaticResource ToggleStyle}"
-                                  Click="CloneClick" Content="克隆" Tag="&#xE420;" />
-                    <Border Width="52" />
-                    <Button x:Name="RotateClockwiseButton"
-                            Style="{StaticResource ButtonStyle}"
-                            Content="右转" Tag="&#xF186;" ToolTip="顺时针旋转 90°" />
-                    <Button x:Name="RotateCounterClockwiseButton"
-                            Style="{StaticResource ButtonStyle}"
-                            Content="左转" RenderTransformOrigin="0.5,0.5" Tag="&#xF186;"
-                            ToolTip="逆时针旋转 90°">
-                        <Button.RenderTransform>
-                            <ScaleTransform ScaleX="-1" ScaleY="1" />
-                        </Button.RenderTransform>
-                    </Button>
-                    <Button x:Name="FlipHorizontalButton"
-                            Style="{StaticResource ButtonStyle}"
-                            Content="横翻" Tag="&#xE62D;" ToolTip="水平翻转" />
-                    <Button x:Name="FlipVerticalButton"
-                            Style="{StaticResource ButtonStyle}"
-                            Content="竖翻" RenderTransformOrigin="0.5,0.5" Tag="&#xE633;"
-                            ToolTip="垂直翻转">
-                        <Button.RenderTransform>
-                            <RotateTransform Angle="-90" />
-                        </Button.RenderTransform>
-                    </Button>
-                    <Border Width="32" />
-                    <ToggleButton x:Name="SelectionStyleToggle"
-                                  Style="{StaticResource ChevronToggleStyle}"
-                                  Click="SelectionStyleToggleClick" Tag="&#xF2B7;" />
-                </StackPanel>
-                <StackPanel x:Name="SelectionStyleRow"
-                            Visibility="Collapsed"
-                            d:Visibility="Visible" Orientation="Horizontal">
-                    <Border Width="3" />
-                    <local:SelectionColorBar x:Name="SelectionColorBar" />
-                    <Border Width="3" />
-                    <local:ThicknessSlider x:Name="SelectionThicknessSlider"
-                                           Width="240"
-                                           Selected="False" Step="1" ValueChanged="SelectionThicknessValueChanged"
-                                           Maximum="24" Minimum="1" />
-                </StackPanel>
-            </StackPanel>
-        </Border>
+        <local:SelectionToolBar x:Name="SelectionToolbar" Panel.ZIndex="4" />
         <Border x:Name="CameraBar"
                 Margin="5,0,0,63" HorizontalAlignment="Left" VerticalAlignment="Bottom"
                 Panel.ZIndex="64"

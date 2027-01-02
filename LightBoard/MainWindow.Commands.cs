@@ -37,14 +37,7 @@ public partial class MainWindow
 
         BindCommand(UndoButton, InkCanvasNextCommands.Undo);
         BindCommand(RedoButton, InkCanvasNextCommands.Redo);
-        BindCommand(CopyButton, InkCanvasNextCommands.Copy);
-        BindCommand(CutButton, InkCanvasNextCommands.Cut);
-        BindCommand(DeleteButton, InkCanvasNextCommands.Delete);
         BindCommand(SelectAllButton, InkCanvasNextCommands.SelectAll);
-        BindCommand(RotateClockwiseButton, InkCanvasNextCommands.RotateClockwise);
-        BindCommand(RotateCounterClockwiseButton, InkCanvasNextCommands.RotateCounterClockwise);
-        BindCommand(FlipHorizontalButton, InkCanvasNextCommands.FlipHorizontal);
-        BindCommand(FlipVerticalButton, InkCanvasNextCommands.FlipVertical);
     }
 
     private void AddKeyBinding(RoutedCommand command, Key key, ModifierKeys modifiers)

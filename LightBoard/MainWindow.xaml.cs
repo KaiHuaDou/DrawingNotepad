@@ -57,8 +57,6 @@ public partial class MainWindow : Window
         {
             Background = MajorGridBrush
         };
-        SelectionBorder.RenderTransform = selectionBorderOffset;
-        CanvasNext.SelectionChanged += CanvasNextSelectionChanged;
         CanvasNext.StrokesChanged += CanvasNextStrokesChanged;
         CanvasNext.ContentShifted += CanvasNextContentShifted;
         MainGrid.Children.Insert(0, CanvasNext);
@@ -78,7 +76,8 @@ public partial class MainWindow : Window
         Tools.Changed += (_, _) => RenderTools( );
         Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
         ShapeBar.Tools = Tools;
-        SelectionColorBar.Tools = Tools;
+        PenColorBar.Tools = Tools;
+        SelectionToolbar.Tools = Tools;
 
         BoardState.InitializePages( );
         BoardState.PageChanged += OnPageChanged;
@@ -90,11 +89,7 @@ public partial class MainWindow : Window
         RenderTools( );
         RenderWorkspace( );
 
-        CanvasNext.ViewOrSelectionChanged += (_, _) =>
-        {
-            UpdateSelectionBorderPosition( );
-            SyncCurrentPageViewport( );
-        };
+        CanvasNext.ViewOrSelectionChanged += (_, _) => SyncCurrentPageViewport( );
         CanvasNext.SizeChanged += (_, _) => SyncCurrentPageViewport( );
         DebugLayer.Children.Add(new DebugVisual(CanvasNext));
 
@@ -135,24 +130,6 @@ public partial class MainWindow : Window
         RenderWorkspace( );
     }
 
-    private void CanvasNextSelectionChanged(object? o, EventArgs e)
-    {
-        UpdateSelectionBorderVisibility( );
-    }
-
-    // 只要有选中笔画就显示工具条，克隆盖章期间同样保留以便退出
-    private void UpdateSelectionBorderVisibility( )
-    {
-        if (!CanvasNext.HasSelection)
-        {
-            SelectionBorder.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        SelectionBorder.Visibility = Visibility.Visible;
-        UpdateSelectionBorderPosition( );
-    }
-
     private void CanvasNextContentShifted(object? o, InkCanvasContentShiftedEventArgs e)
     {
         // 换页过渡中可能先平移上一页的墨迹：按集合归属找到真正被平移的页
@@ -186,8 +163,6 @@ public partial class MainWindow : Window
         Dirty = true;
         BoardState.MarkChanged( );
         BoardState.CurrentPage.InvalidatePreview( );
-
-        UpdateSelectionBorderVisibility( );
     }
 
     private void CloseWindowClick(object o, RoutedEventArgs e)

@@ -10,107 +10,13 @@ public partial class MainWindow
     private const double ToolIconSizeWithLabel = 26;
     private const double ToolIconSizeWithoutLabel = 30;
 
-    private Size? selectionBorderSize;
-    private bool selectionBorderUpdating;
-    private bool helpLabelForced;
-
-    private readonly TranslateTransform selectionBorderOffset = new( );
-    private double selectionBorderX = double.NaN;
-    private double selectionBorderY;
-
-    private Size MeasureSelectionBorder( )
-    {
-        SelectionBorder.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var size = SelectionBorder.DesiredSize;
-        // DesiredSize 已含倍率；ActualWidth/ActualHeight 是放大前的尺寸，需补偿到父空间
-        if (size.Width <= 0)
-        {
-            size.Width = SelectionBorder.ActualWidth * toolbarScale;
-        }
-
-        if (size.Height <= 0)
-        {
-            size.Height = SelectionBorder.ActualHeight * toolbarScale;
-        }
-
-        return size;
-    }
-
-    /// <summary>
-    /// 把选区工具栏吸附到选区包围盒左下角（旋转手柄绘于选区正上方）；下方放不下则移到选区上方/ 随拖动/平移/缩放/滚动实时更新。选区完全移出可视区时隐藏；位置双向夹紧到可视区
-    /// </summary>
-    private void UpdateSelectionBorderPosition( )
-    {
-        if (selectionBorderUpdating)
-        {
-            return;
-        }
-
-        selectionBorderUpdating = true;
-        try
-        {
-            if (SelectionBorder.Parent is not UIElement parent)
-            {
-                return;
-            }
-
-            var bounds = CanvasNext.GetSelectionScreenBounds(parent);
-            var viewport = CanvasNext.GetCanvasViewportBounds(parent);
-            if (bounds is not Rect b || viewport is not Rect vp)
-            {
-                SelectionBorder.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            // 只保留选区在可视区内的部分；完全不可见则隐藏工具栏（避免贴边/残影）
-            var visible = b;
-            visible.Intersect(vp);
-            if (visible.IsEmpty)
-            {
-                SelectionBorder.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            SelectionBorder.Visibility = Visibility.Visible;
-
-            var size = selectionBorderSize ??= MeasureSelectionBorder( );
-            var w = size.Width;
-            var h = size.Height;
-
-            // 吸附到选区可见部分左下角；下方放不下则移到选区上方
-            var x = visible.Left;
-            var y = visible.Bottom + InkCanvasNext.InkCanvasNext.SelectionToolbarGap;
-            if (y + h > vp.Bottom)
-            {
-                y = visible.Top - h - InkCanvasNext.InkCanvasNext.SelectionToolbarGap;
-            }
-
-            // 双向夹紧到可视区，保证工具栏完全可见
-            x = Math.Clamp(x, vp.Left, Math.Max(vp.Left, vp.Right - w));
-            y = Math.Clamp(y, vp.Top, Math.Max(vp.Top, vp.Bottom - h));
-
-            // 渲染变换只影响合成，不触发测量与排列；不足半个 DIP 的抖动不写
-            if (Math.Abs(x - selectionBorderX) < 0.5 && Math.Abs(y - selectionBorderY) < 0.5)
-            {
-                return;
-            }
-
-            selectionBorderX = x;
-            selectionBorderY = y;
-            selectionBorderOffset.X = x;
-            selectionBorderOffset.Y = y;
-        }
-        finally
-        {
-            selectionBorderUpdating = false;
-        }
-    }
-
     private double toolbarScale = LightBoardSettings.ToolbarScaleDefault;
+    private bool helpLabelForced;
 
     private void ApplyToolbarScale( )
     {
         toolbarScale = SettingsStore.Current.EffectiveToolbarScale;
+        SelectionToolbar.Scale = toolbarScale;
         if (toolbarScale == 1)
         {
             return;
@@ -122,10 +28,6 @@ public partial class MainWindow
         LeftBorder.LayoutTransform = transform;
         CenterBorder.LayoutTransform = transform;
         RightBorder.LayoutTransform = transform;
-        SelectionBorder.LayoutTransform = transform;
-
-        // 缓存的是旧倍率下量得的尺寸
-        selectionBorderSize = null;
     }
 
     /// <summary>

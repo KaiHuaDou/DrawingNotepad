@@ -17,9 +17,8 @@ public partial class MainWindow
 
         // 色块没有文字标签，只在当前画笔的色块上标注；帮助打开时按钮标签已强制显示，
         // 文字与标签重复的按钮不再逐条标注
-        var penNotes = ColorRow.Children
-            .OfType<RadioButton>( )
-            .Where(radio => radio.GroupName == ToolValue.ColorGroup && radio.IsChecked == true)
+        var penNotes = PenColorBar.Swatches
+            .Where(radio => radio.IsChecked == true)
             .Select(radio => new HelpNote(radio, "画笔"))
             .ToArray( );
 
@@ -44,10 +43,10 @@ public partial class MainWindow
                     new(AllPageToggle, "页码（点击预览）"),
                 ],
                 [
-                    new(CloneButton, "克隆（点击后在目标位置图章）"),
-                    new(SelectionStyleToggle, "颜色与粗细"),
-                    new(SelectionColorBar, "颜色"),
-                    new(SelectionThicknessSlider, "粗细"),
+                    new(SelectionToolbar.CloneButton, "克隆（点击后在目标位置图章）"),
+                    new(SelectionToolbar.SelectionStyleToggle, "颜色与粗细"),
+                    new(SelectionToolbar.SelectionColorBar, "颜色"),
+                    new(SelectionToolbar.SelectionThicknessSlider, "粗细"),
                 ],
                 [
                     // 视频展台工具栏只在展台页显示，其余页目标不可见、自动跳过

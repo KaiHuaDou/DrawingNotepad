@@ -41,6 +41,7 @@ public partial class AnnotationBar
     private void ApplyToolbarScale( )
     {
         toolbarScale = SettingsStore.Current.EffectiveToolbarScale;
+        SelectionToolbar.Scale = toolbarScale;
         if (toolbarScale == 1)
         {
             return;
@@ -52,10 +53,6 @@ public partial class AnnotationBar
         Bar.LayoutTransform = transform;
         LeftPager.LayoutTransform = transform;
         RightPager.LayoutTransform = transform;
-        SelectionBorder.LayoutTransform = transform;
-
-        // 缓存的是旧倍率下量得的尺寸
-        selectionBorderSize = null;
     }
 
     // 未拖动过时跟着窗口尺寸走，落在底部居中
@@ -114,6 +111,8 @@ public partial class AnnotationBar
         rects.Add(element.TransformToAncestor(this).TransformBounds(new Rect(element.RenderSize)));
     }
 
+    private bool CompactBar => Mode == AnnotationBarMode.Screen && cursorMode;
+
     private void MoreToggleClick(object o, RoutedEventArgs e)
     {
         ApplyExpand(MoreToggle.IsChecked == true);
@@ -124,25 +123,37 @@ public partial class AnnotationBar
         MoreToggle.IsChecked = expanded;
         MoreToggle.Tag = expanded ? "\uF2A4" : "\uF2B7";
         rowExpanded = expanded;
-
-        if (collapsed)
-        {
-            return;
-        }
-
-        ResizeBar(expanded ? BaseBarHeight * 2 : BaseBarHeight);
+        ApplyBarState( );
     }
 
     // 单击手柄把整栏收成一个按钮，再单击还原
     private void ToggleCollapse( )
     {
         collapsed = !collapsed;
-        BarRow.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        ApplyBarState( );
+    }
+
+    // 屏幕批注穿透时只留手柄、穿透、清屏与退出
+    private void ApplyBarState( )
+    {
+        var compact = CompactBar;
+
+        BarRow.Visibility = collapsed || compact ? Visibility.Collapsed : Visibility.Visible;
         BarBody.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
         LeftPager.Visibility = PagerVisibility;
         RightPager.Visibility = PagerVisibility;
 
-        ResizeBar(collapsed ? double.NaN : rowExpanded ? BaseBarHeight * 2 : BaseBarHeight);
+        var hidden = compact ? Visibility.Collapsed : Visibility.Visible;
+        ColorSwatches.Visibility = hidden;
+        PenToolsPanel.Visibility = hidden;
+        EraseToolsPanel.Visibility = hidden;
+        HistoryPanel.Visibility = hidden;
+        MoreToolsPanel.Visibility = hidden;
+
+        if (IsLoaded)
+        {
+            ResizeBar(collapsed ? double.NaN : rowExpanded && !compact ? BaseBarHeight * 2 : BaseBarHeight);
+        }
     }
 
     // 高度变化时保持下沿不动

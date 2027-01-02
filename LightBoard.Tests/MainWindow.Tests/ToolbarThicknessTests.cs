@@ -107,14 +107,14 @@ public class ToolbarThicknessTests
             var canvas = host.Canvas;
             canvas.Strokes.Add(TestStrokes.MakeStroke( ));
             TestSelection.ForceSelection(canvas, canvas.Strokes);
-            ToolDriver.Toggle(host.Window.CloneButton, true);
+            ToolDriver.Toggle(host.Window.SelectionToolbar.CloneButton, true);
             Assert.Equal(StampAction.Clone, canvas.DrawingAttributes.Stamp);
 
             ToolDriver.PickThickness(host, host.CoarsestThickness);
 
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
             Assert.Equal(StampAction.None, canvas.DrawingAttributes.Stamp);
-            Assert.False(host.Window.CloneButton.IsChecked);
+            Assert.False(host.Window.SelectionToolbar.CloneButton.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }

@@ -67,7 +67,7 @@ internal static class ToolbarAssertions
         if (stamp is null)
         {
             Assert.Equal(StampAction.None, tool.Stamp);
-            Assert.False(window.CloneButton.IsChecked);
+            Assert.False(window.SelectionToolbar.CloneButton.IsChecked);
             Assert.False(window.PasteButton.IsChecked);
         }
     }

@@ -26,6 +26,8 @@ internal sealed partial class ToolSession
     private DrawingAttributes pen;
     private bool shapeKeep;
 
+    internal InkCanvasNext.InkCanvasNext Canvas => canvas;
+
     public ToolSession(InkCanvasNext.InkCanvasNext canvas, DrawingAttributes initialPen)
     {
         this.canvas = canvas;

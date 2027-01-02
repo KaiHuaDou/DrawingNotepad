@@ -17,9 +17,9 @@ public class ToolbarStampTests
         {
             using var host = new MainWindowHost( );
 
-            ToolDriver.Toggle(host.Window.CloneButton, true);
+            ToolDriver.Toggle(host.Window.SelectionToolbar.CloneButton, true);
 
-            Assert.False(host.Window.CloneButton.IsChecked);
+            Assert.False(host.Window.SelectionToolbar.CloneButton.IsChecked);
             Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
         });
     }
@@ -36,10 +36,10 @@ public class ToolbarStampTests
             TestSelection.ForceSelection(canvas, canvas.Strokes);
             Assert.True(canvas.HasSelection);
 
-            ToolDriver.Toggle(host.Window.CloneButton, true);
+            ToolDriver.Toggle(host.Window.SelectionToolbar.CloneButton, true);
 
             Assert.Equal(StampAction.Clone, canvas.DrawingAttributes.Stamp);
-            Assert.True(host.Window.CloneButton.IsChecked);
+            Assert.True(host.Window.SelectionToolbar.CloneButton.IsChecked);
             Assert.False(host.Window.PasteButton.IsChecked);
             ToolbarAssertions.AssertConsistent(host, StampAction.Clone);
         });
@@ -73,7 +73,7 @@ public class ToolbarStampTests
 
             Assert.Equal(StampAction.Paste, host.Canvas.DrawingAttributes.Stamp);
             Assert.True(host.Window.PasteButton.IsChecked);
-            Assert.False(host.Window.CloneButton.IsChecked);
+            Assert.False(host.Window.SelectionToolbar.CloneButton.IsChecked);
             ToolbarAssertions.AssertConsistent(host, StampAction.Paste);
         });
     }
@@ -92,7 +92,7 @@ public class ToolbarStampTests
 
             Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
             Assert.False(host.Window.PasteButton.IsChecked);
-            Assert.False(host.Window.CloneButton.IsChecked);
+            Assert.False(host.Window.SelectionToolbar.CloneButton.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }
@@ -105,10 +105,10 @@ public class ToolbarStampTests
             using var host = new MainWindowHost( );
             ActivateClone(host);
 
-            ToolDriver.Toggle(host.Window.CloneButton, false);
+            ToolDriver.Toggle(host.Window.SelectionToolbar.CloneButton, false);
 
             Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
-            Assert.False(host.Window.CloneButton.IsChecked);
+            Assert.False(host.Window.SelectionToolbar.CloneButton.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }
@@ -124,7 +124,7 @@ public class ToolbarStampTests
             ToolDriver.Esc(host.Window);
 
             Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
-            Assert.False(host.Window.CloneButton.IsChecked);
+            Assert.False(host.Window.SelectionToolbar.CloneButton.IsChecked);
             Assert.False(host.Window.PasteButton.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
@@ -140,7 +140,7 @@ public class ToolbarStampTests
             var canvas = host.Canvas;
             canvas.Strokes.Add(TestStrokes.MakeStroke( ));
             TestSelection.ForceSelection(canvas, canvas.Strokes);
-            ToolDriver.Toggle(host.Window.CloneButton, true);
+            ToolDriver.Toggle(host.Window.SelectionToolbar.CloneButton, true);
             Assert.Equal(StampAction.Clone, canvas.DrawingAttributes.Stamp);
 
             ToolDriver.Click(host.FindButtonByTag("\uF33B"));
@@ -164,7 +164,7 @@ public class ToolbarStampTests
             EnterTool(host, target, highlighter);
 
             Assert.Equal(StampAction.None, host.Canvas.DrawingAttributes.Stamp);
-            Assert.False(host.Window.CloneButton.IsChecked);
+            Assert.False(host.Window.SelectionToolbar.CloneButton.IsChecked);
             Assert.Equal(target, host.Canvas.DrawingAttributes.Mode);
             ToolbarAssertions.AssertConsistent(host);
         });
@@ -217,7 +217,7 @@ public class ToolbarStampTests
         var canvas = host.Canvas;
         canvas.Strokes.Add(TestStrokes.MakeStroke( ));
         TestSelection.ForceSelection(canvas, canvas.Strokes);
-        ToolDriver.Toggle(host.Window.CloneButton, true);
+        ToolDriver.Toggle(host.Window.SelectionToolbar.CloneButton, true);
         Assert.Equal(StampAction.Clone, canvas.DrawingAttributes.Stamp);
     }
 

@@ -1,9 +1,7 @@
 using System;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 
 using InkCanvasNext;
 
@@ -23,34 +21,13 @@ public partial class AnnotationBar
 
         HighlighterToggle.IsChecked = active && tool.IsHighlighter;
         LaserPenToggle.IsChecked = active && tool.Laser;
-        CloneButton.IsChecked = active && tool.Stamp == StampAction.Clone;
         PasteButton.IsChecked = active && tool.Stamp == StampAction.Paste;
         EraseAreaRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.EraseArea;
         EraseStrokeRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.EraseStroke;
         SelectRadio.IsChecked = active && tool.Mode == InkCanvasNextMode.Select;
 
-        foreach (var radio in ColorRow.Children.OfType<RadioButton>( ).Where(r => r.GroupName == ToolValue.ColorGroup))
-        {
-            radio.IsChecked = active && tool.IsPen && ToolValue.Matches(radio, tool.Color);
-        }
-
         ThicknessSlider.Value = tool.Thickness;
         ThicknessSlider.Selected = active && tool.IsPen;
-
-        RenderSelectionStyle( );
-    }
-
-    // 粗细由滑动条标出；颜色由 SelectionColorBar 自行渲染
-    private void RenderSelectionStyle( )
-    {
-        var thickness = Tools.SelectedThickness;
-
-        if (thickness is { } width)
-        {
-            SelectionThicknessSlider.Value = width;
-        }
-
-        SelectionThicknessSlider.Selected = !cursorMode && thickness is not null;
     }
 
     private void HighlighterBoxClicked(object o, RoutedEventArgs e)
@@ -61,21 +38,6 @@ public partial class AnnotationBar
     private void LaserPenClick(object o, RoutedEventArgs e)
     {
         Tools.Laser = LaserPenToggle.IsChecked == true;
-    }
-
-    private void CloneClick(object o, RoutedEventArgs e)
-    {
-        Tools.SetStamp(StampAction.Clone, CloneButton.IsChecked == true);
-    }
-
-    private void ColorRadioChecked(object o, RoutedEventArgs e)
-    {
-        if (o is not RadioButton { Background: SolidColorBrush brush })
-        {
-            return;
-        }
-
-        Tools.SetColor(brush.Color);
     }
 
     private void EraseAll(object o, RoutedEventArgs e)
@@ -110,22 +72,5 @@ public partial class AnnotationBar
         {
             ApplyCursorMode(false);
         }
-    }
-
-    private void SelectionStyleToggleClick(object o, RoutedEventArgs e)
-    {
-        var expanded = SelectionStyleToggle.IsChecked == true;
-        SelectionStyleToggle.Tag = expanded ? "\uF2A4" : "\uF2B7";
-        SelectionStyleRow.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-
-        // 尺寸参与定位：显隐后按新尺寸重新测量并贴合选区
-        selectionBorderSize = null;
-        RenderSelectionStyle( );
-        UpdateSelectionBorderPosition( );
-    }
-
-    private void SelectionThicknessValueChanged(object o, EventArgs e)
-    {
-        Tools.SetSelectedThickness(SelectionThicknessSlider.Value);
     }
 }

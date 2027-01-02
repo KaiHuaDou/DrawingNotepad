@@ -1,0 +1,62 @@
+<UserControl x:Class="LightBoard.SelectionToolBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LightBoard"
+             HorizontalAlignment="Left"
+             VerticalAlignment="Top"
+             Visibility="Collapsed">
+    <Border x:Name="SelectionBorder" Style="{StaticResource ContainerStyle}">
+        <StackPanel Orientation="Vertical">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="CopyButton"
+                        Style="{StaticResource ButtonStyle}"
+                        Content="复制" Tag="&#xF32C;" />
+                <Button x:Name="CutButton"
+                        Style="{StaticResource ButtonStyle}"
+                        Content="剪切" Tag="&#xF33B;" />
+                <Button x:Name="DeleteButton"
+                        Style="{StaticResource ButtonStyle}"
+                        Content="删除" Tag="&#xF34D;" />
+                <ToggleButton x:Name="CloneButton"
+                              Style="{StaticResource ToggleStyle}"
+                              Click="CloneClick" Content="克隆" Tag="&#xE420;" />
+                <Border Width="52" />
+                <Button x:Name="RotateClockwiseButton"
+                        Style="{StaticResource ButtonStyle}"
+                        Content="右转" Tag="&#xF186;" ToolTip="顺时针旋转 90°" />
+                <Button x:Name="RotateCounterClockwiseButton"
+                        Style="{StaticResource ButtonStyle}"
+                        Content="左转" RenderTransformOrigin="0.5,0.5" Tag="&#xF186;"
+                        ToolTip="逆时针旋转 90°">
+                    <Button.RenderTransform>
+                        <ScaleTransform ScaleX="-1" ScaleY="1" />
+                    </Button.RenderTransform>
+                </Button>
+                <Button x:Name="FlipHorizontalButton"
+                        Style="{StaticResource ButtonStyle}"
+                        Content="横翻" Tag="&#xE62D;" ToolTip="水平翻转" />
+                <Button x:Name="FlipVerticalButton"
+                        Style="{StaticResource ButtonStyle}"
+                        Content="竖翻" RenderTransformOrigin="0.5,0.5" Tag="&#xE633;"
+                        ToolTip="垂直翻转">
+                    <Button.RenderTransform>
+                        <RotateTransform Angle="-90" />
+                    </Button.RenderTransform>
+                </Button>
+                <Border Width="52" />
+                <ToggleButton x:Name="SelectionStyleToggle"
+                              Style="{StaticResource ChevronToggleStyle}"
+                              Click="SelectionStyleToggleClick" Tag="&#xF2B7;" />
+            </StackPanel>
+            <StackPanel x:Name="SelectionStyleRow" Visibility="Collapsed" Orientation="Horizontal">
+                <Border Width="3" />
+                <local:ColorBar x:Name="SelectionColorBar" Selection="True" />
+                <Border Width="3" />
+                <local:ThicknessSlider x:Name="SelectionThicknessSlider"
+                                       Width="240"
+                                       Selected="False" Step="1" ValueChanged="SelectionThicknessValueChanged"
+                                       Maximum="24" Minimum="1" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

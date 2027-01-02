@@ -255,7 +255,7 @@ public class ToolbarShapeTests
             var canvas = host.Canvas;
             canvas.Strokes.Add(TestStrokes.MakeStroke( ));
             TestSelection.ForceSelection(canvas, canvas.Strokes);
-            ToolDriver.Toggle(host.Window.CloneButton, true);
+            ToolDriver.Toggle(host.Window.SelectionToolbar.CloneButton, true);
             Assert.Equal(StampAction.Clone, canvas.DrawingAttributes.Stamp);
 
             ToolDriver.ClickRadio(host, host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle));
@@ -263,7 +263,7 @@ public class ToolbarShapeTests
             Assert.Equal(InkCanvasNextMode.Shape, canvas.DrawingAttributes.Mode);
             Assert.Equal(ShapeKind.Rectangle, canvas.DrawingAttributes.ShapeKind);
             Assert.Equal(StampAction.None, canvas.DrawingAttributes.Stamp);
-            Assert.False(host.Window.CloneButton.IsChecked);
+            Assert.False(host.Window.SelectionToolbar.CloneButton.IsChecked);
             ToolbarAssertions.AssertConsistent(host);
         });
     }

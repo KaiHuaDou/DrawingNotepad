@@ -72,19 +72,13 @@ public partial class MainWindow
     private void MatchPenToUnderlay(Underlay underlay)
     {
         var light = underlay == Underlay.White;
-        var clash = light ? ColorOf(DefaultColorRadio) : ColorOf(BlackColorRadio);
-        var contrast = light ? ColorOf(BlackColorRadio) : ColorOf(DefaultColorRadio);
+        var clash = light ? ColorPalette.White : ColorPalette.Black;
+        var contrast = light ? ColorPalette.Black : ColorPalette.White;
 
         if (Tools.Color == clash)
         {
             Tools.SetColor(contrast);
         }
-    }
-
-    // 色块的 Background 就是笔色来源，这里不另写一份色值
-    private static Color ColorOf(RadioButton radio)
-    {
-        return ((SolidColorBrush) radio.Background).Color;
     }
 
     private void UnderlayRadioClick(object o, RoutedEventArgs e)

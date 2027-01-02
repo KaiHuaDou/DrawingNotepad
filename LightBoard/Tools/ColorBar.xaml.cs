@@ -8,13 +8,13 @@ using System.Windows.Media;
 namespace LightBoard;
 
 /// <summary>
-/// 选区颜色条：颜色取自 <see cref="ColorPalette"/>，点击改写选中笔画颜色
+/// 颜色条：色块取自 <see cref="ColorPalette"/>，<see cref="Selection"/> 决定改写选中笔画还是画笔
 /// </summary>
-public partial class SelectionColorBar : UserControl
+public partial class ColorBar : UserControl
 {
     private readonly List<RadioButton> swatches = [];
 
-    public SelectionColorBar( )
+    public ColorBar( )
     {
         InitializeComponent( );
         BuildSwatches( );
@@ -56,7 +56,33 @@ public partial class SelectionColorBar : UserControl
         }
     } = true;
 
+    /// <summary>
+    /// 点击色块是否作用于选中笔画；false 时作用于画笔
+    /// </summary>
+    public bool Selection
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            foreach (var radio in swatches)
+            {
+                radio.GroupName = GroupName;
+            }
+
+            Render( );
+        }
+    }
+
     public IReadOnlyList<RadioButton> Swatches => swatches;
+
+    // 画笔与选区各成一组，互不影响勾选
+    private string GroupName => Selection ? ToolValue.SelectionColorGroup : ToolValue.ColorGroup;
 
     /// <summary>
     /// 按颜色取色块
@@ -78,7 +104,7 @@ public partial class SelectionColorBar : UserControl
                 Style = (Style) FindResource("ColorRadioStyle"),
                 Background = brush,
                 Foreground = ColorPalette.CheckBrush(color),
-                GroupName = ToolValue.SelectionColorGroup
+                GroupName = GroupName
             };
 
             radio.Click += ColorClick;
@@ -89,9 +115,18 @@ public partial class SelectionColorBar : UserControl
 
     private void ColorClick(object o, RoutedEventArgs e)
     {
-        if (Tools is not null && o is RadioButton { Background: SolidColorBrush brush })
+        if (Tools is not { } tools || o is not RadioButton { Background: SolidColorBrush brush })
         {
-            Tools.SetSelectedColor(brush.Color);
+            return;
+        }
+
+        if (Selection)
+        {
+            tools.SetSelectedColor(brush.Color);
+        }
+        else
+        {
+            tools.SetColor(brush.Color);
         }
     }
 
@@ -102,7 +137,11 @@ public partial class SelectionColorBar : UserControl
 
     private void Render( )
     {
-        var color = Active ? Tools?.SelectedColor : null;
+        Color? color = null;
+        if (Active && Tools is { } tools)
+        {
+            color = Selection ? tools.SelectedColor : tools.IsPen ? tools.Color : null;
+        }
 
         foreach (var radio in swatches)
         {

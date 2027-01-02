@@ -42,8 +42,8 @@ public class BackgroundSwitchTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            var white = host.Window.DefaultColorRadio;
-            var black = host.Window.BlackColorRadio;
+            var white = host.Window.PenColorBar.RadioOf(ColorPalette.White)!;
+            var black = host.Window.PenColorBar.RadioOf(ColorPalette.Black)!;
             Assert.Equal(MainWindowHost.ColorOf(white), PenColor(host));
 
             ClickRadio(host, UnderlayRadio(host, "纯白"));
@@ -59,12 +59,14 @@ public class BackgroundSwitchTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            ToolDriver.ClickRadio(host, host.Window.BlackColorRadio);
-            Assert.Equal(MainWindowHost.ColorOf(host.Window.BlackColorRadio), PenColor(host));
+            var black = host.Window.PenColorBar.RadioOf(ColorPalette.Black)!;
+            var white = host.Window.PenColorBar.RadioOf(ColorPalette.White)!;
+            ToolDriver.ClickRadio(host, black);
+            Assert.Equal(MainWindowHost.ColorOf(black), PenColor(host));
 
             ClickRadio(host, UnderlayRadio(host, "纯黑"));
 
-            Assert.Equal(MainWindowHost.ColorOf(host.Window.DefaultColorRadio), PenColor(host));
+            Assert.Equal(MainWindowHost.ColorOf(white), PenColor(host));
             ToolbarAssertions.AssertConsistent(host);
         });
     }
@@ -75,9 +77,11 @@ public class BackgroundSwitchTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
+            var white = host.Window.PenColorBar.RadioOf(ColorPalette.White)!;
+            var black = host.Window.PenColorBar.RadioOf(ColorPalette.Black)!;
             var color = host.ColorRadios.First(r => r.IsChecked != true
-                && !ReferenceEquals(r, host.Window.DefaultColorRadio)
-                && !ReferenceEquals(r, host.Window.BlackColorRadio));
+                && !ReferenceEquals(r, white)
+                && !ReferenceEquals(r, black));
             ToolDriver.ClickRadio(host, color);
 
             ClickRadio(host, UnderlayRadio(host, "纯白"));

@@ -11,10 +11,14 @@ internal static class ColorPalette
     private static readonly SolidColorBrush DarkCheck = MakeBrush(0xDD, 0x11, 0x11, 0x11);
     private static readonly SolidColorBrush LightCheck = MakeBrush(0xDD, 0xEE, 0xEE, 0xEE);
 
+    internal static readonly Color Black = Color.FromRgb(0x1E, 0x1E, 0x1E);
+
+    internal static readonly Color White = Color.FromRgb(0xE6, 0xE6, 0xE6);
+
     internal static readonly Color[] All =
     [
-        Color.FromRgb(0x1E, 0x1E, 0x1E),
-        Color.FromRgb(0xE6, 0xE6, 0xE6),
+        Black,
+        White,
         Color.FromRgb(0xFF, 0x43, 0x45),
         Color.FromRgb(0xF9, 0x97, 0x39),
         Color.FromRgb(0xEC, 0xD2, 0x01),

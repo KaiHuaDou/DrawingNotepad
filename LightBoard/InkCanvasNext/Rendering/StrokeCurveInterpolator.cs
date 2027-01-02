@@ -7,6 +7,8 @@ namespace InkCanvasNext;
 
 internal readonly record struct TimedSample(Point Position, float Pressure, double TimeMs);
 
+internal readonly record struct CurvePoint(StylusPoint Point, bool FromInput);
+
 /// <summary>
 /// 未封口笔画插值器：按固定时间步长对 Hermite 曲线求值，已输出点固定不变，节点切线跨段接力保持方向连续
 /// </summary>
@@ -25,7 +27,7 @@ internal sealed class StrokeCurveInterpolator
     private bool hasLastTime;
     private bool finished;
 
-    internal void AddBatch(IReadOnlyList<StylusPoint> batch, double eventTimeMs, List<StylusPoint> output)
+    internal void AddBatch(IReadOnlyList<StylusPoint> batch, double eventTimeMs, List<CurvePoint> output)
     {
         if (finished || batch.Count == 0)
         {
@@ -50,7 +52,7 @@ internal sealed class StrokeCurveInterpolator
     /// <summary>
     /// 取出尚未封口的末段预览点，末点为最新真实点，不改动内部缓冲
     /// </summary>
-    internal void GetPreview(List<StylusPoint> output)
+    internal void GetPreview(List<CurvePoint> output)
     {
         output.Clear( );
         if (finished || pending.Count < 2)
@@ -67,7 +69,7 @@ internal sealed class StrokeCurveInterpolator
     /// <summary>
     /// 收笔时把剩余未封口段按真实终点封口，保证终点与最后输入的真实点一致
     /// </summary>
-    internal void Finish(List<StylusPoint> output)
+    internal void Finish(List<CurvePoint> output)
     {
         if (finished)
         {
@@ -91,7 +93,7 @@ internal sealed class StrokeCurveInterpolator
         TimedSample end,
         Vector startVelocity,
         Vector endVelocity,
-        List<StylusPoint> output,
+        List<CurvePoint> output,
         bool includeEndPoint)
     {
         var dtMs = end.TimeMs - start.TimeMs;
@@ -99,7 +101,7 @@ internal sealed class StrokeCurveInterpolator
         {
             if (includeEndPoint)
             {
-                output.Add(new StylusPoint(end.Position.X, end.Position.Y, end.Pressure));
+                output.Add(new CurvePoint(new StylusPoint(end.Position.X, end.Position.Y, end.Pressure), FromInput: true));
             }
 
             return;
@@ -123,12 +125,12 @@ internal sealed class StrokeCurveInterpolator
             var y = h00 * start.Position.Y + h10 * c0.Y + h01 * end.Position.Y + h11 * c1.Y;
             if (i == steps && includeEndPoint)
             {
-                output.Add(new StylusPoint(end.Position.X, end.Position.Y, end.Pressure));
+                output.Add(new CurvePoint(new StylusPoint(end.Position.X, end.Position.Y, end.Pressure), FromInput: true));
                 continue;
             }
 
             var pressure = start.Pressure + (end.Pressure - start.Pressure) * (float)s;
-            output.Add(new StylusPoint(x, y, pressure));
+            output.Add(new CurvePoint(new StylusPoint(x, y, pressure), FromInput: false));
         }
     }
 
@@ -145,7 +147,7 @@ internal sealed class StrokeCurveInterpolator
         return length > limit && length > 1e-9 ? offset * (limit / length) : offset;
     }
 
-    private void AddSample(TimedSample sample, List<StylusPoint> output)
+    private void AddSample(TimedSample sample, List<CurvePoint> output)
     {
         if (pending.Count > 0
             && (sample.Position - pending[^1].Position).LengthSquared <= TouchSamples.SamePointDistance2)
@@ -156,7 +158,7 @@ internal sealed class StrokeCurveInterpolator
         pending.Add(sample);
         if (pending.Count == 1)
         {
-            output.Add(new StylusPoint(sample.Position.X, sample.Position.Y, sample.Pressure));
+            output.Add(new CurvePoint(new StylusPoint(sample.Position.X, sample.Position.Y, sample.Pressure), FromInput: true));
             return;
         }
 
@@ -172,7 +174,7 @@ internal sealed class StrokeCurveInterpolator
         }
     }
 
-    private void SealNext(List<StylusPoint> output)
+    private void SealNext(List<CurvePoint> output)
     {
         var start = pending[0];
         var middle = pending[1];

@@ -37,6 +37,30 @@ public class StrokeVisualTests
         };
     }
 
+    private static StrokeVisual CreateSmoothing(DrawingAttributes attributes)
+    {
+        return new StrokeVisual(attributes, new StylusPoint(Start.X, Start.Y, 0.5f), null, curveSmoothing: true);
+    }
+
+    private static StylusPoint[] CurveSamples( )
+    {
+        return
+        [
+            new StylusPoint(Start.X, Start.Y, 0.5f),
+            new StylusPoint(Start.X + 60, Start.Y + 10, 0.5f),
+            new StylusPoint(Start.X + 120, Start.Y + 40, 0.5f),
+            new StylusPoint(Start.X + 180, Start.Y + 30, 0.5f)
+        ];
+    }
+
+    private static void FeedSamples(StrokeVisual visual, StylusPoint[] samples)
+    {
+        for (var i = 0; i < samples.Length; i++)
+        {
+            visual.AppendSamples([samples[i]], i * 32);
+        }
+    }
+
     [Fact]
     public void AddRedrawCleanup_TracksPoints( )
     {
@@ -206,6 +230,147 @@ public class StrokeVisualTests
             visual.Add(new StylusPoint(500, 100));
             visual.Redraw( );
             Assert.Equal(3, VisualTreeHelper.GetChildrenCount(root));
+
+            visual.Cleanup( );
+        });
+    }
+
+    [Fact]
+    public void BuildStroke_SmoothingWithFitToCurve_KeepsOnlyInputPoints( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var attributes = Pen( );
+            attributes.FitToCurve = true;
+            var samples = CurveSamples( );
+            var visual = CreateSmoothing(attributes);
+
+            FeedSamples(visual, samples);
+            var stroke = visual.BuildStroke( );
+
+            Assert.NotNull(stroke);
+            Assert.Equal(samples.Length, stroke.StylusPoints.Count);
+            for (var i = 0; i < samples.Length; i++)
+            {
+                Assert.Equal(samples[i].X, stroke.StylusPoints[i].X, 5);
+                Assert.Equal(samples[i].Y, stroke.StylusPoints[i].Y, 5);
+            }
+
+            visual.Cleanup( );
+        });
+    }
+
+    [Fact]
+    public void BuildStroke_SmoothingWithoutFitToCurve_KeepsInterpolatedPoints( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var attributes = Pen( );
+            attributes.FitToCurve = false;
+            var samples = CurveSamples( );
+            var visual = CreateSmoothing(attributes);
+
+            FeedSamples(visual, samples);
+            var stroke = visual.BuildStroke( );
+
+            Assert.NotNull(stroke);
+            Assert.True(stroke.StylusPoints.Count > samples.Length);
+            Assert.Equal(samples[^1].X, stroke.StylusPoints[^1].X, 5);
+            Assert.Equal(samples[^1].Y, stroke.StylusPoints[^1].Y, 5);
+
+            visual.Cleanup( );
+        });
+    }
+
+    [Fact]
+    public void BuildStroke_SmoothingWithFitToCurve_SkipsDuplicateSamples( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var attributes = Pen( );
+            attributes.FitToCurve = true;
+            var visual = CreateSmoothing(attributes);
+            StylusPoint[] samples =
+            [
+                new StylusPoint(Start.X, Start.Y, 0.5f),
+                new StylusPoint(Start.X + 40, Start.Y, 0.5f),
+                new StylusPoint(Start.X + 40, Start.Y, 0.5f),
+                new StylusPoint(Start.X + 80, Start.Y, 0.5f)
+            ];
+
+            FeedSamples(visual, samples);
+            var stroke = visual.BuildStroke( );
+
+            Assert.NotNull(stroke);
+            Assert.Equal(3, stroke.StylusPoints.Count);
+            Assert.Equal(Start.X, stroke.StylusPoints[0].X, 5);
+            Assert.Equal(Start.X + 40, stroke.StylusPoints[1].X, 5);
+            Assert.Equal(Start.X + 80, stroke.StylusPoints[2].X, 5);
+
+            visual.Cleanup( );
+        });
+    }
+
+    [Fact]
+    public void BuildStroke_SmoothingWithFitToCurve_SingleSampleKeepsEndPoint( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var attributes = Pen( );
+            attributes.FitToCurve = true;
+            var visual = CreateSmoothing(attributes);
+
+            visual.AppendSamples([new StylusPoint(Start.X + 30, Start.Y + 10, 0.5f)], 0);
+            var stroke = visual.BuildStroke( );
+
+            Assert.NotNull(stroke);
+            Assert.Equal(2, stroke.StylusPoints.Count);
+            Assert.Equal(Start.X + 30, stroke.StylusPoints[1].X, 5);
+            Assert.Equal(Start.Y + 10, stroke.StylusPoints[1].Y, 5);
+
+            visual.Cleanup( );
+        });
+    }
+
+    [Fact]
+    public void BuildStroke_SmoothingWithFitToCurve_TwoSamplesKeepEndPoint( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var attributes = Pen( );
+            attributes.FitToCurve = true;
+            var visual = CreateSmoothing(attributes);
+
+            visual.AppendSamples([new StylusPoint(Start.X, Start.Y, 0.5f)], 0);
+            visual.AppendSamples([new StylusPoint(Start.X + 60, Start.Y + 20, 0.5f)], 32);
+            var stroke = visual.BuildStroke( );
+
+            Assert.NotNull(stroke);
+            Assert.Equal(2, stroke.StylusPoints.Count);
+            Assert.Equal(Start.X + 60, stroke.StylusPoints[1].X, 5);
+            Assert.Equal(Start.Y + 20, stroke.StylusPoints[1].Y, 5);
+
+            visual.Cleanup( );
+        });
+    }
+
+    [Fact]
+    public void BuildStroke_NoSmoothingWithFitToCurve_KeepsAllPoints( )
+    {
+        StaTest.Run(( ) =>
+        {
+            var attributes = Pen( );
+            attributes.FitToCurve = true;
+            var visual = Create(attributes);
+            for (var i = 1; i < 40; i++)
+            {
+                visual.Add(new StylusPoint(Start.X + i * 5, Start.Y));
+            }
+
+            var stroke = visual.BuildStroke( );
+
+            Assert.NotNull(stroke);
+            Assert.Equal(40, stroke.StylusPoints.Count);
 
             visual.Cleanup( );
         });

@@ -84,12 +84,7 @@ public sealed partial class AnnotationBar : Window
         };
         RootGrid.Children.Insert(0, Ink);
 
-        Ink.SelectionChanged += CanvasNextSelectionChanged;
-        Ink.StrokesChanged += CanvasNextStrokesChanged;
-        Ink.ViewOrSelectionChanged += (_, _) => UpdateSelectionBorderPosition( );
         Ink.SizeChanged += (_, _) => SyncCanvasSize( );
-
-        SelectionBorder.RenderTransform = selectionBorderOffset;
 
         InitializeCommands( );
         ApplyToolbarScale( );
@@ -106,7 +101,8 @@ public sealed partial class AnnotationBar : Window
         Tools.Changed += (_, _) => RenderTools( );
         Tools.FitToCurve = SettingsStore.Current.EffectiveFitToCurve;
         ShapeBar.Tools = Tools;
-        SelectionColorBar.Tools = Tools;
+        PenColorBar.Tools = Tools;
+        SelectionToolbar.Tools = Tools;
         RenderTools( );
 
         Loaded += (_, _) =>
@@ -234,9 +230,10 @@ public sealed partial class AnnotationBar : Window
         cursorMode = cursor;
         PassThroughToggle.IsChecked = cursor;
         ShapeBar.Active = !cursor;
-        SelectionColorBar.Active = !cursor;
-        UpdateSelectionBorderVisibility( );
+        PenColorBar.Active = !cursor;
+        SelectionToolbar.Active = !cursor;
         RenderTools( );
+        ApplyBarState( );
 
         // 构造期还没有句柄，布局完成后由 LayoutUpdated 补写
         if (!IsLoaded)
@@ -286,14 +283,20 @@ public sealed partial class AnnotationBar : Window
         Ink.ResetTouchState( );
     }
 
-    // 穿透时点工具条上任意控件都回到批注；穿透开关自己除外。
+    // 穿透时点工具条上任意控件都回到批注；穿透开关、清屏、撤销、重做不改变穿透。
     // 挂在点击之后：控件先算出自己的新状态，再按它重画勾选
     private void ToolRowClick(object o, RoutedEventArgs e)
     {
-        if (cursorMode && !ReferenceEquals(e.Source, PassThroughToggle))
+        if (!cursorMode
+            || ReferenceEquals(e.Source, PassThroughToggle)
+            || ReferenceEquals(e.Source, EraseAllButton)
+            || ReferenceEquals(e.Source, UndoButton)
+            || ReferenceEquals(e.Source, RedoButton))
         {
-            ApplyCursorMode(false);
+            return;
         }
+
+        ApplyCursorMode(false);
     }
 
     private void PrevClick(object o, RoutedEventArgs e)

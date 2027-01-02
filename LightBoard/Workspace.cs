@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 
 using LightBoard.External;
 
@@ -24,22 +25,29 @@ internal static partial class Workspace
 
     private static IntPtr PanelHandle => panel is null ? IntPtr.Zero : new WindowInteropHelper(panel).Handle;
 
-    internal static void Start( )
+    internal static void Start(string[] args)
     {
         panel = new SidePanel( );
         panel.Show( );
         PresentationAnnotation.SetEnabled(true);
 
-        switch (SettingsStore.Current.EffectiveStartupSurface)
+        if (FileArgument(args) is { } file)
         {
-            case StartupSurface.Screen:
-                ScreenEnabled = true;
-                break;
-            case StartupSurface.Panel:
-                break;
-            default:
-                ShowBoard( );
-                break;
+            OpenBoardFile(file);
+        }
+        else
+        {
+            switch (SettingsStore.Current.EffectiveStartupSurface)
+            {
+                case StartupSurface.Screen:
+                    ScreenEnabled = true;
+                    break;
+                case StartupSurface.Panel:
+                    break;
+                default:
+                    ShowBoard( );
+                    break;
+            }
         }
 
         NotifyChanged( );
@@ -105,11 +113,28 @@ internal static partial class Workspace
             return;
         }
 
-        ShowBoard( );
-        if (args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]))
+        if (FileArgument(args) is { } file)
         {
-            board?.RequestOpenFile(args[0]);
+            OpenBoardFile(file);
         }
+        else
+        {
+            ShowBoard( );
+        }
+    }
+
+    // 延后到首帧之后，避免读盘与背景注册压在启动阶段
+    private static void OpenBoardFile(string file)
+    {
+        ShowBoard( );
+        Application.Current.Dispatcher.InvokeAsync(
+            ( ) => board?.RequestOpenFile(file),
+            DispatcherPriority.Background);
+    }
+
+    private static string? FileArgument(string[] args)
+    {
+        return args.Length > 0 && !string.IsNullOrWhiteSpace(args[0]) ? args[0] : null;
     }
 
     private static void EnsureBoard( )

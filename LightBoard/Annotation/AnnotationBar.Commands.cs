@@ -1,0 +1,48 @@
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+
+using InkCanvasNext;
+
+namespace LightBoard;
+
+// 批注栏快捷键与撤销重做绑定
+public partial class AnnotationBar
+{
+    // 快捷键挂在窗口上并指向画布：键盘输入不依赖画布是否拿到焦点
+    private void InitializeCommands( )
+    {
+        AddKeyBinding(InkCanvasNextCommands.Undo, Key.Z, ModifierKeys.Control);
+        AddKeyBinding(InkCanvasNextCommands.Redo, Key.Y, ModifierKeys.Control);
+        AddKeyBinding(InkCanvasNextCommands.Redo, Key.Z, ModifierKeys.Control | ModifierKeys.Shift);
+        AddKeyBinding(InkCanvasNextCommands.Delete, Key.Delete, ModifierKeys.None);
+        AddKeyBinding(InkCanvasNextCommands.Copy, Key.C, ModifierKeys.Control);
+        AddKeyBinding(InkCanvasNextCommands.Cut, Key.X, ModifierKeys.Control);
+        AddKeyBinding(InkCanvasNextCommands.Paste, Key.V, ModifierKeys.Control);
+        AddKeyBinding(InkCanvasNextCommands.SelectAll, Key.A, ModifierKeys.Control);
+        AddKeyBinding(InkCanvasNextCommands.NudgeLeft, Key.Left, ModifierKeys.None);
+        AddKeyBinding(InkCanvasNextCommands.NudgeLeft, Key.Left, ModifierKeys.Shift);
+        AddKeyBinding(InkCanvasNextCommands.NudgeRight, Key.Right, ModifierKeys.None);
+        AddKeyBinding(InkCanvasNextCommands.NudgeRight, Key.Right, ModifierKeys.Shift);
+        AddKeyBinding(InkCanvasNextCommands.NudgeUp, Key.Up, ModifierKeys.None);
+        AddKeyBinding(InkCanvasNextCommands.NudgeUp, Key.Up, ModifierKeys.Shift);
+        AddKeyBinding(InkCanvasNextCommands.NudgeDown, Key.Down, ModifierKeys.None);
+        AddKeyBinding(InkCanvasNextCommands.NudgeDown, Key.Down, ModifierKeys.Shift);
+        AddKeyBinding(InkCanvasNextCommands.Duplicate, Key.D, ModifierKeys.Control);
+
+        BindCommand(UndoButton, InkCanvasNextCommands.Undo);
+        BindCommand(RedoButton, InkCanvasNextCommands.Redo);
+    }
+
+    private void AddKeyBinding(RoutedCommand command, Key key, ModifierKeys modifiers)
+    {
+        InputBindings.Add(new KeyBinding(command, key, modifiers) { CommandTarget = Ink });
+    }
+
+    // 工具栏按钮与画布不在同一条路由上，不指定目标就找不到画布的命令绑定
+    private void BindCommand(ButtonBase button, RoutedCommand command)
+    {
+        // 先给目标再给命令：命令赋值时就会查一次 CanExecute，此时目标必须已就位
+        button.CommandTarget = Ink;
+        button.Command = command;
+    }
+}

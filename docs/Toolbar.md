@@ -20,7 +20,7 @@
 | `Mode`、`ShapeKind` 或 `Stamp` 枚举值未定义 | 分别取 `Ink`、`Line`、`None` |
 | `Mode ∉ { Ink, Select }` | `Stamp = None` |
 
-宿主保存普通笔预设 `pen`（`ToolSession.pen`）与初始笔触属性。颜色与粗细的候选值写在 XAML 的 `ToolValue` 附加属性或色块 `Background` 上，宿主不保存单选控件。高亮预设由 `pen` 派生：
+宿主保存普通笔预设 `pen`（`ToolSession.pen`）与初始笔触属性。颜色候选值来自 `ColorPalette`，由 `ColorBar` 生成色块，粗细由滑动条提供，宿主不保存单选控件。高亮预设由 `pen` 派生：
 
 ```csharp
 private static DrawingAttributes CreateHighlighter(DrawingAttributes source)
@@ -86,7 +86,7 @@ stateDiagram-v2
 
 | ID | 触发 | 前置 | 状态写入 |
 | --- | --- | --- | --- |
-| A1 | 颜色单选 `Click` | 发送者 `Background` 是 `SolidColorBrush`，否则不处理 | 按 §5 |
+| A1 | 颜色色块 `Click` | `ColorBar` 色块的 `Background` 是 `SolidColorBrush`，否则不处理 | 按 §5；`ColorBar.Selection = true` 时操作选区颜色 |
 | A2 | 粗细单选 `Click` | 发送者是 `RadioButton`，否则不处理 | 按 §5 |
 | A3 | 模式单选 `Click` | 发送者是 `RadioButton` | 工具按钮：`DrawingAttributes = DrawingAttributes with { Mode = prev == X ? Ink : X, Stamp = None, DrawingAttributes = pen }`；形状按钮见 §7 |
 | A4 | 荧光笔 `ToggleButton` `Click` | — | 勾选：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = CreateHighlighter(pen), Mode = Ink, Stamp = None }`；取消：`DrawingAttributes = DrawingAttributes with { DrawingAttributes = pen, Mode = Ink, Stamp = None }` |
@@ -117,7 +117,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 
 ## 5. 颜色与粗细的效果
 
-颜色与粗细经 `ToolSession.SetColor` / `SetThickness` 写 `pen` 与 `DrawingAttributes`；`RadioButton` 的 `Background` 与 `ToolValue.Thickness` 只作取值来源，勾选由宿主按 §6 写回。
+颜色与粗细经 `ToolSession.SetColor` / `SetThickness` 写 `pen` 与 `DrawingAttributes`；`ColorBar` 色块的 `Background` 与 `ToolValue.Thickness` 只作取值来源，勾选由 `ColorBar` 与宿主按 §6 写回。
 
 | 当前 | `Mode` | `Stamp` | 笔触属性 |
 | --- | --- | --- | --- |
@@ -209,7 +209,7 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 | `DrawingAttributesNext`、`DrawingAttributes` 依赖属性、`CoerceDrawingAttributes`、`Normalize` | `LightBoard/InkCanvasNext/DrawingAttributesNext.cs` |
 | 内层笔触属性的观察 | `LightBoard/InkCanvasNext/TaperInkCanvas.cs`：`ObserveDefaultDrawingAttributes` |
 | 状态机的工具快照 | `LightBoard/InkCanvasNext/States.cs`：`Snapshot` |
-| A1 | `LightBoard/Tools/MainWindow.Tools.cs`：`ColorRadioChecked`；行为在 `LightBoard/Tools/ToolSession.cs`：`SetColor` |
+| A1 | `LightBoard/Tools/ColorBar.xaml.cs`：`ColorClick`；行为在 `LightBoard/Tools/ToolSession.cs`：`SetColor`、`SetSelectedColor` |
 | A2 | 同上：`ThicknessRadioClick`；行为在 `ToolSession.SetThickness` |
 | A3、工具值映射 | 工具按钮：`ModeRadioChecked`；值取 `LightBoard/Tools/ToolValue.cs` 的 `Mode` 附加属性；行为在 `LightBoard/Tools/ToolSession.cs`：`SetMode`。形状按钮在 `LightBoard/Tools/ShapeToolBar.xaml.cs`：`ShapeRadioClick`，写 `Shape` 或 `PinShape` |
 | A4 | `LightBoard/Tools/MainWindow.Tools.cs`：`HighlighterBoxClicked`；行为在 `ToolSession.SetHighlighter`、`CreateHighlighter` |

@@ -107,6 +107,6 @@ public partial class App : Application
         SettingsStore.Load( );
         RawInputBridge.Enabled = SettingsStore.Current.EffectiveRawInputEnabled;
         BoardRecovery.Start( );
-        Workspace.Start( );
+        Workspace.Start(e.Args);
     }
 }

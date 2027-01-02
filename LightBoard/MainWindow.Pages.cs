@@ -114,7 +114,7 @@ public partial class MainWindow
         PagePreviewsBox.SelectedIndex = target;
         ScrollCurrentPageIntoView( );
 
-        SelectionBorder.Visibility = Visibility.Collapsed;
+        SelectionToolbar.Visibility = Visibility.Collapsed;
 
         CanvasNext.ResetTouchState( );
 
