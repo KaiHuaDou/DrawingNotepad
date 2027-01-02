@@ -83,14 +83,15 @@ public partial class InkCanvasNext
             return;
         }
 
-        // 触摸手势进行中不接受鼠标序列；单指针会话由合成触点进入状态机
-        if (HasSession || touches.Count > 0)
+        // 触摸手势进行中或已有触摸触点等待 Raw 上报时不接受鼠标序列
+        if (HasSession || touches.Count > 0 || rawOwnedNativeTouchIds.Count > 0)
         {
             e.Handled = true;
             return;
         }
 
         MousePointer.Down(position);
+        rawBridge?.BeginMouse(position);
         e.Handled = true;
         mouseCaptured = Mouse.LeftButton == MouseButtonState.Pressed && InkHost.CaptureMouse( );
 
@@ -103,7 +104,16 @@ public partial class InkCanvasNext
             return;
         }
 
-        MousePointer.Move(e.GetPosition(this));
+        var position = e.GetPosition(this);
+        if (rawBridge is not null)
+        {
+            rawBridge.MouseMove(position);
+        }
+        else
+        {
+            MousePointer.Move(position);
+        }
+
         e.Handled = true;
     }
 
@@ -120,7 +130,9 @@ public partial class InkCanvasNext
             return;
         }
 
-        MousePointer.Up(e.GetPosition(this));
+        var position = e.GetPosition(this);
+        rawBridge?.FlushMouse(position);
+        MousePointer.Up(position);
         arbiter.End(InputKind.Mouse);
         mouseCaptured = false;
 
@@ -142,6 +154,7 @@ public partial class InkCanvasNext
         mouseCaptured = false;
         arbiter.End(InputKind.Mouse);
 
+        rawBridge?.ResetMouse( );
         if (MousePointer.IsDown)
         {
             MousePointer.Reset( );

@@ -9,6 +9,10 @@ using InkCanvasNext;
 
 using LightBoard.External;
 
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.Controls;
+
 namespace LightBoard;
 
 public partial class MainWindow : Window
@@ -237,11 +241,30 @@ public partial class MainWindow : Window
         CanvasNext.ResetTouchState( );
     }
 
-    private void WindowSourceInitialized(object o, EventArgs e)
+    private unsafe void WindowSourceInitialized(object o, EventArgs e)
     {
         if (PresentationSource.FromVisual(this) is HwndSource source)
         {
             source.AddHook(WindowMessageHook);
+
+            // Pointer 栈下 Stylus.IsPressAndHoldEnabled 失效，触摸反馈点改由窗口反馈设置关闭
+            if (OperatingSystem.IsWindowsVersionAtLeast(8))
+            {
+                var off = 0;
+                var hwnd = (HWND) source.Handle;
+                PInvoke.SetWindowFeedbackSetting(
+                    hwnd,
+                    FEEDBACK_TYPE.FEEDBACK_TOUCH_CONTACTVISUALIZATION,
+                    0,
+                    (uint) sizeof(int),
+                    &off);
+                PInvoke.SetWindowFeedbackSetting(
+                    hwnd,
+                    FEEDBACK_TYPE.FEEDBACK_TOUCH_PRESSANDHOLD,
+                    0,
+                    (uint) sizeof(int),
+                    &off);
+            }
         }
     }
 

@@ -11,6 +11,7 @@ public partial class InkCanvasNext
 {
     private readonly OrderedDictionary<int, TouchContact> touches = [with(20)];
     private readonly Dictionary<int, Point> touchStarts = [];
+    private readonly HashSet<int> rawOwnedNativeTouchIds = [];
     private bool releasingCaptures;
 
     internal int ActiveTouchCount => touches.Count;
@@ -55,6 +56,7 @@ public partial class InkCanvasNext
             sessions.Clear( );
             touches.Clear( );
             touchStarts.Clear( );
+            rawOwnedNativeTouchIds.Clear( );
             RestoreAllLineEraseMarks( );
             ResetCoordination( );
             MousePointer.Reset( );
@@ -76,7 +78,8 @@ public partial class InkCanvasNext
 
     private void CanvasLostTouchCapture(object? o, TouchEventArgs e)
     {
-        if (releasingCaptures)
+        if (releasingCaptures
+            || (e.TouchDevice is not SyntheticTouchDevice && rawOwnedNativeTouchIds.Remove(e.TouchDevice.Id)))
         {
             return;
         }
@@ -94,6 +97,17 @@ public partial class InkCanvasNext
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void CanvasPreviewTouchDown(object? o, TouchEventArgs e)
     {
+        // 落在 Raw Input 接管区的新原生触点交由合成触点上报，并先记录占位以防鼠标或笔并发进入
+        if (e.TouchDevice is not SyntheticTouchDevice
+            && !touches.ContainsKey(e.TouchDevice.Id)
+            && rawBridge is { TouchActive: true }
+            && rawBridge.OwnsNativeTouch(e.GetTouchPoint(this).Position))
+        {
+            rawOwnedNativeTouchIds.Add(e.TouchDevice.Id);
+            e.Handled = true;
+            return;
+        }
+
         CancelEdgeScroll( );
         HidePenCursor( );
 
@@ -102,11 +116,12 @@ public partial class InkCanvasNext
         // 触点集合变化会换掉手势基线：先把合并中的位移按旧触点结清
         FlushSelectionFrame( );
 
-        // 先分类再仲裁：手掌落下前要提交在绘笔迹，其他触摸维持原有的 CancelLower 丢弃行为
-        var isPalm = e.TouchDevice is not SyntheticTouchDevice
+        // 鼠标与手写笔的合成触点不参与手掌分类与触摸仲裁；Raw Input 触摸与原生触摸同样参与
+        var isPointer = e.TouchDevice is SyntheticTouchDevice { IsTouch: false };
+        var isPalm = !isPointer
             && ShouldTreatAsPalm(touchPoint.Position, touchPoint.Size);
 
-        if (e.TouchDevice is not SyntheticTouchDevice)
+        if (!isPointer)
         {
             if (arbiter.TouchCount == 0)
             {
@@ -138,6 +153,12 @@ public partial class InkCanvasNext
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void CanvasPreviewTouchMove(object? o, TouchEventArgs e)
     {
+        if (rawOwnedNativeTouchIds.Contains(e.TouchDevice.Id))
+        {
+            e.Handled = true;
+            return;
+        }
+
         var touchPoint = e.GetTouchPoint(this);
         var id = e.TouchDevice.Id;
 
@@ -203,7 +224,21 @@ public partial class InkCanvasNext
             return;
         }
 
-        if (Laser.Append(e.TouchDevice.Id, e.GetTouchPoint(InkHost).Position))
+        var id = e.TouchDevice.Id;
+        var intermediates = e.GetIntermediateTouchPoints(InkHost);
+        if (intermediates.Count > 0)
+        {
+            var appended = false;
+            foreach (var point in intermediates)
+            {
+                appended |= Laser.Append(id, point.Position);
+            }
+
+            e.Handled = appended;
+            return;
+        }
+
+        if (Laser.Append(id, e.GetTouchPoint(InkHost).Position))
         {
             e.Handled = true;
         }
@@ -212,6 +247,12 @@ public partial class InkCanvasNext
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void CanvasPreviewTouchUp(object? o, TouchEventArgs e)
     {
+        if (rawOwnedNativeTouchIds.Remove(e.TouchDevice.Id))
+        {
+            e.Handled = true;
+            return;
+        }
+
         // 触点马上会被移除，合并中的位移要用抬起位置先结清
         FlushSelectionFrame( );
 
@@ -288,7 +329,9 @@ public partial class InkCanvasNext
 
     private void CanvasTouchLeave(object? o, TouchEventArgs e)
     {
-        if (releasingCaptures || e.TouchDevice.Captured == InkHost)
+        if (releasingCaptures
+            || e.TouchDevice.Captured == InkHost
+            || (e.TouchDevice is not SyntheticTouchDevice && rawOwnedNativeTouchIds.Remove(e.TouchDevice.Id)))
         {
             return;
         }

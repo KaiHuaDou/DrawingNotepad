@@ -12,6 +12,8 @@ namespace InkCanvasNext;
 /// </summary>
 public partial class InkCanvasNext : UserControl
 {
+    private RawInputBridge? rawBridge;
+
     private readonly SelectionController selection;
     private readonly SelectionVisual selectionVisual;
 
@@ -82,15 +84,44 @@ public partial class InkCanvasNext : UserControl
         edgeScrollTimer.Tick += EdgeScrollTick;
 
         Unloaded += InkCanvasNextUnloaded;
-        Loaded += (_, _) => HookPenCursorWindow( );
+        Loaded += InkCanvasNextLoaded;
+    }
+
+    private void InkCanvasNextLoaded(object o, RoutedEventArgs e)
+    {
+        HookPenCursorWindow( );
+        RawInputBridge.EnabledChanged += RawInputBridgeEnabledChanged;
+        SyncRawBridge( );
     }
 
     private void InkCanvasNextUnloaded(object o, RoutedEventArgs e)
     {
+        RawInputBridge.EnabledChanged -= RawInputBridgeEnabledChanged;
+        rawBridge?.Dispose( );
+        rawBridge = null;
         UnhookPenCursorWindow( );
         ResetTouchState( );
         Laser.Clear( );
         UnhookViewChangedFrame( );
+    }
+
+    private void RawInputBridgeEnabledChanged(object? o, EventArgs e)
+    {
+        SyncRawBridge( );
+    }
+
+    private void SyncRawBridge( )
+    {
+        rawBridge?.Dispose( );
+        rawBridge = null;
+        if (RawInputBridge.Enabled
+            && IsLoaded
+            && ActualWidth > 0
+            && ActualHeight > 0
+            && Window.GetWindow(this) is not null)
+        {
+            rawBridge = RawInputBridge.TryStart(this);
+        }
     }
 
     // 内层元素不写进 XAML：x:Class 与命名空间同名，XAML 编译器生成的元素类型引用在类内无法解析

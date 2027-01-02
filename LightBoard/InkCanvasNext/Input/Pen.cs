@@ -40,7 +40,7 @@ public partial class InkCanvasNext
             return;
         }
 
-        if (!arbiter.Accepts(InputKind.Stylus))
+        if (!arbiter.Accepts(InputKind.Stylus) || rawOwnedNativeTouchIds.Count > 0)
         {
             arbiter.Begin(InputKind.Stylus);
             e.Handled = true;

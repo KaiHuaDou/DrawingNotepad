@@ -3,6 +3,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 
+using InkCanvasNext;
+
 using Meziantou.Framework;
 
 using Windows.Win32;
@@ -22,6 +24,9 @@ public partial class App : Application
         [STAThread]
         public static void Main(string[] args)
         {
+            // Wisp 栈把多个触摸报文合成 30 Hz 事件，Pointer 栈按触摸屏报点节奏派发并带完整 history
+            AppContext.SetSwitch("Switch.System.Windows.Input.Stylus.EnablePointerSupport", true);
+
             UseWritableTempDirectory( );
 
             using SingleInstance instance = new(InstanceId);
@@ -100,6 +105,7 @@ public partial class App : Application
     private void AppStartup(object o, StartupEventArgs e)
     {
         SettingsStore.Load( );
+        RawInputBridge.Enabled = SettingsStore.Current.EffectiveRawInputEnabled;
         BoardRecovery.Start( );
         Workspace.Start( );
     }

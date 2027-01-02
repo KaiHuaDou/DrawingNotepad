@@ -58,7 +58,8 @@ public record LightBoardSettings(
     bool? CameraHighestFpsOnly = null,
     double? SimultaneousTouchGroupDistance = null,
     int? SimultaneousTouchGroupIgnorePositionMaxFingers = null,
-    StartupSurface? StartupSurface = null
+    StartupSurface? StartupSurface = null,
+    bool? RawInputEnabled = null
 )
 {
     public const double ToolbarScaleDefault = SettingsLimits.ToolbarScaleDefault;
@@ -220,6 +221,8 @@ public record LightBoardSettings(
     internal bool EffectivePenHoverCursor => PenHoverCursor ?? PenParameters.HoverCursorDefault;
 
     internal bool EffectivePenBarrelErase => PenBarrelErase ?? PenParameters.BarrelEraseDefault;
+
+    internal bool EffectiveRawInputEnabled => RawInputEnabled ?? true;
 
     internal TimeSpan EffectiveRecoveryInterval
         => TimeSpan.FromSeconds(Math.Clamp(RecoveryIntervalSeconds ?? SettingsLimits.RecoveryIntervalDefault, SettingsLimits.RecoveryIntervalMin, SettingsLimits.RecoveryIntervalMax));

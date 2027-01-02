@@ -15,6 +15,7 @@ public partial class InkCanvasNext
 
     private readonly VisualCanvas lineEraserLayer;
     private readonly DrawingVisual lineEraserVisual;
+    private bool lineEraserDrawn;
     private Window? penCursorWindow;
     private readonly PenCursor penCursor;
 
@@ -56,7 +57,28 @@ public partial class InkCanvasNext
 
     private void RenderLineEraserCursors( )
     {
+        var hasCursor = false;
+        foreach (var session in sessions.All)
+        {
+            if (session.StrokeEraser is not null && session.Contacts.Count > 0)
+            {
+                hasCursor = true;
+                break;
+            }
+        }
+
+        if (!hasCursor && !lineEraserDrawn)
+        {
+            return;
+        }
+
+        lineEraserDrawn = hasCursor;
         using var dc = lineEraserVisual.RenderOpen( );
+        if (!hasCursor)
+        {
+            return;
+        }
+
         const double radius = LineEraserCursorDiameter / 2;
         foreach (var session in sessions.All)
         {
@@ -113,6 +135,7 @@ public partial class InkCanvasNext
 
     private void HideLineEraserCursor( )
     {
+        lineEraserDrawn = false;
         using var dc = lineEraserVisual.RenderOpen( );
     }
 

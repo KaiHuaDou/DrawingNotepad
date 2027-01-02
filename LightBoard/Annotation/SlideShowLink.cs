@@ -231,9 +231,9 @@ internal sealed partial class SlideShowLink : IDisposable
     }
 
     /// <summary>
-    /// 打开 PowerPoint 放映视图中的“查看所有幻灯片”屏幕
+    /// 切换 PowerPoint 放映视图中的「查看所有幻灯片」屏幕
     /// </summary>
-    public void ShowSlideNavigation( )
+    public void ToggleSlideNavigation( )
     {
         var window = showWindow;
         if (window is null)
@@ -243,11 +243,13 @@ internal sealed partial class SlideShowLink : IDisposable
 
         try
         {
-            window.SlideNavigation.Visible = true;
+            // 开合的真相源在 PowerPoint 侧，读状态再反转，不自行记账
+            var navigation = window.SlideNavigation;
+            navigation.Visible = !navigation.Visible;
         }
         catch (COMException e)
         {
-            Report(e, "打开查看所有幻灯片失败");
+            Report(e, "切换查看所有幻灯片失败");
         }
     }
 

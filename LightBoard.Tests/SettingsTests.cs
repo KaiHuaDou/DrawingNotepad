@@ -274,4 +274,12 @@ public class SettingsTests
         Assert.True(slide.CreateAnnotationCanvasOptions(AnnotationBarMode.Screen).ViewTransformEnabled);
         Assert.False(slide.CreateAnnotationCanvasOptions(AnnotationBarMode.SlideShow).ViewTransformEnabled);
     }
+
+    [Fact]
+    public void EffectiveRawInputEnabled_DefaultOrExplicit_ReturnsExpected( )
+    {
+        Assert.True(new LightBoardSettings( ).EffectiveRawInputEnabled);
+        Assert.True(new LightBoardSettings { RawInputEnabled = true }.EffectiveRawInputEnabled);
+        Assert.False(new LightBoardSettings { RawInputEnabled = false }.EffectiveRawInputEnabled);
+    }
 }

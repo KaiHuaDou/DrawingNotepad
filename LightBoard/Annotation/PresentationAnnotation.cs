@@ -151,7 +151,7 @@ internal static class PresentationAnnotation
         var window = Workspace.OpenPresentationBar( );
         window.PrevRequested += (_, _) => link?.Previous( );
         window.NextRequested += (_, _) => link?.Next( );
-        window.PageRequested += (_, _) => link?.ShowSlideNavigation( );
+        window.PageRequested += (_, _) => link?.ToggleSlideNavigation( );
         window.ExitRequested += (_, _) => link?.ExitShow( );
         window.Closed += (_, _) => EndSession(current);
 

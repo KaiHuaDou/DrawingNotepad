@@ -1,16 +1,19 @@
-﻿using System.Windows;
+using System.Collections.Generic;
+using System.Windows;
 using System.Windows.Input;
 
 namespace InkCanvasNext;
 
 /// <summary>
-/// 鼠标或手写笔的合成触点设备：把指针操作上报为触摸序列
+/// 鼠标、手写笔或 Raw Input 触摸的合成触点设备：把指针操作上报为触摸序列
 /// 位置以控件坐标系存储，GetTouchPoint 按布局变换与滚动平移换算到目标元素
 /// </summary>
 internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchDevice(id)
 {
     internal const int MouseId = int.MaxValue - 1;
     internal const int PenId = int.MaxValue - 2;
+
+    private readonly List<(Point Position, float Pressure)> batch = [];
 
     private bool active;
 
@@ -22,17 +25,37 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
 
     internal bool IsDown { get; private set; }
 
+    /// <summary>
+    /// 真实触摸通道的合成触点，参与手掌分类与触摸仲裁
+    /// </summary>
+    internal bool IsTouch { get; init; }
+
+    internal Size ContactSize { get; set; } = new(1, 1);
+
     public override TouchPoint GetTouchPoint(IInputElement? relativeTo)
     {
         var position = relativeTo is UIElement element ? owner.TranslatePoint(Position, element) : Position;
 
-        // 1×1 尺寸落在手掌通道的有效范围之外：合成触点始终按手指处理
-        return new TouchPoint(this, position, new Rect(position, new Size(1, 1)), IsDown ? TouchAction.Move : TouchAction.Up);
+        // 1×1 尺寸落在手掌通道的有效范围之外：鼠标与手写笔合成触点始终按手指处理
+        return new TouchPoint(this, position, new Rect(position, ContactSize), IsDown ? TouchAction.Move : TouchAction.Up);
     }
 
     public override TouchPointCollection GetIntermediateTouchPoints(IInputElement? relativeTo)
     {
-        return [];
+        var result = new TouchPointCollection( );
+        if (batch.Count <= 1)
+        {
+            return result;
+        }
+
+        var transform = relativeTo is UIElement element ? owner.TransformToVisual(element) : null;
+        foreach (var (position, _) in batch)
+        {
+            var point = transform is not null ? transform.Transform(position) : position;
+            result.Add(new TouchPoint(this, point, new Rect(point, ContactSize), TouchAction.Move));
+        }
+
+        return result;
     }
 
     internal void Down(Point rootPosition)
@@ -54,6 +77,7 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
             active = true;
         }
 
+        batch.Clear( );
         Pressure = pressure;
         HasPressure = hasPressure;
         Position = rootPosition;
@@ -74,9 +98,30 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
             return;
         }
 
+        batch.Clear( );
         Pressure = pressure;
         HasPressure = hasPressure;
         Position = rootPosition;
+        ReportMove( );
+    }
+
+    /// <summary>
+    /// 一次报文携带多个采样点时只上报一次触摸移动，批点由 GetIntermediateTouchPoints 暴露
+    /// </summary>
+    internal void MoveBatch(IReadOnlyList<(Point Position, float Pressure)> points, bool hasPressure)
+    {
+        if (!IsDown || points.Count == 0)
+        {
+            return;
+        }
+
+        batch.Clear( );
+        batch.AddRange(points);
+
+        var last = batch[^1];
+        Pressure = last.Pressure;
+        HasPressure = hasPressure;
+        Position = last.Position;
         ReportMove( );
     }
 
@@ -109,6 +154,7 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
             return;
         }
 
+        batch.Clear( );
         Position = rootPosition;
         IsDown = false;
         ReportUp( );
@@ -120,6 +166,7 @@ internal sealed class SyntheticTouchDevice(InkCanvasNext owner, int id) : TouchD
     /// </summary>
     internal void Reset( )
     {
+        batch.Clear( );
         IsDown = false;
         Pressure = InkCanvasNext.DefaultPressure;
         Release( );

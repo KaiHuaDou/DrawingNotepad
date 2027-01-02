@@ -26,7 +26,7 @@ public partial class InkCanvasNext
 
     private void RemoveDevice(TouchDevice device)
     {
-        if (device is SyntheticTouchDevice pointer)
+        if (device is SyntheticTouchDevice pointer && !pointer.IsTouch)
         {
             EndPointerContact(pointer);
         }

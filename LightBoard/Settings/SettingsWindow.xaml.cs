@@ -4,6 +4,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
+using InkCanvasNext;
+
 namespace LightBoard;
 
 public partial class SettingsWindow : Window
@@ -74,6 +76,7 @@ public partial class SettingsWindow : Window
             try
             {
                 SettingsStore.Save(updated);
+                RawInputBridge.Enabled = updated.EffectiveRawInputEnabled;
             }
             catch (Exception ex)
             {

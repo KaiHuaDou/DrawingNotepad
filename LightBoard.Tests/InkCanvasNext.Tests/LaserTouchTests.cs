@@ -277,6 +277,29 @@ public class LaserTouchTests
         });
     }
 
+    [Fact]
+    public void Draw_IntermediateBatch_AppendsEveryLaserPoint( )
+    {
+        StaTest.Run(( ) =>
+        {
+            using var host = new TouchHost( );
+            host.Mode = InkCanvasNextMode.Laser;
+            var start = new Point(100, 100);
+            var end = TestPoints.BeyondDisplacement(host, start);
+            var span = (end.X - start.X) / 18;
+            var intermediates = Enumerable.Range(1, 18)
+                .Select(i => new Point(start.X + span * i, start.Y))
+                .ToArray( );
+            var device = host.Device( );
+
+            device.Down(host.Target, start);
+            device.Move(host.Target, end, intermediates);
+            device.Up(host.Target, end);
+
+            Assert.True(host.Canvas.Laser.VisualCount > 1);
+        });
+    }
+
     private static Stroke MakeStroke(Point center)
     {
         return new Stroke(
