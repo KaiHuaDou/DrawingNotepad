@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Input;
 
@@ -35,17 +36,14 @@ public partial class InkCanvasNext
             ? samples[0]
             : new StylusPoint(canvasPoint.X, canvasPoint.Y, DefaultPressure);
         var taper = usesPressure ? null : Taper.Effective(options.Taper, attributes);
-        var strokeVisual = new StrokeVisual(attributes, initialPoint, taper)
+        var strokeVisual = new StrokeVisual(attributes, initialPoint, taper, curveSmoothing: !usesPressure)
         {
             VisualCanvas = multiTouchCanvas
         };
 
         if (samples is not null)
         {
-            for (var i = 1; i < samples.Count; i++)
-            {
-                strokeVisual.Add(samples[i]);
-            }
+            strokeVisual.AppendSamples(samples, Environment.TickCount64);
         }
 
         pointer.Primary = new PrimaryPointer { Stroke = strokeVisual };

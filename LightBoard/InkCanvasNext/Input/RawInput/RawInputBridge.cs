@@ -13,7 +13,7 @@ namespace InkCanvasNext;
 /// <summary>
 /// 把 Raw Input 触点与鼠标帧送入现有合成触点状态机，并屏蔽同一画布的 WPF 原生触摸
 /// </summary>
-internal sealed class RawInputBridge : IDisposable
+internal sealed partial class RawInputBridge : IDisposable
 {
     private const int ContactIdBase = 100000;
 
@@ -21,18 +21,14 @@ internal sealed class RawInputBridge : IDisposable
     private static readonly Dictionary<RawContactKey, RawInputBridge?> routes = [];
     private static readonly HashSet<RawContactKey> seenKeys = [];
     private static readonly List<(RawContactKey Key, RawInputBridge? Target)> staleRoutes = [];
-    private static readonly List<RawMouseDelta> mouseFrame = [];
     private static RawInputCollector? collector;
     private static int collectorRefs;
     private static bool renderingHooked;
     private static int nextContactDeviceId = ContactIdBase;
-    private static bool enabled = true;
-
     private readonly InkCanvasNext owner;
     private readonly Dictionary<RawContactKey, SyntheticTouchDevice> devices = [];
-    private readonly List<RawMouseDelta> mouseDeltas = [];
-    private Point? cursorAnchor;
-    private Point? pendingCursor;
+    private readonly Dictionary<RawContactKey, List<(Point Position, float Pressure)>> pending = [];
+    private readonly List<KeyValuePair<RawContactKey, List<(Point Position, float Pressure)>>> flushList = [];
     private bool collectorClosed;
     private bool disposed;
 
@@ -40,22 +36,20 @@ internal sealed class RawInputBridge : IDisposable
 
     internal static bool Enabled
     {
-        get => enabled;
+        get;
         set
         {
-            if (enabled == value)
+            if (field == value)
             {
                 return;
             }
 
-            enabled = value;
+            field = value;
             EnabledChanged?.Invoke(null, EventArgs.Empty);
         }
-    }
+    } = true;
 
     internal bool TouchActive => !disposed && !collectorClosed && collector?.HasTouchScreen == true;
-
-    private bool HasMouseDrag => cursorAnchor is not null && owner.MousePointer.IsDown;
 
     private RawInputBridge(InkCanvasNext owner)
     {
@@ -98,33 +92,6 @@ internal sealed class RawInputBridge : IDisposable
         return TryMapScreenPoint(screen, out _);
     }
 
-    internal void BeginMouse(Point position)
-    {
-        mouseDeltas.Clear( );
-        pendingCursor = null;
-        cursorAnchor = position;
-    }
-
-    internal void MouseMove(Point position)
-    {
-        pendingCursor = position;
-    }
-
-    internal void FlushMouse(Point position)
-    {
-        pendingCursor = position;
-        DeliverMouse( );
-        cursorAnchor = position;
-        mouseDeltas.Clear( );
-    }
-
-    internal void ResetMouse( )
-    {
-        mouseDeltas.Clear( );
-        pendingCursor = null;
-        cursorAnchor = null;
-    }
-
     private static void DrainAll(object? o, EventArgs e)
     {
         if (collector is null)
@@ -141,11 +108,7 @@ internal sealed class RawInputBridge : IDisposable
             }
         }
 
-        mouseFrame.Clear( );
-        while (collector.MouseFrames.TryRead(out var frame))
-        {
-            mouseFrame.AddRange(frame.Deltas);
-        }
+        DrainMouse( );
 
         foreach (var bridge in bridges.ToArray( ))
         {
@@ -155,21 +118,13 @@ internal sealed class RawInputBridge : IDisposable
                 bridge.CloseAllContacts( );
             }
 
-            if (bridge.HasMouseDrag && mouseFrame.Count > 0)
-            {
-                bridge.mouseDeltas.AddRange(mouseFrame);
-            }
-
-            if (bridge.pendingCursor is not null)
-            {
-                bridge.DeliverMouse( );
-            }
+            bridge.FlushPending( );
         }
     }
 
     private static void RouteFrame(RawTouchFrame frame)
     {
-        // 先更新本帧已在屏触点的位置，再按下新触点，最后抬起未出现的触点，保证后续 Down 读取到最新位置
+        // 先攒本帧在屏触点的移动，遇到按下或抬起前先结清待投递移动，再按下新触点、抬起未出现的触点
         seenKeys.Clear( );
         foreach (var sample in frame.Contacts)
         {
@@ -185,7 +140,34 @@ internal sealed class RawInputBridge : IDisposable
                 && target.devices.TryGetValue(key, out var device))
             {
                 device.ContactSize = ToOwnerSize(target.owner, sample.BoundsSize);
-                device.Move(target.owner.PointFromScreen(sample.Position));
+                target.PendingPoints(key).Add((target.owner.PointFromScreen(sample.Position), InkCanvasNext.DefaultPressure));
+            }
+        }
+
+        staleRoutes.Clear( );
+        foreach (var (key, target) in routes)
+        {
+            if (key.Device == frame.Device && !seenKeys.Contains(key))
+            {
+                staleRoutes.Add((key, target));
+            }
+        }
+
+        var hasNewContact = false;
+        foreach (var sample in frame.Contacts)
+        {
+            if (sample.Tip && !routes.ContainsKey(new RawContactKey(frame.Device, sample.ContactId)))
+            {
+                hasNewContact = true;
+                break;
+            }
+        }
+
+        if (hasNewContact || staleRoutes.Count > 0)
+        {
+            foreach (var bridge in bridges)
+            {
+                bridge.FlushPending( );
             }
         }
 
@@ -214,19 +196,41 @@ internal sealed class RawInputBridge : IDisposable
             created.Down(position);
         }
 
-        staleRoutes.Clear( );
-        foreach (var (key, target) in routes)
-        {
-            if (key.Device == frame.Device && !seenKeys.Contains(key))
-            {
-                staleRoutes.Add((key, target));
-            }
-        }
-
         foreach (var (key, target) in staleRoutes)
         {
             routes.Remove(key);
             target?.EndContact(key);
+        }
+    }
+
+    private List<(Point Position, float Pressure)> PendingPoints(RawContactKey key)
+    {
+        if (!pending.TryGetValue(key, out var points))
+        {
+            points = [];
+            pending[key] = points;
+        }
+
+        return points;
+    }
+
+    private void FlushPending( )
+    {
+        if (pending.Count == 0)
+        {
+            return;
+        }
+
+        flushList.Clear( );
+        flushList.AddRange(pending);
+
+        pending.Clear( );
+        foreach (var entry in flushList)
+        {
+            if (entry.Value.Count > 0 && devices.TryGetValue(entry.Key, out var device) && device.IsDown)
+            {
+                device.MoveBatch(entry.Value, false);
+            }
         }
     }
 
@@ -312,45 +316,12 @@ internal sealed class RawInputBridge : IDisposable
 
     private void CloseAllContacts( )
     {
+        pending.Clear( );
         foreach (var key in new List<RawContactKey>(devices.Keys))
         {
             routes.Remove(key);
             EndContact(key);
         }
-    }
-
-    private void DeliverMouse( )
-    {
-        if (pendingCursor is not { } cursor)
-        {
-            return;
-        }
-
-        pendingCursor = null;
-        var anchor = cursorAnchor ?? cursor;
-        cursorAnchor = cursor;
-        if (!owner.MousePointer.IsDown)
-        {
-            mouseDeltas.Clear( );
-            return;
-        }
-
-        var points = mouseDeltas.Count > 0
-            ? RawMousePath.Distribute(mouseDeltas, anchor, cursor)
-            : [];
-        if (points.Count == 0)
-        {
-            points = [cursor];
-        }
-
-        var batch = new List<(Point Position, float Pressure)>(points.Count);
-        foreach (var point in points)
-        {
-            batch.Add((point, InkCanvasNext.DefaultPressure));
-        }
-
-        mouseDeltas.Clear( );
-        owner.MousePointer.MoveBatch(batch, false);
     }
 
     public void Dispose( )

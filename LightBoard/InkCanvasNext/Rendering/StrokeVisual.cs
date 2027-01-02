@@ -45,7 +45,11 @@ internal sealed class VisualCanvas : FrameworkElement
     }
 }
 
-internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, StylusPoint initialPoint, TaperParameters? taper)
+internal sealed partial class StrokeVisual(
+    DrawingAttributes drawingAttributes,
+    StylusPoint initialPoint,
+    TaperParameters? taper,
+    bool curveSmoothing = false)
 {
     private readonly DrawingAttributes drawingAttributes = drawingAttributes;
 
@@ -63,7 +67,11 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     };
 
     private readonly List<StylusPoint> incomingPoints = [];
+    private readonly StrokeCurveInterpolator? interpolator = curveSmoothing ? new StrokeCurveInterpolator( ) : null;
+    private readonly List<StylusPoint> smoothedPoints = [];
+    private readonly List<StylusPoint> tailPoints = [];
 
+    private bool interpolatorSeeded;
     private DrawingVisual? tailVisual;
     private SolidColorBrush? brush;
 
@@ -86,7 +94,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     );
 
     /// <summary>
-    /// 湿墨视觉的承载层
+    /// 湿墨视觉容器
     /// </summary>
     internal VisualCanvas? VisualCanvas { get; set; }
 
@@ -109,7 +117,33 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
     {
         incomingPoints.Clear( );
         TouchSamples.Append(incomingPoints, e, canvas, upAtPreviousPosition);
-        foreach (var point in incomingPoints)
+        AppendSamples(incomingPoints, e.Timestamp);
+    }
+
+    internal void AppendSamples(IReadOnlyList<StylusPoint> samples, long timestampMs)
+    {
+        if (interpolator is null)
+        {
+            foreach (var point in samples)
+            {
+                Add(point);
+            }
+
+            return;
+        }
+
+        smoothedPoints.Clear( );
+        if (!interpolatorSeeded)
+        {
+            interpolatorSeeded = true;
+            if (Stroke.StylusPoints.Count > 0)
+            {
+                interpolator.AddBatch([Stroke.StylusPoints[0]], timestampMs, smoothedPoints);
+            }
+        }
+
+        interpolator.AddBatch(samples, timestampMs, smoothedPoints);
+        foreach (var point in smoothedPoints)
         {
             Add(point);
         }
@@ -130,7 +164,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
 
         var count = Stroke.StylusPoints.Count;
         var tail = Taper.Tail(count, wetTaper);
-        var bodyEnd = count - tail;
+        var bodyEnd = interpolator is not null && tail == 0 ? Math.Max(0, count - 1) : count - tail;
 
         if (bodyEnd > bodyDrawn)
         {
@@ -149,11 +183,21 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
             }
         }
 
-        RenderTail(bodyEnd, count, tail);
+        RenderTail(tail > 0 ? Math.Max(0, bodyEnd - 1) : bodyEnd, tail);
     }
 
     internal Stroke? BuildStroke( )
     {
+        if (interpolator is not null)
+        {
+            smoothedPoints.Clear( );
+            interpolator.Finish(smoothedPoints);
+            foreach (var point in smoothedPoints)
+            {
+                Add(point);
+            }
+        }
+
         if (Stroke.StylusPoints.Count == 0)
         {
             return null;
@@ -179,9 +223,9 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
         attached = false;
     }
 
-    private void RenderTail(int bodyEnd, int count, int tail)
+    private void RenderTail(int start, int tail)
     {
-        if (tail <= 0)
+        if (tail <= 0 && interpolator is null)
         {
             if (tailVisual is not null)
             {
@@ -193,7 +237,8 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
             return;
         }
 
-        if (count == tailRenderedCount)
+        var count = Stroke.StylusPoints.Count;
+        if (interpolator is null && count == tailRenderedCount)
         {
             return;
         }
@@ -206,7 +251,7 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
 
         tailRenderedCount = count;
         using var context = tailVisual.RenderOpen( );
-        if (SegmentGeometry(Math.Max(0, bodyEnd - 1), count) is { } geometry)
+        if (TailGeometry(start) is { } geometry)
         {
             context.DrawGeometry(brush ??= CreateBrush( ), null, geometry);
         }
@@ -219,7 +264,31 @@ internal sealed partial class StrokeVisual(DrawingAttributes drawingAttributes, 
             return null;
         }
 
-        var points = Taper.CopyRange(Stroke.StylusPoints, start, end, wetTaper);
+        return ApplySegment(Taper.CopyRange(Stroke.StylusPoints, start, end, wetTaper));
+    }
+
+    private Geometry? TailGeometry(int start)
+    {
+        if (interpolator is null || start >= Stroke.StylusPoints.Count)
+        {
+            return SegmentGeometry(start, Stroke.StylusPoints.Count);
+        }
+
+        tailPoints.Clear( );
+        for (var i = start; i < Stroke.StylusPoints.Count; i++)
+        {
+            tailPoints.Add(Stroke.StylusPoints[i]);
+        }
+
+        interpolator.GetPreview(smoothedPoints);
+        tailPoints.AddRange(smoothedPoints);
+        return tailPoints.Count == 0
+            ? null
+            : ApplySegment(Taper.CopyRange(tailPoints, 0, tailPoints.Count, wetTaper));
+    }
+
+    private Geometry? ApplySegment(StylusPointCollection points)
+    {
         if (segmentStroke is null)
         {
             segmentStroke = new Stroke(points, segmentAttributes);

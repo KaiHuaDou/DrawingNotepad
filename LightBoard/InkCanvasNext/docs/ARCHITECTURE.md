@@ -640,9 +640,10 @@ InkCanvasNext（UserControl）
   - `Stroke` 属性保存累积点集，首点描述来自传入的 `initialPoint.Description`；
   - 干墨笔锋 `dryTaper` 取构造参数；湿墨笔锋 `wetTaper` 仅在构造参数为 `{ Wet: true }` 时启用；
   - `Add(point)` 忽略与末点重合的连续重复坐标，向 `Stroke.StylusPoints` 追加点；
+  - `curveSmoothing`（`StartPrimaryStroke` 在无设备压力时开启）经 `StrokeCurveInterpolator` 按固定时间步长（`StepMs = 4` ms，单段步数 1~16）对 Hermite 曲线求值，节点切线跨段接力；插值点集与未封口预览段衔接后仍由 `Stroke.StylusPoints` 提供干墨点集；
   - `Redraw` 把新离开尾部的点连同上一段末点画成新的 `DrawingVisual` 追加到笔画容器，已画报文视觉保持不动；
-  - 湿墨笔锋的末尾点画进可复用的尾部视觉，每次重绘替换其几何；
-  - `BuildStroke` 在点集非空时调用 `Taper.Apply(Stroke, dryTaper)` 并返回 `Stroke`；
+  - 湿墨笔锋的末尾点画进可复用的尾部视觉，每次重绘替换其几何；开启 `curveSmoothing` 时尾部视觉并入未封口预览点（末点为最新真实点），关闭笔锋时也绘制预览段；
+  - `BuildStroke` 在开启 `curveSmoothing` 时先调用 `interpolator.Finish` 把剩余段封口到真实末点，再在点集非空时调用 `Taper.Apply(Stroke, dryTaper)` 并返回 `Stroke`；
   - `Cleanup` 移除笔画容器，清空视觉与绘制状态；
   - 临时 `Stroke` `segmentStroke` 复用，仅替换 `StylusPoints`；属性 `segmentAttributes` 关闭 `FitToCurve`；
   - 笔画实际输出由 `MultiTouch.cs` 的 `StartPrimaryStroke` / `AppendTouchPoints` / `EndPrimaryPointer` 驱动。
