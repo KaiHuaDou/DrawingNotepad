@@ -37,7 +37,15 @@ public enum InkCanvasNextMode
 public enum ShapeKind
 {
     /// <summary>
-    /// 起点到终点
+    /// 线段，起点到终点
+    /// </summary>
+    Segment,
+    /// <summary>
+    /// 射线，起点为端点，沿起点到终点方向延伸
+    /// </summary>
+    Ray,
+    /// <summary>
+    /// 过起终两点的直线，绘制总长取 <see cref="InkCanvasNextOptions.LineScreenLength"/>
     /// </summary>
     Line,
     /// <summary>
@@ -67,7 +75,23 @@ public enum ShapeKind
     /// <summary>
     /// 横向双曲线的左右两支；起点为中心，终点相对起点的水平与竖直位移绝对值为实半轴与虚半轴
     /// </summary>
-    Hyperbola
+    Hyperbola,
+    /// <summary>
+    /// 抛物线；起点为顶点，终点为焦点，轴沿顶点到焦点方向
+    /// </summary>
+    Parabola,
+    /// <summary>
+    /// 圆锥轮廓；起点为顶点，终点为右母线与底面的交点，底面圆心在起点正下方
+    /// </summary>
+    Cone,
+    /// <summary>
+    /// 圆柱轮廓；起点为上底面圆心，终点为右母线与下底面的交点
+    /// </summary>
+    Cylinder,
+    /// <summary>
+    /// 正方体线框；起点与终点为正面的对角点，深度向右上，Shift 约束为正方形
+    /// </summary>
+    Cube
 }
 
 /// <summary>

@@ -48,7 +48,7 @@ public class ToolbarColorTests
     }
 
     [Theory]
-    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Segment)]
     [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
@@ -56,6 +56,12 @@ public class ToolbarColorTests
     [InlineData(ShapeKind.CoordinateSystem)]
     [InlineData(ShapeKind.Ellipse)]
     [InlineData(ShapeKind.Hyperbola)]
+    [InlineData(ShapeKind.Cone)]
+    [InlineData(ShapeKind.Cylinder)]
+    [InlineData(ShapeKind.Cube)]
+    [InlineData(ShapeKind.Ray)]
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Parabola)]
     public void Shape_ClickColor_KeepsShapeAndUpdatesPen(ShapeKind shape)
     {
         UiThread.Run(( ) =>

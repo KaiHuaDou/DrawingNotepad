@@ -22,6 +22,13 @@ public record LightBoardSettings(
     bool? Taper = null,
     int? TaperPoints = null,
     bool? ShapeDrawFocus = null,
+    bool? ShapeDrawCenter = null,
+    bool? ShapeDrawAsymptote = null,
+    bool? ShapeDrawCylinderBaseCenter = null,
+    bool? ShapeDrawConeBaseCenter = null,
+    bool? ShapeCylinderDashed = null,
+    bool? ShapeConeDashed = null,
+    bool? ShapeCubeDashed = null,
     double? LaserLifetime = null,
     int? MaxHistoryCount = null,
     int? PalmEraseFingers = null,
@@ -72,6 +79,13 @@ public record LightBoardSettings(
             SimultaneousTouchGroupDistance = EffectiveSimultaneousTouchGroupDistance,
             SimultaneousTouchGroupIgnorePositionMaxFingers = EffectiveSimultaneousTouchGroupIgnorePositionMaxFingers,
             ShapeDrawFocus = EffectiveShapeDrawFocus,
+            ShapeDrawCenter = EffectiveShapeDrawCenter,
+            ShapeDrawAsymptote = EffectiveShapeDrawAsymptote,
+            ShapeDrawCylinderBaseCenter = EffectiveShapeDrawCylinderBaseCenter,
+            ShapeDrawConeBaseCenter = EffectiveShapeDrawConeBaseCenter,
+            ShapeCylinderDashed = EffectiveShapeCylinderDashed,
+            ShapeConeDashed = EffectiveShapeConeDashed,
+            ShapeCubeDashed = EffectiveShapeCubeDashed,
             LaserLifetime = EffectiveLaserLifetime,
             Taper = new( ) { Enabled = EffectiveTaper, Points = EffectiveTaperPoints },
             EdgeScrollTopThreshold = EffectiveEdgeScrollHint ? EffectiveEdgeScrollTopThreshold : 0,
@@ -148,6 +162,22 @@ public record LightBoardSettings(
     internal int EffectiveTaperPoints => TaperPoints ?? TaperParameters.PointsDefault;
 
     internal bool EffectiveShapeDrawFocus => ShapeDrawFocus ?? InkCanvasNextOptions.ShapeDrawFocusDefault;
+
+    internal bool EffectiveShapeDrawCenter => ShapeDrawCenter ?? InkCanvasNextOptions.ShapeDrawCenterDefault;
+
+    internal bool EffectiveShapeDrawAsymptote => ShapeDrawAsymptote ?? InkCanvasNextOptions.ShapeDrawAsymptoteDefault;
+
+    internal bool EffectiveShapeDrawCylinderBaseCenter
+        => ShapeDrawCylinderBaseCenter ?? InkCanvasNextOptions.ShapeDrawCylinderBaseCenterDefault;
+
+    internal bool EffectiveShapeDrawConeBaseCenter
+        => ShapeDrawConeBaseCenter ?? InkCanvasNextOptions.ShapeDrawConeBaseCenterDefault;
+
+    internal bool EffectiveShapeCylinderDashed => ShapeCylinderDashed ?? InkCanvasNextOptions.ShapeCylinderDashedDefault;
+
+    internal bool EffectiveShapeConeDashed => ShapeConeDashed ?? InkCanvasNextOptions.ShapeConeDashedDefault;
+
+    internal bool EffectiveShapeCubeDashed => ShapeCubeDashed ?? InkCanvasNextOptions.ShapeCubeDashedDefault;
 
     internal double EffectiveLaserLifetime => LaserLifetime is { } value && double.IsFinite(value)
         ? Math.Clamp(value, InkCanvasNextOptions.LaserLifetimeMin, InkCanvasNextOptions.LaserLifetimeMax)

@@ -641,7 +641,7 @@ public class MultiEraserTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             host.Device( ).Down(host.Target, P1, new Size(320, 240));
 
             var far = new Point(P1.X + 500, P1.Y);
@@ -967,7 +967,7 @@ public class MultiEraserTests
                 host.Mode = InkCanvasNextMode.Select;
                 break;
             case "Shape":
-                host.Shape = ShapeKind.Line;
+                host.Shape = ShapeKind.Segment;
                 break;
             case "Stamp":
                 host.Canvas.DrawingAttributes = host.Canvas.DrawingAttributes with { Stamp = StampAction.Clone };

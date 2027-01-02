@@ -52,12 +52,12 @@ public class ToolbarAutoRevertTests
             host.Window.Tools.ShapeKeep = true;
 
             ToolEntry.Enter(host, InkCanvasNextMode.EraseArea);
-            ToolEntry.Enter(host, ShapeKind.Line);
+            ToolEntry.Enter(host, ShapeKind.Segment);
 
             host.Canvas.Strokes.Add(TestStrokes.MakeStroke( ));
 
             Assert.Equal(InkCanvasNextMode.Ink, host.Canvas.DrawingAttributes.Mode);
-            Assert.Equal(ShapeKind.Line, host.Canvas.DrawingAttributes.ShapeKind);
+            Assert.Equal(ShapeKind.Segment, host.Canvas.DrawingAttributes.ShapeKind);
         });
     }
 

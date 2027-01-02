@@ -4,9 +4,9 @@
              xmlns:local="clr-namespace:LightBoard">
     <Grid>
         <StackPanel Orientation="Horizontal" PreviewMouseLeftButtonDown="ShapeRowPreviewMouseDown">
-            <RadioButton x:Name="LineRadio"
+            <RadioButton x:Name="SegmentRadio"
                          Style="{StaticResource ShapeRadioStyle}"
-                         local:ToolValue.ShapeKind="Line" Click="ShapeRadioClick" Content="直线"
+                         local:ToolValue.ShapeKind="Segment" Click="ShapeRadioClick" Content="线段"
                          GroupName="EditGroup" Tag="&#xE766;" />
             <Border Style="{StaticResource ToolSeparatorStyle}" />
             <RadioButton x:Name="ArrowLineRadio"
@@ -40,11 +40,20 @@
                     BorderThickness="1"
                     CornerRadius="10"
                     Effect="{DynamicResource PopupShadow}">
-                <StackPanel Orientation="Horizontal" PreviewMouseLeftButtonDown="ShapeRowPreviewMouseDown">
+                <!--按钮宽 52，每行最多五个-->
+                <WrapPanel Width="260" PreviewMouseLeftButtonDown="ShapeRowPreviewMouseDown">
                     <RadioButton x:Name="DashedLineRadio"
                                  Style="{StaticResource ShapeRadioStyle}"
                                  local:ToolValue.ShapeKind="DashedLine" Click="ShapeRadioClick" Content="虚线"
                                  GroupName="EditGroup" Tag="&#xE769;" />
+                    <RadioButton x:Name="RayRadio"
+                                 Style="{StaticResource ShapeRadioStyle}"
+                                 local:ToolValue.ShapeKind="Ray" Click="ShapeRadioClick" Content="射线"
+                                 GroupName="EditGroup" Tag="&#xF1A1;" />
+                    <RadioButton x:Name="LineRadio"
+                                 Style="{StaticResource ShapeRadioStyle}"
+                                 local:ToolValue.ShapeKind="Line" Click="ShapeRadioClick" Content="直线"
+                                 GroupName="EditGroup" Tag="&#xE085;" />
                     <RadioButton x:Name="CoordinateSystemRadio"
                                  Style="{StaticResource ShapeRadioStyle}"
                                  local:ToolValue.ShapeKind="CoordinateSystem" Click="ShapeRadioClick"
@@ -57,7 +66,23 @@
                                  Style="{StaticResource ShapeRadioStyle}"
                                  local:ToolValue.ShapeKind="Hyperbola" Click="ShapeRadioClick" Content="双曲线"
                                  GroupName="EditGroup" Tag="&#xE14F;" />
-                </StackPanel>
+                    <RadioButton x:Name="ParabolaRadio"
+                                 Style="{StaticResource ShapeRadioStyle}"
+                                 local:ToolValue.ShapeKind="Parabola" Click="ShapeRadioClick" Content="抛物线"
+                                 GroupName="EditGroup" Tag="&#xE7C3;" />
+                    <RadioButton x:Name="ConeRadio"
+                                 Style="{StaticResource ShapeRadioStyle}"
+                                 local:ToolValue.ShapeKind="Cone" Click="ShapeRadioClick" Content="圆锥"
+                                 GroupName="EditGroup" Tag="&#xEA33;" />
+                    <RadioButton x:Name="CylinderRadio"
+                                 Style="{StaticResource ShapeRadioStyle}"
+                                 local:ToolValue.ShapeKind="Cylinder" Click="ShapeRadioClick" Content="圆柱"
+                                 GroupName="EditGroup" Tag="&#xE467;" />
+                    <RadioButton x:Name="CubeRadio"
+                                 Style="{StaticResource ShapeRadioStyle}"
+                                 local:ToolValue.ShapeKind="Cube" Click="ShapeRadioClick" Content="正方体"
+                                 GroupName="EditGroup" Tag="&#xF336;" />
+                </WrapPanel>
             </Border>
         </Popup>
     </Grid>

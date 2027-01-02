@@ -47,7 +47,7 @@ public class DrawingAttributesNextTests
                 ShapeKind = (ShapeKind) 99
             };
 
-            Assert.Equal(ShapeKind.Line, canvas.DrawingAttributes.ShapeKind);
+            Assert.Equal(ShapeKind.Segment, canvas.DrawingAttributes.ShapeKind);
         });
     }
 

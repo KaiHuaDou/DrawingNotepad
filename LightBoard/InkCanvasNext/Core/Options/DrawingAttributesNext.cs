@@ -22,9 +22,9 @@ public sealed record DrawingAttributesNext
     public InkCanvasNextMode? InvertedMode { get; init; } = InkCanvasNextMode.EraseStroke;
 
     /// <summary>
-    /// 形状种类；非形状模式保留上次选择，默认直线
+    /// 形状种类；非形状模式保留上次选择，默认线段
     /// </summary>
-    public ShapeKind ShapeKind { get; init; } = ShapeKind.Line;
+    public ShapeKind ShapeKind { get; init; } = ShapeKind.Segment;
 
     /// <summary>
     /// 盖章动作，默认 None
@@ -109,7 +109,7 @@ public sealed record DrawingAttributesNext
     internal DrawingAttributesNext Normalize( )
     {
         var mode = Enum.IsDefined(Mode) ? Mode : InkCanvasNextMode.Ink;
-        var shapeKind = Enum.IsDefined(ShapeKind) ? ShapeKind : ShapeKind.Line;
+        var shapeKind = Enum.IsDefined(ShapeKind) ? ShapeKind : ShapeKind.Segment;
         var stamp = Enum.IsDefined(Stamp) ? Stamp : StampAction.None;
         var inverted = InvertedMode;
 

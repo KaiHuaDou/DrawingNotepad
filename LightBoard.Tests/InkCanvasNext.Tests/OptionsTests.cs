@@ -28,6 +28,13 @@ public class OptionsTests
         Assert.Equal(InkCanvasNextOptions.SmoothLagDefault, options.SmoothLag);
         Assert.True(options.MultiDrawFromDrawOnly);
         Assert.True(options.ShapeDrawFocus);
+        Assert.True(options.ShapeDrawCenter);
+        Assert.True(options.ShapeDrawAsymptote);
+        Assert.True(options.ShapeDrawCylinderBaseCenter);
+        Assert.True(options.ShapeDrawConeBaseCenter);
+        Assert.True(options.ShapeCylinderDashed);
+        Assert.True(options.ShapeConeDashed);
+        Assert.True(options.ShapeCubeDashed);
 
         var pen = options.Pen;
         Assert.True(pen.UseDevicePressure);

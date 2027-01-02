@@ -25,7 +25,7 @@ public class ShapeTouchTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             var finger1 = host.Device( );
             var finger2 = host.Device( );
 
@@ -55,7 +55,7 @@ public class ShapeTouchTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             var starts = new[]
             {
                 P1,
@@ -96,7 +96,7 @@ public class ShapeTouchTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new InkCanvasNextOptions { ShapeDrawCenter = false });
             host.Shape = ShapeKind.Circle;
             var finger1 = host.Device( );
             var finger2 = host.Device( );
@@ -121,7 +121,7 @@ public class ShapeTouchTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             var finger = host.Device( );
 
             finger.Down(host.Target, P1);
@@ -139,7 +139,7 @@ public class ShapeTouchTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             var first = host.Device( );
             var second = host.Device( );
             first.Down(host.Target, P1);

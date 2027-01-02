@@ -63,15 +63,18 @@ public partial class InkCanvasNext
         var outlines = ShapeOutlines(shape.Kind, shape.Start, shape.End);
 
         var strokes = new StrokeCollection( );
-        foreach (var outline in outlines)
+        foreach (var path in outlines)
         {
-            var points = new StylusPointCollection(outline.Length);
-            foreach (var point in outline)
+            foreach (var piece in ShapeGeometry.ShapePieces(path))
             {
-                points.Add(new StylusPoint(point.X, point.Y, DefaultPressure));
-            }
+                var points = new StylusPointCollection(piece.Length);
+                foreach (var point in piece)
+                {
+                    points.Add(new StylusPoint(point.X, point.Y, DefaultPressure));
+                }
 
-            strokes.Add(new Stroke(points, attributes));
+                strokes.Add(new Stroke(points, attributes));
+            }
         }
 
         // 一次批量加入使 StrokesChanged 只触发一次，全部段合为一步撤销
@@ -128,9 +131,7 @@ public partial class InkCanvasNext
         var attributes = PenAttributes;
         var thickness = Math.Max(attributes.Width, ShapeMinStrokeWidth);
         var brush = ShapeBrush(attributes.Color);
-        var dash = shape.Kind == ShapeKind.DashedLine
-            ? new DoubleCollection([ShapeDashLength / thickness, ShapeDashGap / thickness])
-            : null;
+        DoubleCollection? dash = null;
 
         if (!shapePreviews.TryGetValue(shape, out var previews))
         {
@@ -160,26 +161,26 @@ public partial class InkCanvasNext
                 continue;
             }
 
+            var path = paths[i];
             // Polyline 不渲染单点，重复端点借助圆头画出焦点
-            polyline.Points = paths[i].Length == 1 ? [paths[i][0], paths[i][0]] : [.. paths[i]];
+            polyline.Points = path.Points.Length == 1 ? [path.Points[0], path.Points[0]] : [.. path.Points];
             polyline.Stroke = brush;
             polyline.StrokeThickness = thickness;
-            polyline.StrokeDashArray = dash;
+            if (path.Dashed && dash is null)
+            {
+                dash = [with([ShapeDashLength / thickness, ShapeDashGap / thickness])];
+            }
+
+            polyline.StrokeDashArray = path.Dashed ? dash : null;
             polyline.Visibility = Visibility.Visible;
         }
     }
 
-    private Point[][] ShapeOutlines(ShapeKind kind, Point start, Point end)
+    private ShapePath[] ShapeOutlines(ShapeKind kind, Point start, Point end)
     {
-        var paths = kind == ShapeKind.DashedLine
-            ? ShapeGeometry.DashSegments(start, end)
-            : ShapeGeometry.ShapePaths(kind, start, end);
-
-        var focuses = options.ShapeDrawFocus
-            ? ShapeGeometry.ConicFocuses(kind, start, end)
-            : [];
-
-        return focuses.Length > 0 ? [.. paths, .. focuses] : paths;
+        var paths = ShapeGeometry.ShapePaths(kind, start, end, options);
+        var marks = ShapeGeometry.ShapeMarks(kind, start, end, options);
+        return marks.Length > 0 ? [.. paths, .. marks] : paths;
     }
 
     private SolidColorBrush ShapeBrush(Color color)

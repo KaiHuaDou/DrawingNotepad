@@ -227,10 +227,13 @@ public InkCanvasNext(Size canvasSize, Point initialOffset, InkCanvasNextOptions?
 | `ShapeMinStrokeWidth` | 1.0 | 形状描边的最小宽度，内容 DIP |
 | `ShapeCommitMinDistance` | 4 | 落笔提交形状的最小位移，内容 DIP |
 | `CircleSegments` | 64 | 圆形近似的线段数 |
+| `SolidRimRatio` | 0.3 | 圆锥与圆柱底面椭圆的纵半轴与横半轴之比 |
+| `CubeDepthRatio` | 1/3 | 正方体深度偏移相对正面短边之比 |
 | `ArrowHeadLengthFactor` | 0.25 | 箭头头部长度相对箭杆长度的比例 |
 | `ArrowHeadMaxLength` | 24 | 箭头头部长度上限，内容 DIP |
 | `ArrowHeadAngle` | π/6 | 箭翼相对箭杆的夹角，弧度 |
-| `ShapeSnapAngle` | π/4 | 直线与箭头按住 Shift 时的角度吸附步长，弧度 |
+| `ShapeSnapAngle` | π/4 | 线段、射线、直线与箭头按住 Shift 时的角度吸附步长，弧度 |
+| `ParabolaMaxParameter` | 2.0 | 抛物线参数方程自变量 t 的上限（对称取 -t ~ t），曲线沿轴延伸 4 倍焦距 |
 
 选项与设置使用的常量见各选项类型小节。
 
@@ -263,20 +266,33 @@ public enum InkCanvasNextMode
 ```csharp
 public enum ShapeKind
 {
-    Line, Arrow, Rectangle, Circle
+    Segment, Ray, Line, Arrow, Rectangle, Circle, DashedLine,
+    CoordinateSystem, Ellipse, Hyperbola, Parabola, Cone, Cylinder, Cube
 }
 ```
 
 | 成员 | 说明 |
 | --- | --- |
-| `Line` | 绘制直线，起点到终点；Shift 吸附到 45° |
+| `Segment` | 绘制线段，起点到终点；Shift 吸附到 45° |
+| `Ray` | 绘制射线，起点为端点、沿起点到终点方向延伸，绘制总长取 `LineScreenLength`；Shift 吸附到 45° |
+| `Line` | 绘制直线，过起终两点，绘制总长取 `LineScreenLength` 并以两点中点为中心；Shift 吸附到 45° |
 | `Arrow` | 绘制箭头，起点为尾、终点为头；Shift 吸附到 45° |
 | `Rectangle` | 绘制矩形，起点与终点为对角点；Shift 约束为正方形 |
 | `Circle` | 绘制圆形，起点为圆心、终点决定半径 |
+| `DashedLine` | 起点到终点按固定段长分段的虚线，提交为多段实线笔画 |
+| `CoordinateSystem` | 平面直角坐标系；起点为原点，水平与竖直半轴长取终点位移的绝对值，正方向带箭头 |
+| `Ellipse` | 椭圆；起点为中心，终点相对起点的水平与竖直位移绝对值为两个半轴长 |
+| `Hyperbola` | 横向双曲线的左右两支；起点为中心，终点相对起点的水平与竖直位移绝对值为实半轴与虚半轴 |
+| `Parabola` | 抛物线；起点为顶点，终点为焦点，轴沿顶点到焦点方向 |
+| `Cone` | 圆锥轮廓；起点为顶点，终点为右母线与底面的交点，底面圆心在起点正下方 |
+| `Cylinder` | 圆柱轮廓；起点为上底面圆心，终点为右母线与下底面的交点 |
+| `Cube` | 正方体线框；起点与终点为正面的对角点，深度向右上；Shift 约束为正方形 |
 
-形状提交为普通 `Stroke`：直线 2 点，箭头 5 点（末端回描），矩形 5 点闭合，圆 `CircleSegments + 1` 点闭合；点压力取 `DefaultPressure`，`FitToCurve` 与 `IsHighlighter` 均为 `false`。
+形状提交为普通 `Stroke`：线段、射线与直线各 2 点，箭头 5 点（末端回描），矩形 5 点闭合，圆与椭圆 `CircleSegments + 1` 点闭合，坐标系 4 笔（两轴 + 两箭头），双曲线 2 笔，抛物线 `CircleSegments + 1` 点，圆锥 1 笔闭合（顶点、右缘、前半弧），圆柱 2 笔（顶面椭圆、左棱下行接前半弧再右棱上行），正方体 5 笔（前面矩形、背面可见棱、三条连接棱）；点压力取 `DefaultPressure`，`FitToCurve` 与 `IsHighlighter` 均为 `false`。
 
-`ShapeDrawFocus` 开启时椭圆与双曲线在曲线笔画后附加焦点：单点笔画，视觉大小随笔画粗细；椭圆焦点在长轴上，双曲线焦点在实轴上，与曲线一起提交与撤销。
+`ShapeDrawFocus` 开启时圆锥曲线在曲线笔画后附加焦点：单点笔画，视觉大小随笔画粗细；椭圆焦点在长轴上，双曲线焦点在实轴上，抛物线焦点即终点，与曲线一起提交与撤销。
+
+标记与隐藏线均随形状一起提交与撤销：`ShapeDrawCenter` 在圆心补单点标记；`ShapeDrawAsymptote` 补双曲线两条渐近线，端点取分支同水平延伸；`ShapeDrawCylinderBaseCenter` 与 `ShapeDrawConeBaseCenter` 在底面圆心补单点标记；`ShapeCylinderDashed`、`ShapeConeDashed` 与 `ShapeCubeDashed` 把圆柱与圆锥的背面半弧、正方体的背面两棱与连接棱以虚线绘制，预览显示虚线，提交时按 `ShapeDashLength` 与 `ShapeDashGap` 切分为实段笔画。
 
 ### `StampAction` 枚举
 
@@ -413,7 +429,15 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `LaserLifetime` | `double` | 3 | 激光笔每个采样点的存活时间，单位秒；取值收进 0.5 ~ 10 |
 | `WheelAction` | `MouseWheelAction` | `Scroll` | 滚轮行为 |
 | `SelectionDragMode` | `SelectionDragMode` | `Lasso` | 空白处拖动创建选区的方式 |
-| `ShapeDrawFocus` | `bool` | `true` | 椭圆与双曲线绘制焦点标记 |
+| `ShapeDrawFocus` | `bool` | `true` | 圆锥曲线绘制焦点标记 |
+| `LineScreenLength` | `double` | 主屏工作区宽度 | 直线与射线绘制的总长度，单位为视口 DIP；赋非正值或非有限值时取默认值 |
+| `ShapeDrawCenter` | `bool` | `true` | 圆绘制圆心标记 |
+| `ShapeDrawAsymptote` | `bool` | `true` | 双曲线绘制渐近线 |
+| `ShapeDrawCylinderBaseCenter` | `bool` | `true` | 圆柱绘制底面圆心标记 |
+| `ShapeDrawConeBaseCenter` | `bool` | `true` | 圆锥绘制底面圆心标记 |
+| `ShapeCylinderDashed` | `bool` | `true` | 圆柱隐藏轮廓以虚线绘制 |
+| `ShapeConeDashed` | `bool` | `true` | 圆锥隐藏轮廓以虚线绘制 |
+| `ShapeCubeDashed` | `bool` | `true` | 正方体隐藏棱以虚线绘制 |
 | `Eraser` | `EraserParameters` | — | 橡皮参数 |
 | `Taper` | `TaperParameters` | — | 笔锋参数 |
 | `Pen` | `PenParameters` | — | 手写笔参数 |
@@ -438,7 +462,8 @@ public readonly record struct View(double Scale, double OffsetX, double OffsetY)
 | `SmoothLagMin` / `SmoothLagMax` / `SmoothLagDefault` | 0.01 / 0.5 / 0.05 | 双指缩放最大乘性滞后范围与默认值 |
 | `MultiDrawFromDrawOnlyDefault` | `true` | 多指书写只从单指绘制迁入的默认值 |
 | `ViewTransformEnabledDefault` | `true` | 手势变换视口的默认开关 |
-| `ShapeDrawFocusDefault` | `true` | 椭圆与双曲线绘制焦点标记的默认开关 |
+| `ShapeDrawFocusDefault` | `true` | 圆锥曲线绘制焦点标记的默认开关 |
+| `ShapeDrawCenterDefault` / `ShapeDrawAsymptoteDefault` / `ShapeDrawCylinderBaseCenterDefault` / `ShapeDrawConeBaseCenterDefault` / `ShapeCylinderDashedDefault` / `ShapeConeDashedDefault` / `ShapeCubeDashedDefault` | `true` | 圆心、渐近线、底面圆心标记与隐藏轮廓虚线的默认开关 |
 | `SelectionDragModeDefault` | `Lasso` | 空白处拖动创建选区的默认方式 |
 | `DistanceThresholdFactor` | 0.9 / 0.3 | 触点间距阈值相对主屏工作区宽度的比例，DEBUG 与 RELEASE |
 | `EdgeScrollTopDefault` / `EdgeScrollBottomDefault` / `EdgeScrollLeftDefault` / `EdgeScrollRightDefault` | 64 / 192 / 64 / 96 | 四侧热区默认值，单位为视口 DIP |

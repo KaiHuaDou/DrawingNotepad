@@ -154,6 +154,21 @@ public partial class InkCanvasNext
     public const double HyperbolaMaxParameter = 2.0;
 
     /// <summary>
+    /// 抛物线参数方程自变量 t 的上限（对称取 -t ~ t），控制曲线沿轴延伸 4 倍焦距
+    /// </summary>
+    public const double ParabolaMaxParameter = 2.0;
+
+    /// <summary>
+    /// 圆锥与圆柱底面椭圆的纵半轴与横半轴之比
+    /// </summary>
+    public const double SolidRimRatio = 0.3;
+
+    /// <summary>
+    /// 正方体深度偏移相对外接矩形短边之比，取 1/3 时斜二测深度棱恰为可见棱长之半
+    /// </summary>
+    public const double CubeDepthRatio = 1.0 / 3;
+
+    /// <summary>
     /// 箭头头部长度相对箭杆长度的比例
     /// </summary>
     public const double ArrowHeadLengthFactor = 0.25;

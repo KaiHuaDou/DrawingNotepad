@@ -25,7 +25,7 @@ public class PenMachineTests
             host.Mode = InkCanvasNextMode.EraseStroke;
             Assert.True(host.Canvas.UsesPenTouch(false));
 
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             Assert.True(host.Canvas.UsesPenTouch(false));
             Assert.False(host.Canvas.UsesPenTouch(true));
 
@@ -41,7 +41,7 @@ public class PenMachineTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             var pointer = host.Canvas.PenPointer;
             var start = RootOf(host, P1);
             var moved = TestPoints.BeyondDisplacement(host, start);
@@ -61,7 +61,7 @@ public class PenMachineTests
     {
         StaTest.Run(( ) =>
         {
-            using var host = new TouchHost( );
+            using var host = new TouchHost(options: new InkCanvasNextOptions { ShapeDrawCenter = false });
             host.Shape = ShapeKind.Circle;
             var pointer = host.Canvas.PenPointer;
             var start = RootOf(host, P1);
@@ -241,7 +241,7 @@ public class PenMachineTests
         {
             using var host = new TouchHost( );
             host.Canvas.IsReadOnly = true;
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
 
             Assert.False(host.Canvas.UsesPenTouch(false));
             Assert.False(host.Canvas.UsesPenTouch(true));

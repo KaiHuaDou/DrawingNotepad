@@ -61,7 +61,7 @@ public class SessionAdmissionTests
             var older = host.Device( );
             older.Down(host.Target, P1);
 
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             var start = new Point(P1.X + 300, P1.Y);
             var shape = host.Device( );
             shape.Down(host.Target, start);

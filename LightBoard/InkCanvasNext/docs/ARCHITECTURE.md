@@ -429,8 +429,8 @@ Preview 输入
 
 - 准入对非手掌的形状手指逐指建立独立 `PrimaryPending` 会话，不进入同批合并与协作；不存在激活形状会话的独占丢弃；
 - `StartShape(session, primary, pointerId, point)` 按 `session.Tool.ShapeKind` 建立 `ShapeDraft` 并登记属于该草稿的预览图形；
-- `UpdateShape(session, pointerId, point)` 按 `ShapeDraft.PointerId` 更新终点，`ShapeEnd` 在按住 Shift 时对直线/箭头吸附角度、矩形约束为正方形；
-- `CommitShape(session)` 清除当前草稿与其预览，两点距离小于 `ShapeCommitMinDistance` 时不提交；否则用默认属性克隆、关闭 `FitToCurve` 与高亮标记，生成轮廓点集（`ShapeDrawFocus` 开启时附加椭圆与双曲线焦点单点）并写入 `Stroke`；
+- `UpdateShape(session, pointerId, point)` 按 `ShapeDraft.PointerId` 更新终点，`ShapeEnd` 在按住 Shift 时对线段/射线/直线/箭头吸附角度、矩形与正方体约束为正方形；
+- `CommitShape(session)` 清除当前草稿与其预览，两点距离小于 `ShapeCommitMinDistance` 时不提交；否则用默认属性克隆、关闭 `FitToCurve` 与高亮标记，按 `ShapePaths` 与 `ShapeMarks` 生成路径（焦点、圆心、渐近线与底面圆心标记随选项附加），虚线路径经 `DashPolyline` 切分为实段后一并写入 `Stroke`；
 - 预览表为 `Dictionary<ShapeDraft, List<Polyline>>`；`HideShapePreview` 移除单个草稿的图形，`CancelShape` 只清当前会话草稿与其预览，`CancelShapes` 清理全部会话草稿与全部图形；
 - 多个形状会话可同时编辑与提交，提交顺序按各自手指抬起顺序。
 

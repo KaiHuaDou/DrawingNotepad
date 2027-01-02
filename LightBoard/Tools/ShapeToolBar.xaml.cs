@@ -62,6 +62,8 @@ public partial class ShapeToolBar : UserControl
     {
         return kind switch
         {
+            ShapeKind.Segment => SegmentRadio,
+            ShapeKind.Ray => RayRadio,
             ShapeKind.Line => LineRadio,
             ShapeKind.Arrow => ArrowLineRadio,
             ShapeKind.Rectangle => RectangleRadio,
@@ -70,6 +72,10 @@ public partial class ShapeToolBar : UserControl
             ShapeKind.CoordinateSystem => CoordinateSystemRadio,
             ShapeKind.Ellipse => EllipseRadio,
             ShapeKind.Hyperbola => HyperbolaRadio,
+            ShapeKind.Parabola => ParabolaRadio,
+            ShapeKind.Cone => ConeRadio,
+            ShapeKind.Cylinder => CylinderRadio,
+            ShapeKind.Cube => CubeRadio,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "未实现的形状")
         };
     }

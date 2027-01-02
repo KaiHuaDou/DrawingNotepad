@@ -99,6 +99,8 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 
 | 控件 | `Mode` | `ShapeKind` |
 | --- | --- | --- |
+| 线段 | — | `Segment` |
+| 射线 | — | `Ray` |
 | 直线 | — | `Line` |
 | 箭头 | — | `Arrow` |
 | 矩形 | — | `Rectangle` |
@@ -137,6 +139,8 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 | 控件 | 勾选 ⇔ |
 | --- | --- |
 | 颜色、粗细 | `¬DrawingAttributes.IsHighlighter ∧ ¬IsToolMode(Mode) ∧ Stamp = None` |
+| 线段 | `Mode = Shape ∧ ShapeKind = Segment` |
+| 射线 | `Mode = Shape ∧ ShapeKind = Ray` |
 | 直线 | `Mode = Shape ∧ ShapeKind = Line` |
 | 箭头 | `Mode = Shape ∧ ShapeKind = Arrow` |
 | 矩形 | `Mode = Shape ∧ ShapeKind = Rectangle` |
@@ -159,16 +163,16 @@ A3 的 `X` 由控件的 `ToolValue.Mode` 附加属性给出；形状按钮只设
 
 行为当前模式，列为点击的模式，单元格为写入后的状态。`Shape(X)` 表示 `Mode = Shape` 且 `ShapeKind = X`。每格同时清掉印章并把笔触属性写回 `pen`；非形状模式下 `ShapeKind` 保留，不参与写入。
 
-| 当前 ＼ 点击 | 直线 | 箭头 | 矩形 | 圆 | 面积擦除 | 笔迹擦除 | 选择 |
+| 当前 ＼ 点击 | 线段 | 箭头 | 矩形 | 圆 | 面积擦除 | 笔迹擦除 | 选择 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Ink` | `Shape(Line)` | `Shape(Arrow)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
-| `Shape(Line)` | `Ink` | `Shape(Arrow)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
-| `Shape(Arrow)` | `Shape(Line)` | `Ink` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
-| `Shape(Rectangle)` | `Shape(Line)` | `Shape(Arrow)` | `Ink` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
-| `Shape(Circle)` | `Shape(Line)` | `Shape(Arrow)` | `Shape(Rectangle)` | `Ink` | `EraseArea` | `EraseStroke` | `Select` |
-| `EraseArea` | `Shape(Line)` | `Shape(Arrow)` | `Shape(Rectangle)` | `Shape(Circle)` | `Ink` | `EraseStroke` | `Select` |
-| `EraseStroke` | `Shape(Line)` | `Shape(Arrow)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `Ink` | `Select` |
-| `Select` | `Shape(Line)` | `Shape(Arrow)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Ink` |
+| `Ink` | `Shape(Segment)` | `Shape(Arrow)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
+| `Shape(Segment)` | `Ink` | `Shape(Arrow)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
+| `Shape(Arrow)` | `Shape(Segment)` | `Ink` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
+| `Shape(Rectangle)` | `Shape(Segment)` | `Shape(Arrow)` | `Ink` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Select` |
+| `Shape(Circle)` | `Shape(Segment)` | `Shape(Arrow)` | `Shape(Rectangle)` | `Ink` | `EraseArea` | `EraseStroke` | `Select` |
+| `EraseArea` | `Shape(Segment)` | `Shape(Arrow)` | `Shape(Rectangle)` | `Shape(Circle)` | `Ink` | `EraseStroke` | `Select` |
+| `EraseStroke` | `Shape(Segment)` | `Shape(Arrow)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `Ink` | `Select` |
+| `Select` | `Shape(Segment)` | `Shape(Arrow)` | `Shape(Rectangle)` | `Shape(Circle)` | `EraseArea` | `EraseStroke` | `Ink` |
 
 激光笔不在本矩阵：A14 在 `Laser` 与 `Ink` 之间切换；激光期间点颜色或粗细退出到 `Ink` 并改写 `pen`（§5）。
 

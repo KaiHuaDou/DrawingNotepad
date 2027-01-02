@@ -58,6 +58,13 @@ public class SettingsTests
         Assert.True(data.EffectiveSmoothZoom);
         Assert.True(data.EffectiveMultiDrawFromDrawOnly);
         Assert.True(data.EffectiveShapeDrawFocus);
+        Assert.True(data.EffectiveShapeDrawCenter);
+        Assert.True(data.EffectiveShapeDrawAsymptote);
+        Assert.True(data.EffectiveShapeDrawCylinderBaseCenter);
+        Assert.True(data.EffectiveShapeDrawConeBaseCenter);
+        Assert.True(data.EffectiveShapeCylinderDashed);
+        Assert.True(data.EffectiveShapeConeDashed);
+        Assert.True(data.EffectiveShapeCubeDashed);
         Assert.Equal(SettingsLimits.FitToCurveDefault, data.EffectiveFitToCurve);
         Assert.True(data.EffectiveTaper);
         Assert.Equal(InkCanvasNext.TaperParameters.PointsDefault, data.EffectiveTaperPoints);
@@ -105,6 +112,13 @@ public class SettingsTests
             SmoothZoom = false,
             MultiDrawFromDrawOnly = false,
             ShapeDrawFocus = false,
+            ShapeDrawCenter = false,
+            ShapeDrawAsymptote = false,
+            ShapeDrawCylinderBaseCenter = false,
+            ShapeDrawConeBaseCenter = false,
+            ShapeCylinderDashed = false,
+            ShapeConeDashed = false,
+            ShapeCubeDashed = false,
             Taper = false,
             TaperPoints = 9,
             LaserLifetime = 4,
@@ -128,6 +142,13 @@ public class SettingsTests
         Assert.False(options.SmoothZoom);
         Assert.False(options.MultiDrawFromDrawOnly);
         Assert.False(options.ShapeDrawFocus);
+        Assert.False(options.ShapeDrawCenter);
+        Assert.False(options.ShapeDrawAsymptote);
+        Assert.False(options.ShapeDrawCylinderBaseCenter);
+        Assert.False(options.ShapeDrawConeBaseCenter);
+        Assert.False(options.ShapeCylinderDashed);
+        Assert.False(options.ShapeConeDashed);
+        Assert.False(options.ShapeCubeDashed);
         Assert.False(options.Taper.Enabled);
         Assert.Equal(9, options.Taper.Points);
         Assert.Equal(4, options.LaserLifetime);

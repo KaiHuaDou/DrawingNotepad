@@ -23,7 +23,7 @@ public class MouseMachineTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
 
             host.Target.RaiseEvent(LeftButton(Mouse.PreviewMouseDownEvent));
             Assert.True(SessionAssert.Pending(host.Canvas));
@@ -81,7 +81,7 @@ public class MouseMachineTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             var pointer = host.Canvas.MousePointer;
             var moved = TestPoints.BeyondDisplacement(host, P1);
 
@@ -196,7 +196,7 @@ public class MouseMachineTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             var start = new Point(100, 100);
 
             host.Canvas.MousePointer.Down(start);
@@ -217,7 +217,7 @@ public class MouseMachineTests
         StaTest.Run(( ) =>
         {
             using var host = new TouchHost( );
-            host.Shape = ShapeKind.Line;
+            host.Shape = ShapeKind.Segment;
             var pointer = host.Canvas.MousePointer;
             var start = new Point(100, 100);
 

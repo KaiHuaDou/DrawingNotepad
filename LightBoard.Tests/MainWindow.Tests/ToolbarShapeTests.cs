@@ -9,7 +9,7 @@ namespace LightBoard.Tests.Toolbar;
 public class ToolbarShapeTests
 {
     [Theory]
-    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Segment)]
     [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
@@ -17,6 +17,12 @@ public class ToolbarShapeTests
     [InlineData(ShapeKind.CoordinateSystem)]
     [InlineData(ShapeKind.Ellipse)]
     [InlineData(ShapeKind.Hyperbola)]
+    [InlineData(ShapeKind.Cone)]
+    [InlineData(ShapeKind.Cylinder)]
+    [InlineData(ShapeKind.Cube)]
+    [InlineData(ShapeKind.Ray)]
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Parabola)]
     public void Ink_ShapeRadio_ActivatesShape(ShapeKind shape)
     {
         UiThread.Run(( ) =>
@@ -45,14 +51,14 @@ public class ToolbarShapeTests
         UiThread.Run(( ) =>
         {
             using var host = new MainWindowHost( );
-            ToolEntry.Enter(host, ShapeKind.Line);
+            ToolEntry.Enter(host, ShapeKind.Segment);
 
             ToolDriver.ClickRadio(host, ToolEntry.ShapeRadio(host, ShapeKind.Rectangle));
 
             Assert.Equal(InkCanvasNextMode.Shape, host.Canvas.DrawingAttributes.Mode);
             Assert.Equal(ShapeKind.Rectangle, host.Canvas.DrawingAttributes.ShapeKind);
             Assert.True(host.Window.ShapeBar.RadioOf(ShapeKind.Rectangle).IsChecked);
-            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Line).IsChecked);
+            Assert.False(host.Window.ShapeBar.RadioOf(ShapeKind.Segment).IsChecked);
 
             ToolDriver.ClickRadio(host, ToolEntry.ShapeRadio(host, ShapeKind.Circle));
 
@@ -64,7 +70,7 @@ public class ToolbarShapeTests
     }
 
     [Theory]
-    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Segment)]
     [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
@@ -72,6 +78,12 @@ public class ToolbarShapeTests
     [InlineData(ShapeKind.CoordinateSystem)]
     [InlineData(ShapeKind.Ellipse)]
     [InlineData(ShapeKind.Hyperbola)]
+    [InlineData(ShapeKind.Cone)]
+    [InlineData(ShapeKind.Cylinder)]
+    [InlineData(ShapeKind.Cube)]
+    [InlineData(ShapeKind.Ray)]
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Parabola)]
     public void ReclickShape_ReturnsToInkAndReactivates(ShapeKind shape)
     {
         UiThread.Run(( ) =>
@@ -99,7 +111,7 @@ public class ToolbarShapeTests
     // 形状模式下点当前已选中的颜色/粗细即取消形状；点其他选项保持形状（由
     // Shape_ReclickCurrentColor/Thickness_ReturnsToInk 防护，其目标相对默认当前项为非当前）。
     [Theory]
-    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Segment)]
     [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
@@ -107,6 +119,12 @@ public class ToolbarShapeTests
     [InlineData(ShapeKind.CoordinateSystem)]
     [InlineData(ShapeKind.Ellipse)]
     [InlineData(ShapeKind.Hyperbola)]
+    [InlineData(ShapeKind.Cone)]
+    [InlineData(ShapeKind.Cylinder)]
+    [InlineData(ShapeKind.Cube)]
+    [InlineData(ShapeKind.Ray)]
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Parabola)]
     public void Shape_ReclickCurrentColor_ReturnsToInk(ShapeKind shape)
     {
         UiThread.Run(( ) =>
@@ -129,7 +147,7 @@ public class ToolbarShapeTests
     }
 
     [Theory]
-    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Segment)]
     [InlineData(ShapeKind.Arrow)]
     [InlineData(ShapeKind.Rectangle)]
     [InlineData(ShapeKind.Circle)]
@@ -137,6 +155,12 @@ public class ToolbarShapeTests
     [InlineData(ShapeKind.CoordinateSystem)]
     [InlineData(ShapeKind.Ellipse)]
     [InlineData(ShapeKind.Hyperbola)]
+    [InlineData(ShapeKind.Cone)]
+    [InlineData(ShapeKind.Cylinder)]
+    [InlineData(ShapeKind.Cube)]
+    [InlineData(ShapeKind.Ray)]
+    [InlineData(ShapeKind.Line)]
+    [InlineData(ShapeKind.Parabola)]
     public void Shape_ReclickCurrentThickness_ReturnsToInk(ShapeKind shape)
     {
         UiThread.Run(( ) =>
@@ -273,6 +297,10 @@ public class ToolbarShapeTests
     [InlineData(ShapeKind.CoordinateSystem)]
     [InlineData(ShapeKind.Ellipse)]
     [InlineData(ShapeKind.Hyperbola)]
+    [InlineData(ShapeKind.Cone)]
+    [InlineData(ShapeKind.Cylinder)]
+    [InlineData(ShapeKind.Cube)]
+    [InlineData(ShapeKind.Parabola)]
     public void MoreShapes_PickPopupShape_KeepsToggleCheckedAndActivates(ShapeKind shape)
     {
         UiThread.Run(( ) =>
